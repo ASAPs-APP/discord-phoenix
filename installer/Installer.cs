@@ -15,10 +15,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 static class Program {
-    const string BASE_URL = "https://github.com/salsofficial-ai/discord-phoenix/releases/latest/download";
+    const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "5.8";
+    const string LAUNCHER_VERSION = "5.9";
 
 #if INSTANCE2
     const bool IS_SECOND = true;
