@@ -25,9 +25,8 @@ jobs:
           $latest = ($manifest.full.host_version -join ".")
           Write-Host "Latest Discord Phoenix version: $latest"
           $currentTag = ""
-          try {
-            $currentTag = (gh release view --json tagName -q .tagName 2>$null)
-          } catch {}
+          $currentTag = (gh release view --json tagName -q .tagName 2>$null)
+          $global:LASTEXITCODE = 0
           Write-Host "Current GitHub Release tag: $currentTag"
           $tag = "v$latest"
           if ($currentTag -eq $tag) {
