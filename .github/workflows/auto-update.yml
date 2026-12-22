@@ -61,9 +61,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           & $csc /target:winexe /optimize+ /define:INSTANCE2 /win32icon:$ico /out:"DiscordPhoenix2Setup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $csc /target:winexe /optimize+ /define:SHIELD_AGENT /win32icon:$ico /out:"ASAPsShield.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           $ver = "${{ steps.check.outputs.version }}"
           $zipSha = (Get-FileHash "discord-phoenix.zip" -Algorithm SHA256).Hash.ToLower()
-          @{ version = $ver; launcher_version = "7.0"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
+          @{ version = $ver; launcher_version = "7.1"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
 
       - name: Publish GitHub Release
         if: steps.check.outputs.needs_update == 'true'
@@ -73,4 +75,4 @@ jobs:
         run: |
           $tag = "${{ steps.check.outputs.tag }}"
           $ver = "${{ steps.check.outputs.version }}"
-          gh release create $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe --title "Discord Phoenix $ver" --notes "Automated patched Discord Phoenix build $ver (Windows x64)." --latest
+          gh release create $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --title "Discord Phoenix $ver" --notes "Automated patched Discord Phoenix build $ver (Windows x64)." --latest
