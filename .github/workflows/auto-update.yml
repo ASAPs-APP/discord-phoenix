@@ -62,7 +62,8 @@ jobs:
           & $csc /target:winexe /optimize+ /define:INSTANCE2 /win32icon:$ico /out:"DiscordPhoenix2Setup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $ver = "${{ steps.check.outputs.version }}"
-          @{ version = $ver; launcher_version = "5.11"; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
+          $zipSha = (Get-FileHash "discord-phoenix.zip" -Algorithm SHA256).Hash.ToLower()
+          @{ version = $ver; launcher_version = "6.0"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
 
       - name: Publish GitHub Release
         if: steps.check.outputs.needs_update == 'true'
