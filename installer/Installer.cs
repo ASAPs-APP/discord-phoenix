@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.7.0.0")]
-[assembly: AssemblyFileVersion("6.7.0.0")]
+[assembly: AssemblyVersion("6.8.0.0")]
+[assembly: AssemblyFileVersion("6.8.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.7";
+    const string LAUNCHER_VERSION = "6.8";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -348,10 +348,11 @@ static class Program {
             string icoPath = Path.Combine(installDir, "app.ico");
             RegisterUninstallEntry(installDir, launcherPath, icoPath, ver);
             RegisterStartupEntry(launcherPath);
+            bool patched = false;
             if (IS_SECOND && File.Exists(ExePath)) {
-                InstallerForm.PatchTrayGuidDynamic(ExePath);
+                patched = InstallerForm.PatchTrayGuidDynamic(ExePath);
             }
-            if (!File.Exists(IntegrityFile)) {
+            if (patched || !File.Exists(IntegrityFile)) {
                 WriteInstallIntegrityManifest(installDir);
             }
         } catch { }
@@ -1559,7 +1560,7 @@ static class Program {
             }
         }
 
-        internal static void PatchTrayGuidDynamic(string exePath) {
+        internal static bool PatchTrayGuidDynamic(string exePath) {
             byte[] data = File.ReadAllBytes(exePath);
             bool modified = false;
 
@@ -1600,9 +1601,27 @@ static class Program {
                 }
             }
 
+            // 3. Patch Windows Taskbar AppUserModelID so Instance 2 gets its own separate Taskbar icon (exact 50 bytes)
+            byte[] aumidNeedle = System.Text.Encoding.ASCII.GetBytes("com.squirrel.DiscordDevelopment.DiscordDevelopment");
+            byte[] aumidReplace = System.Text.Encoding.ASCII.GetBytes("com.squirrel.DiscordDevelopment.DiscordDevelopmen2");
+            for (int i = 0; i <= data.Length - aumidNeedle.Length; i++) {
+                if (data[i] == aumidNeedle[0] && data[i + 13] == aumidNeedle[13] && data[i + 49] == aumidNeedle[49]) {
+                    bool ok = true;
+                    for (int j = 1; j < aumidNeedle.Length; j++) {
+                        if (data[i + j] != aumidNeedle[j]) { ok = false; break; }
+                    }
+                    if (ok) {
+                        Array.Copy(aumidReplace, 0, data, i, aumidReplace.Length);
+                        modified = true;
+                        break;
+                    }
+                }
+            }
+
             if (modified) {
                 File.WriteAllBytes(exePath, data);
             }
+            return modified;
         }
 
         async Task RunInstall() {
