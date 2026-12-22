@@ -18,19 +18,22 @@ static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "5.9";
+    const string LAUNCHER_VERSION = "5.10";
+    const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
     const bool IS_SECOND = true;
     const string APP_NAME = "Discord Phoenix 2";
     const string SETUP_TITLE = "Discord Phoenix 2";
     const string UNINSTALL_KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DiscordPhoenix2";
+    const string RUN_VALUE = "DiscordPhoenix2";
     const string LAUNCHER_URL = BASE_URL + "/DiscordPhoenix2Setup.exe";
 #else
     const bool IS_SECOND = false;
     const string APP_NAME = "Discord Phoenix";
     const string SETUP_TITLE = "Discord Phoenix";
     const string UNINSTALL_KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DiscordPhoenix";
+    const string RUN_VALUE = "DiscordPhoenix";
     const string LAUNCHER_URL = BASE_URL + "/DiscordPhoenixSetup.exe";
 #endif
 
@@ -173,6 +176,7 @@ static class Program {
             string ver = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "latest";
             string icoPath = Path.Combine(installDir, "app.ico");
             RegisterUninstallEntry(installDir, launcherPath, icoPath, ver);
+            RegisterStartupEntry(launcherPath);
             if (IS_SECOND && File.Exists(ExePath)) {
                 InstallerForm.PatchTrayGuidDynamic(ExePath);
             }
@@ -244,6 +248,12 @@ static class Program {
         } catch { }
 
         try {
+            using (var rk = Registry.CurrentUser.OpenSubKey(RUN_KEY, true)) {
+                if (rk != null) rk.DeleteValue(RUN_VALUE, false);
+            }
+        } catch { }
+
+        try {
             Process.Start(new ProcessStartInfo {
                 FileName = "cmd.exe",
                 Arguments = "/c ping 127.0.0.1 -n 2 >nul & rmdir /s /q \"" + installDir + "\"",
@@ -254,6 +264,16 @@ static class Program {
         } catch { }
 
         MessageBox.Show("ถอนการติดตั้ง " + APP_NAME + " เรียบร้อยแล้ว", APP_NAME + " Uninstall", MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    static void RegisterStartupEntry(string launcherPath) {
+        try {
+            using (var rk = Registry.CurrentUser.CreateSubKey(RUN_KEY)) {
+                if (rk != null) {
+                    rk.SetValue(RUN_VALUE, "\"" + launcherPath + "\" --launch", RegistryValueKind.String);
+                }
+            }
+        } catch { }
     }
 
     static void RegisterUninstallEntry(string installDir, string launcherPath, string icoPath, string ver) {
@@ -713,6 +733,7 @@ static class Program {
                     CreateShortcut(Path.Combine(desktop, APP_NAME + ".lnk"), launcherPath, "--launch", installDir, icoPath);
                     CreateShortcut(Path.Combine(programs, APP_NAME + ".lnk"), launcherPath, "--launch", installDir, icoPath);
                     RegisterUninstallEntry(installDir, launcherPath, icoPath, ver);
+                    RegisterStartupEntry(launcherPath);
                 });
 
                 SetUI("Starting " + APP_NAME + "...", "v" + ver, 1f, false);
