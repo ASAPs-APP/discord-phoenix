@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyFileVersion("6.1.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.0";
+    const string LAUNCHER_VERSION = "6.1";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -91,12 +91,30 @@ static class Program {
         get { return Path.Combine(InstallDir, "integrity.sha256"); }
     }
 
-    // Known memory editors, DLL injectors, and reverse-engineering debuggers
+    // Known memory editors, DLL injectors, debuggers, and FiveM executors / cheats / spoofers
     static readonly string[] BLOCKED_PROCESSES = new[] {
+        // Memory editors, injectors, debuggers
         "cheatengine", "cheatengine-x86_64", "cheatengine-i386", "cheatengine-x86_64-sse4-avx2",
         "x64dbg", "x32dbg", "ollydbg", "extremeinjector", "ghinjector", "xenos", "xenos64",
         "processhacker", "systeminformer", "kdmapper", "artmoney", "wemod", "scylla",
-        "scylla_x64", "scylla_x86", "dnspy", "ilspy", "ida", "ida64", "frida-server"
+        "scylla_x64", "scylla_x86", "dnspy", "ilspy", "ida", "ida64", "frida-server",
+        "faceinjector", "modmap", "smap",
+        // FiveM Lua executors, menus, and spoofers
+        "eulen", "eulen_loader", "redengine", "redengine_loader", "skript", "skript_loader",
+        "susano", "susano_loader", "macho", "machocheats", "tzx", "tzproject", "hx_loader",
+        "lumia", "desudo", "hammafia", "keyser", "phaze", "brutan", "kekhack",
+        "fivem_spoofer", "hwidspoofer", "hwidswoofer"
+    };
+
+    static readonly string[] BLOCKED_TITLE_KEYWORDS = new[] {
+        "cheat engine", "redengine", "eulen", "skript.gg", "susano", "macho",
+        "lua executor", "dll injector", "hwid spoofer"
+    };
+
+    static readonly string[] FIVEM_SUSPICIOUS_FILES = new[] {
+        "eulen", "redengine", "skript", "susano", "macho", "tzx", "desudo",
+        "executor", "aimbot", "wallhack", "bypass", "injector", "scripthook",
+        "dinput8.dll"
     };
 
     [STAThread]
@@ -131,14 +149,26 @@ static class Program {
         if (isLaunchMode && File.Exists(ExePath)) {
             CleanupTempLauncher();
 
-            // 1. Cheat / DLL Injector / Debugger Process Guard (strict block)
+            // 1. Cheat / FiveM Executor / DLL Injector Process & Plugin Guard (strict block)
             List<string> badProcs = FindSuspiciousProcesses();
             if (badProcs.Count > 0) {
                 MessageBox.Show(
-                    "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่นหรือโปรแกรมฉีดโค้ดที่กำลังทำงานอยู่:\n• " +
+                    "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่น / FiveM Executor ที่กำลังทำงานอยู่:\n• " +
                     string.Join("\n• ", badProcs.ToArray()) +
                     "\n\nระบบบล็อกการเปิด " + APP_NAME + " กรุณาปิดโปรแกรมดังกล่าวแล้วลองใหม่อีกครั้ง",
                     "ASAPs Shield - Security Alert",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+            List<string> badFiveM = FindSuspiciousFiveMFiles();
+            if (badFiveM.Count > 0) {
+                MessageBox.Show(
+                    "ASAPs Shield ตรวจพบไฟล์ต้องสงสัยในโฟลเดอร์ FiveM:\n• " +
+                    string.Join("\n• ", badFiveM.ToArray()) +
+                    "\n\nระบบบล็อกการเปิด " + APP_NAME + " กรุณาลบไฟล์ดังกล่าวออกจากโฟลเดอร์ FiveM ก่อนใช้งาน",
+                    "ASAPs Shield - FiveM Alert",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
@@ -277,14 +307,58 @@ static class Program {
                     string name = (p.ProcessName ?? "").ToLowerInvariant();
                     string title = "";
                     try { title = (p.MainWindowTitle ?? "").ToLowerInvariant(); } catch { }
+                    bool matched = false;
                     foreach (var bad in BLOCKED_PROCESSES) {
-                        if (name == bad || name.StartsWith(bad + "-") || name.StartsWith(bad + "_") ||
-                            (bad == "cheatengine" && title.Contains("cheat engine"))) {
-                            if (!hits.Contains(p.ProcessName)) hits.Add(p.ProcessName);
+                        if (name == bad || name.StartsWith(bad + "-") || name.StartsWith(bad + "_")) {
+                            matched = true;
                             break;
                         }
                     }
+                    if (!matched && !string.IsNullOrEmpty(title)) {
+                        foreach (var kw in BLOCKED_TITLE_KEYWORDS) {
+                            if (title.Contains(kw)) {
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (matched && !hits.Contains(p.ProcessName)) {
+                        hits.Add(p.ProcessName);
+                    }
                 } catch { }
+            }
+        } catch { }
+        return hits;
+    }
+
+    static List<string> FindSuspiciousFiveMFiles() {
+        var hits = new List<string>();
+        try {
+            string fivemApp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app");
+            if (!Directory.Exists(fivemApp)) return hits;
+
+            string[] scanDirs = new[] {
+                Path.Combine(fivemApp, "plugins"),
+                Path.Combine(fivemApp, "mods")
+            };
+            foreach (var dir in scanDirs) {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories)) {
+                    string ext = Path.GetExtension(file).ToLowerInvariant();
+                    if (ext != ".dll" && ext != ".asi" && ext != ".exe" && ext != ".lua") continue;
+                    string fname = Path.GetFileName(file).ToLowerInvariant();
+                    foreach (var kw in FIVEM_SUSPICIOUS_FILES) {
+                        if (fname.Contains(kw)) {
+                            hits.Add(file);
+                            break;
+                        }
+                    }
+                }
+            }
+            // Also check root FiveM.app for dinput8.dll / scripthook injectors
+            foreach (var rootDll in new[] { "dinput8.dll", "ScriptHookV.dll" }) {
+                string full = Path.Combine(fivemApp, rootDll);
+                if (File.Exists(full)) hits.Add(full);
             }
         } catch { }
         return hits;
