@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.1.0.0")]
-[assembly: AssemblyFileVersion("6.1.0.0")]
+[assembly: AssemblyVersion("6.2.0.0")]
+[assembly: AssemblyFileVersion("6.2.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.1";
+    const string LAUNCHER_VERSION = "6.2";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -142,6 +142,10 @@ static class Program {
         }
         if (args.Length >= 1 && string.Equals(args[0], "--finish-self-update", StringComparison.OrdinalIgnoreCase)) {
             FinishSelfUpdate();
+            return;
+        }
+        if (args.Length >= 1 && string.Equals(args[0], "--fivem-guard", StringComparison.OrdinalIgnoreCase)) {
+            RunFiveMGuard();
             return;
         }
         bool isLaunchMode = args.Length > 0 && string.Equals(args[0], "--launch", StringComparison.OrdinalIgnoreCase);
@@ -594,6 +598,104 @@ static class Program {
             psi.EnvironmentVariables["LIBDISCORD_ROAMING_DIR"] = DataDirRoaming;
         }
         Process.Start(psi);
+        EnsureFiveMGuardRunning();
+    }
+
+    static void EnsureFiveMGuardRunning() {
+        try {
+            bool createdNew;
+            using (var m = new Mutex(false, "Local\\ASAPs_FiveM_Shield_Guard", out createdNew)) {
+                if (!createdNew) return; // Already running
+            }
+            string launcherPath = Path.Combine(InstallDir, "Launcher.exe");
+            if (File.Exists(launcherPath)) {
+                Process.Start(new ProcessStartInfo {
+                    FileName = launcherPath,
+                    Arguments = "--fivem-guard",
+                    WorkingDirectory = InstallDir,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+            }
+        } catch { }
+    }
+
+    static bool IsFiveMRunning() {
+        try {
+            foreach (var p in Process.GetProcesses()) {
+                try {
+                    string n = (p.ProcessName ?? "").ToLowerInvariant();
+                    if (n == "fivem" || n.StartsWith("fivem_gtaprocess") || n.StartsWith("fivem_b")) {
+                        return true;
+                    }
+                } catch { }
+            }
+        } catch { }
+        return false;
+    }
+
+    static void KillFiveMProcesses() {
+        try {
+            foreach (var p in Process.GetProcesses()) {
+                try {
+                    string n = (p.ProcessName ?? "").ToLowerInvariant();
+                    if (n == "fivem" || n.StartsWith("fivem_")) {
+                        p.Kill();
+                    }
+                } catch { }
+            }
+        } catch { }
+    }
+
+    static void RunFiveMGuard() {
+        bool createdNew;
+        using (var mutex = new Mutex(true, "Local\\ASAPs_FiveM_Shield_Guard", out createdNew)) {
+            if (!createdNew) return;
+
+            DateTime? fivemDetectedAt = null;
+            bool checkedThisSession = false;
+
+            while (true) {
+                try {
+                    // Exit guard cleanly if no Discord Phoenix instance is running anymore
+                    bool discordAlive = Process.GetProcessesByName("DiscordDevelopment").Length > 0 ||
+                                        Process.GetProcessesByName("DiscordDevelopment2").Length > 0;
+                    bool fivemAlive = IsFiveMRunning();
+                    if (!discordAlive && !fivemAlive) {
+                        return;
+                    }
+
+                    if (fivemAlive) {
+                        if (!fivemDetectedAt.HasValue) {
+                            fivemDetectedAt = DateTime.UtcNow;
+                            checkedThisSession = false;
+                        } else if (!checkedThisSession && (DateTime.UtcNow - fivemDetectedAt.Value) >= TimeSpan.FromMinutes(10)) {
+                            checkedThisSession = true;
+                            List<string> badProcs = FindSuspiciousProcesses();
+                            List<string> badFiles = FindSuspiciousFiveMFiles();
+                            if (badProcs.Count > 0 || badFiles.Count > 0) {
+                                KillFiveMProcesses();
+                                var msg = new StringBuilder("ASAPs Shield (10-Minute FiveM Check) ตรวจพบโปรแกรมช่วยเล่นหรือไฟล์ต้องสงสัย!\n");
+                                if (badProcs.Count > 0) {
+                                    msg.Append("\nโปรเซสที่พบ:\n• ").Append(string.Join("\n• ", badProcs.ToArray()));
+                                }
+                                if (badFiles.Count > 0) {
+                                    msg.Append("\nไฟล์ใน FiveM ที่พบ:\n• ").Append(string.Join("\n• ", badFiles.ToArray()));
+                                }
+                                msg.Append("\n\nระบบปิด FiveM อัตโนมัติเพื่อความปลอดภัย กรุณาปิด/ลบโปรแกรมช่วยเล่นก่อนเข้าเกมใหม่");
+                                MessageBox.Show(msg.ToString(), "ASAPs Shield - FiveM Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            }
+                        }
+                    } else {
+                        fivemDetectedAt = null;
+                        checkedThisSession = false;
+                    }
+                } catch { }
+
+                Thread.Sleep(15000);
+            }
+        }
     }
 
     class InstallerForm : Form {
@@ -669,21 +771,27 @@ static class Program {
 
         async Task RunLiveDemo() {
             while (!IsDisposed) {
-                SetUI("Checking latest version...", "Press Esc or double-click to close", 0f, true);
-                await Task.Delay(1800);
-                for (int i = 0; i <= 100; i += 2) {
+                SetUI("Checking latest version...", "Esc / Double-click to close", 0f, true);
+                await Task.Delay(1400);
+                for (int i = 0; i <= 100; i += 4) {
                     if (IsDisposed) return;
-                    double mb = 713.8 * i / 100.0;
-                    double spd = 42.0 + Math.Sin(i * 0.25) * 6.5;
-                    SetUI("Downloading...", string.Format("{0:F1} / 713.8 MB · {1}% · {2:F1} MB/s", mb, i, spd), i / 100f, false);
-                    await Task.Delay(55);
+                    double mb = 290.2 * i / 100.0;
+                    double spd = 54.0 + Math.Sin(i * 0.25) * 8.5;
+                    SetUI("Downloading...", string.Format("{0:F1} / 290.2 MB · {1}% · {2:F1} MB/s", mb, i, spd), i / 100f, false);
+                    await Task.Delay(45);
                 }
+                SetUI("Verifying integrity...", "ASAPs Shield · SHA-256", 0f, true);
+                await Task.Delay(1300);
+                SetUI("Scanning for viruses...", "Windows Defender", 0f, true);
+                await Task.Delay(1500);
+                SetUI("Checking FiveM & system...", "ASAPs Shield · Clean", 0f, true);
+                await Task.Delay(1300);
                 for (int i = 0; i <= 100; i += 5) {
                     if (IsDisposed) return;
                     SetUI("Installing...", string.Format("{0}/120 · {1}%", (i * 120) / 100, i), i / 100f, false);
-                    await Task.Delay(65);
+                    await Task.Delay(50);
                 }
-                SetUI("Starting Discord Phoenix...", "v2.0.102043", 1f, false);
+                SetUI("Starting Discord Phoenix...", "v2.0.102043 · ASAPs Shield", 1f, false);
                 await Task.Delay(1800);
             }
         }
