@@ -8,17 +8,31 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+#if INSTANCE2
+[assembly: AssemblyTitle("Discord Phoenix 2")]
+[assembly: AssemblyDescription("Discord Phoenix 2 Launcher & Updater")]
+[assembly: AssemblyProduct("Discord Phoenix 2")]
+#else
+[assembly: AssemblyTitle("Discord Phoenix")]
+[assembly: AssemblyDescription("Discord Phoenix Launcher & Updater")]
+[assembly: AssemblyProduct("Discord Phoenix")]
+#endif
+[assembly: AssemblyCompany("ASAPs")]
+[assembly: AssemblyVersion("5.11.0.0")]
+[assembly: AssemblyFileVersion("5.11.0.0")]
+
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "5.10";
+    const string LAUNCHER_VERSION = "5.11";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
