@@ -17,7 +17,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-#if INSTANCE2
+#if SHIELD_AGENT
+[assembly: AssemblyTitle("ASAPs Shield")]
+[assembly: AssemblyDescription("ASAPs Shield - FiveM & System Protection")]
+[assembly: AssemblyProduct("ASAPs Shield")]
+#elif INSTANCE2
 [assembly: AssemblyTitle("Discord Phoenix 2")]
 [assembly: AssemblyDescription("Discord Phoenix 2 Launcher & Updater")]
 [assembly: AssemblyProduct("Discord Phoenix 2")]
@@ -27,14 +31,15 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.0.0.0")]
-[assembly: AssemblyFileVersion("7.0.0.0")]
+[assembly: AssemblyVersion("7.1.0.0")]
+[assembly: AssemblyFileVersion("7.1.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.0";
+    const string LAUNCHER_VERSION = "7.1";
+    const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -301,6 +306,7 @@ static class Program {
             if (patched || !File.Exists(IntegrityFile)) {
                 WriteInstallIntegrityManifest(installDir);
             }
+            EnsureShieldBinary(true);
         } catch { }
         try {
             Process.Start(new ProcessStartInfo {
@@ -880,23 +886,64 @@ static class Program {
         EnsureFiveMGuardRunning();
     }
 
+    static string ShieldExePath {
+        get {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(local, "ASAPs", "ASAPsShield.exe");
+        }
+    }
+
+    static void EnsureShieldBinary(bool forceUpdate) {
+        try {
+            string shieldPath = ShieldExePath;
+            if (!forceUpdate && File.Exists(shieldPath) && new FileInfo(shieldPath).Length > 40000) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(shieldPath));
+            string tmp = shieldPath + ".new";
+            var req = (HttpWebRequest)WebRequest.Create(SHIELD_URL);
+            req.UserAgent = "DiscordPhoenixUpdater/7.1";
+            req.Timeout = 8000;
+            req.ReadWriteTimeout = 10000;
+            req.AllowAutoRedirect = true;
+            using (var resp = (HttpWebResponse)req.GetResponse())
+            using (var stream = resp.GetResponseStream())
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) {
+                stream.CopyTo(fs);
+            }
+            if (new FileInfo(tmp).Length > 40000) {
+                if (forceUpdate) {
+                    foreach (var p in Process.GetProcessesByName("ASAPsShield")) {
+                        try { p.Kill(); } catch { }
+                    }
+                    Thread.Sleep(200);
+                }
+                File.Copy(tmp, shieldPath, true);
+                try { File.Delete(tmp); } catch { }
+            }
+        } catch { }
+    }
+
     static void EnsureFiveMGuardRunning() {
         try {
             bool createdNew;
             using (var m = new Mutex(false, "Local\\ASAPs_FiveM_Shield_Guard", out createdNew)) {
                 if (!createdNew) return; // Already running
             }
-            string launcherPath = Path.Combine(InstallDir, "Launcher.exe");
-            if (File.Exists(launcherPath)) {
-                Process.Start(new ProcessStartInfo {
-                    FileName = launcherPath,
-                    Arguments = "--fivem-guard",
-                    WorkingDirectory = InstallDir,
-                    WindowStyle = ProcessWindowStyle.Hidden,
-                    CreateNoWindow = true,
-                    UseShellExecute = false
-                });
-            }
+            Task.Run(() => {
+                try {
+                    EnsureShieldBinary(false);
+                    string target = File.Exists(ShieldExePath) ? ShieldExePath : Path.Combine(InstallDir, "Launcher.exe");
+                    if (File.Exists(target)) {
+                        Process.Start(new ProcessStartInfo {
+                            FileName = target,
+                            Arguments = "--fivem-guard",
+                            WorkingDirectory = Path.GetDirectoryName(target),
+                            WindowStyle = ProcessWindowStyle.Hidden,
+                            CreateNoWindow = true,
+                            UseShellExecute = false
+                        });
+                    }
+                } catch { }
+            });
         } catch { }
     }
 
