@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.6.0.0")]
-[assembly: AssemblyFileVersion("6.6.0.0")]
+[assembly: AssemblyVersion("6.7.0.0")]
+[assembly: AssemblyFileVersion("6.7.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.6";
+    const string LAUNCHER_VERSION = "6.7";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -856,7 +856,67 @@ static class Program {
         } catch { }
     }
 
+    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    static bool TryFocusExistingInstance() {
+        string procName = IS_SECOND ? "DiscordDevelopment2" : "DiscordDevelopment";
+        string installDir = InstallDir;
+        var pids = new HashSet<uint>();
+        try {
+            foreach (var p in Process.GetProcessesByName(procName)) {
+                try {
+                    string path = p.MainModule != null ? p.MainModule.FileName : null;
+                    if (!string.IsNullOrEmpty(path) && path.StartsWith(installDir, StringComparison.OrdinalIgnoreCase)) {
+                        pids.Add((uint)p.Id);
+                    }
+                } catch {
+                    pids.Add((uint)p.Id);
+                }
+            }
+        } catch { }
+        if (pids.Count == 0) return false;
+
+        IntPtr targetHwnd = IntPtr.Zero;
+        try {
+            EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
+                uint pid;
+                GetWindowThreadProcessId(hWnd, out pid);
+                if (!pids.Contains(pid)) return true;
+                var sb = new StringBuilder(256);
+                int len = GetWindowText(hWnd, sb, sb.Capacity);
+                if (len > 0) {
+                    string title = sb.ToString();
+                    if (title.IndexOf("Discord", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        title.IndexOf("couldn't start", StringComparison.OrdinalIgnoreCase) < 0) {
+                        targetHwnd = hWnd;
+                        return false;
+                    }
+                }
+                return true;
+            }, IntPtr.Zero);
+        } catch { }
+
+        if (targetHwnd != IntPtr.Zero) {
+            try {
+                ShowWindow(targetHwnd, 5); // SW_SHOW (restores if hidden in tray)
+                if (IsIconic(targetHwnd)) ShowWindow(targetHwnd, 9); // SW_RESTORE
+                SetForegroundWindow(targetHwnd);
+            } catch { }
+        }
+        return true;
+    }
+
     static void LaunchApp() {
+        if (TryFocusExistingInstance()) {
+            EnsureFiveMGuardRunning();
+            return;
+        }
         var psi = new ProcessStartInfo {
             FileName = ExePath,
             WorkingDirectory = InstallDir,
