@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.8.0.0")]
-[assembly: AssemblyFileVersion("6.8.0.0")]
+[assembly: AssemblyVersion("6.9.0.0")]
+[assembly: AssemblyFileVersion("6.9.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.8";
+    const string LAUNCHER_VERSION = "6.9";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -213,67 +213,13 @@ static class Program {
         bool isLaunchMode = args.Length > 0 && string.Equals(args[0], "--launch", StringComparison.OrdinalIgnoreCase);
 
         if (isLaunchMode && File.Exists(ExePath)) {
-            CleanupTempLauncher();
-
-            // 1. Cheat / FiveM Executor / DLL Injector Process & Plugin Guard (1-click kill/delete UI)
-            List<string> badProcs = FindSuspiciousProcesses();
-            if (badProcs.Count > 0) {
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                using (var dlg = new ShieldAlertForm("ตรวจพบโปรแกรมช่วยเล่น / Executor", badProcs, "ปิดโปรแกรม", "ปิด")) {
-                    if (dlg.ShowDialog() == DialogResult.Yes) {
-                        KillProcessesByName(badProcs);
-                        Thread.Sleep(500);
-                        if (FindSuspiciousProcesses().Count > 0) return;
-                    } else {
-                        return;
-                    }
-                }
-            }
-            List<string> badFiveM = FindSuspiciousFiveMFiles();
-            if (badFiveM.Count > 0) {
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM", badFiveM, "ลบไฟล์ทั้งหมด", "ปิด")) {
-                    if (dlg.ShowDialog() == DialogResult.Yes) {
-                        DeleteFilesSafe(badFiveM);
-                        if (FindSuspiciousFiveMFiles().Count > 0) return;
-                    } else {
-                        return;
-                    }
-                }
-            }
-
-            string localVer = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "";
-            string remoteVer, remoteLauncherVer, remoteSha256;
-            FetchRemoteInfo(3500, out remoteVer, out remoteLauncherVer, out remoteSha256);
-
-            // 2. Self-update Launcher.exe if a newer launcher_version is published
-            if (!string.IsNullOrEmpty(remoteLauncherVer) &&
-                !string.Equals(remoteLauncherVer, LAUNCHER_VERSION, StringComparison.OrdinalIgnoreCase)) {
-                if (TryDownloadAndSwapLauncher()) return;
-            }
-
-            // 3. Anti-Injection & File Integrity Check on InstallDir
-            string integrityIssue = VerifyInstallIntegrity(InstallDir);
-            if (integrityIssue != null) {
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์แอปถูกดัดแปลง", new List<string> { integrityIssue }, "ซ่อมแซมทันที", "ปิด")) {
-                    if (dlg.ShowDialog() == DialogResult.Yes) {
-                        Application.Run(new InstallerForm(true, remoteVer ?? localVer));
-                    }
-                }
-                return;
-            }
-
-            if (string.IsNullOrEmpty(remoteVer) || string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase)) {
-                LaunchApp();
+            if (TryFocusExistingInstance()) {
+                EnsureFiveMGuardRunning();
                 return;
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new InstallerForm(true, remoteVer));
+            Application.Run(new InstallerForm(false, null, false, false, true));
             return;
         }
 
@@ -1246,21 +1192,27 @@ static class Program {
         float progress = 0f;
         bool indeterminate = true;
 
-        readonly bool isUpdate;
-        readonly string targetVersion;
+        bool isUpdate;
+        string targetVersion;
         readonly bool previewMode;
         readonly bool liveDemo;
+        readonly bool launchMode;
 
-        public InstallerForm(bool isUpdate, string targetVersion, bool previewMode = false, bool liveDemo = false) {
+        public InstallerForm(bool isUpdate, string targetVersion, bool previewMode = false, bool liveDemo = false, bool launchMode = false) {
             this.isUpdate = isUpdate;
             this.targetVersion = targetVersion;
             this.previewMode = previewMode;
             this.liveDemo = liveDemo;
-            this.statusText = previewMode ? "Downloading..." : (isUpdate ? ("Updating to " + targetVersion + "...") : "Starting setup...");
+            this.launchMode = launchMode;
+            this.statusText = previewMode ? "Downloading..." : (launchMode ? "ASAPs Shield..." : (isUpdate ? ("Updating to " + targetVersion + "...") : "Starting setup..."));
             if (previewMode) {
                 this.detailText = "248.4 MB / 713.8 MB · 35%";
                 this.progress = 0.35f;
                 this.indeterminate = false;
+            } else if (launchMode) {
+                this.detailText = "Checking system & FiveM";
+                this.progress = 0.12f;
+                this.indeterminate = true;
             }
 
             Text = SETUP_TITLE;
@@ -1294,8 +1246,103 @@ static class Program {
 
             if (liveDemo) {
                 Shown += async (s, e) => await RunLiveDemo();
+            } else if (launchMode) {
+                Shown += async (s, e) => await RunLaunchSequence();
             } else if (!previewMode) {
                 Shown += async (s, e) => await RunInstall();
+            }
+        }
+
+        async Task RunLaunchSequence() {
+            try {
+                // 1. ASAPs Shield: Processes & FiveM
+                SetUI("ASAPs Shield...", "Scanning system & FiveM", 0.22f, false);
+                List<string> badProcs = null;
+                List<string> badFiveM = null;
+                await Task.Run(() => {
+                    CleanupTempLauncher();
+                    badProcs = FindSuspiciousProcesses();
+                    badFiveM = FindSuspiciousFiveMFiles();
+                });
+
+                if (badProcs != null && badProcs.Count > 0) {
+                    Hide();
+                    using (var dlg = new ShieldAlertForm("ตรวจพบโปรแกรมช่วยเล่น / Executor", badProcs, "ปิดโปรแกรม", "ปิด")) {
+                        if (dlg.ShowDialog() == DialogResult.Yes) {
+                            KillProcessesByName(badProcs);
+                            await Task.Delay(500);
+                            if (await Task.Run(() => FindSuspiciousProcesses().Count > 0)) { Close(); return; }
+                            Show();
+                        } else {
+                            Close();
+                            return;
+                        }
+                    }
+                }
+                if (badFiveM != null && badFiveM.Count > 0) {
+                    Hide();
+                    using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM", badFiveM, "ลบไฟล์ทั้งหมด", "ปิด")) {
+                        if (dlg.ShowDialog() == DialogResult.Yes) {
+                            DeleteFilesSafe(badFiveM);
+                            if (await Task.Run(() => FindSuspiciousFiveMFiles().Count > 0)) { Close(); return; }
+                            Show();
+                        } else {
+                            Close();
+                            return;
+                        }
+                    }
+                }
+
+                // 2. Check updates & Launcher self-update
+                SetUI("Checking for updates...", "ASAPs Cloud", 0.52f, false);
+                string localVer = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "";
+                string remoteVer = null, remoteLauncherVer = null, remoteSha256 = null;
+                await Task.Run(() => FetchRemoteInfo(3500, out remoteVer, out remoteLauncherVer, out remoteSha256));
+
+                if (!string.IsNullOrEmpty(remoteLauncherVer) &&
+                    !string.Equals(remoteLauncherVer, LAUNCHER_VERSION, StringComparison.OrdinalIgnoreCase)) {
+                    SetUI("Updating ASAPs Launcher...", "v" + remoteLauncherVer, 0.70f, true);
+                    bool swapped = await Task.Run(() => TryDownloadAndSwapLauncher());
+                    if (swapped) {
+                        Close();
+                        return;
+                    }
+                }
+
+                // 3. Verify file integrity (anti-injection)
+                SetUI("Verifying integrity...", "ASAPs Shield · SHA-256", 0.78f, false);
+                string integrityIssue = await Task.Run(() => VerifyInstallIntegrity(InstallDir));
+                if (integrityIssue != null) {
+                    Hide();
+                    using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์แอปถูกดัดแปลง", new List<string> { integrityIssue }, "ซ่อมแซมทันที", "ปิด")) {
+                        if (dlg.ShowDialog() == DialogResult.Yes) {
+                            Show();
+                            this.isUpdate = true;
+                            this.targetVersion = remoteVer ?? localVer;
+                            await RunInstall();
+                            return;
+                        }
+                    }
+                    Close();
+                    return;
+                }
+
+                // 4. Auto-update Discord Phoenix if a newer build exists
+                if (!string.IsNullOrEmpty(remoteVer) && !string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase)) {
+                    this.isUpdate = true;
+                    this.targetVersion = remoteVer;
+                    await RunInstall();
+                    return;
+                }
+
+                // 5. Launch Discord Phoenix smoothly
+                SetUI("Starting " + APP_NAME + "...", string.IsNullOrEmpty(localVer) ? "Ready" : ("v" + localVer), 1.0f, false);
+                LaunchApp();
+                await Task.Delay(650);
+                Close();
+            } catch {
+                try { LaunchApp(); } catch { }
+                Close();
             }
         }
 
