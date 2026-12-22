@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.2.0.0")]
-[assembly: AssemblyFileVersion("6.2.0.0")]
+[assembly: AssemblyVersion("6.3.0.0")]
+[assembly: AssemblyFileVersion("6.3.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.2";
+    const string LAUNCHER_VERSION = "6.3";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -113,7 +113,7 @@ static class Program {
 
     static readonly string[] FIVEM_SUSPICIOUS_FILES = new[] {
         "eulen", "redengine", "skript", "susano", "macho", "tzx", "desudo",
-        "executor", "aimbot", "wallhack", "bypass", "injector", "scripthook",
+        "executor", "aimbot", "wallhack", "bypass", "injector",
         "dinput8.dll"
     };
 
@@ -359,11 +359,9 @@ static class Program {
                     }
                 }
             }
-            // Also check root FiveM.app for dinput8.dll / scripthook injectors
-            foreach (var rootDll in new[] { "dinput8.dll", "ScriptHookV.dll" }) {
-                string full = Path.Combine(fivemApp, rootDll);
-                if (File.Exists(full)) hits.Add(full);
-            }
+            // Also check root FiveM.app for unauthorized dinput8.dll injector (ScriptHookV.dll is built into FiveM)
+            string dinput = Path.Combine(fivemApp, "dinput8.dll");
+            if (File.Exists(dinput)) hits.Add(dinput);
         } catch { }
         return hits;
     }
