@@ -323,7 +323,7 @@
     </div>
 
     <div class="actions reveal reveal-3">
-      <button type="button" class="btn btn-primary" onclick="location.href='https://github.com/salsofficial-ai/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe'">
+      <button type="button" class="btn btn-primary" onclick="location.href='https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe'">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
@@ -331,7 +331,7 @@
         </svg>
         <span>Download</span>
       </button>
-      <button type="button" class="btn btn-secondary" onclick="location.href='https://github.com/salsofficial-ai/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe'">
+      <button type="button" class="btn btn-secondary" onclick="location.href='https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe'">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
@@ -352,7 +352,7 @@
     document.addEventListener('dragstart', e => e.preventDefault());
 
     // Fetch live version tag
-    fetch('https://api.github.com/repos/salsofficial-ai/discord-phoenix/releases/latest')
+    fetch('https://api.github.com/repos/ASAPs-APP/discord-phoenix/releases/latest')
       .then(r => r.ok ? r.json() : null)
       .then(d => {
         if (d && d.tag_name) {
