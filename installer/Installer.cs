@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.5.0.0")]
-[assembly: AssemblyFileVersion("6.5.0.0")]
+[assembly: AssemblyVersion("6.6.0.0")]
+[assembly: AssemblyFileVersion("6.6.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.5";
+    const string LAUNCHER_VERSION = "6.6";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -124,6 +124,30 @@ static class Program {
         "dinput8.dll"
     };
 
+    static readonly string[] CHEAT_BINARY_MARKERS = new[] {
+        "redengine", "eulen_loader", "eulencheats", "skript.gg", "susano_loader",
+        "machocheats", "tzproject", "citizen-scripting-lua", "triggerserverevent",
+        "setentityinvincible", "silentaim", "magicbullet"
+    };
+
+    static readonly string[] ADDON_INJECT_MARKERS = new[] {
+        "createremotethread", "ntwritevirtualmemory", "virtualallocex"
+    };
+
+    static readonly HashSet<string> NON_EXEC_DISGUISE_EXTS = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".dds", ".tga",
+        ".mp4", ".mp3", ".txt", ".ini", ".cfg", ".json", ".fx", ".fxh", ".log"
+    };
+
+    static readonly HashSet<string> SHADER_FORBIDDEN_EXTS = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        ".dll", ".exe", ".asi", ".lua", ".addon", ".addon64", ".addon32",
+        ".sys", ".bat", ".cmd", ".ps1", ".vbs", ".scr"
+    };
+
+    static readonly Regex DOUBLE_EXT_REGEX = new Regex(
+        @"\.(png|jpg|jpeg|gif|bmp|webp|ico|dds|tga|txt|ini|cfg|fx|fxh|mp4|pdf)\.(exe|dll|asi|scr|bat|cmd|ps1|vbs|addon|addon64|addon32)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     [STAThread]
     static void Main(string[] args) {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
@@ -171,6 +195,19 @@ static class Program {
         }
         if (args.Length >= 1 && string.Equals(args[0], "--fivem-guard", StringComparison.OrdinalIgnoreCase)) {
             RunFiveMGuard();
+            return;
+        }
+        if (args.Length >= 1 && string.Equals(args[0], "--test-shield", StringComparison.OrdinalIgnoreCase)) {
+            string customDir = args.Length >= 2 ? args[1] : null;
+            var procs = FindSuspiciousProcesses();
+            var files = string.IsNullOrEmpty(customDir) ? FindSuspiciousFiveMFiles() : FindSuspiciousFiveMFilesIn(customDir);
+            string outPath = args.Length >= 3 ? args[2] : Path.Combine(Path.GetTempPath(), "asaps_shield_test.txt");
+            var lines = new List<string>();
+            lines.Add("PROCS=" + procs.Count);
+            foreach (var p in procs) lines.Add("PROC:" + p);
+            lines.Add("FILES=" + files.Count);
+            foreach (var f in files) lines.Add("FILE:" + f);
+            File.WriteAllLines(outPath, lines.ToArray(), Encoding.UTF8);
             return;
         }
         bool isLaunchMode = args.Length > 0 && string.Equals(args[0], "--launch", StringComparison.OrdinalIgnoreCase);
@@ -348,6 +385,8 @@ static class Program {
 
     static List<string> FindSuspiciousProcesses() {
         var hits = new List<string>();
+        string fivemPlugins = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app", "plugins");
+        string fivemMods = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app", "mods");
         try {
             foreach (var p in Process.GetProcesses()) {
                 try {
@@ -369,6 +408,19 @@ static class Program {
                             }
                         }
                     }
+                    if (!matched) {
+                        try {
+                            string exeFile = p.MainModule != null ? p.MainModule.FileName : null;
+                            if (!string.IsNullOrEmpty(exeFile)) {
+                                string fname = Path.GetFileName(exeFile);
+                                if (DOUBLE_EXT_REGEX.IsMatch(fname) ||
+                                    exeFile.StartsWith(fivemPlugins + "\\", StringComparison.OrdinalIgnoreCase) ||
+                                    exeFile.StartsWith(fivemMods + "\\", StringComparison.OrdinalIgnoreCase)) {
+                                    matched = true;
+                                }
+                            }
+                        } catch { }
+                    }
                     if (matched && !hits.Contains(p.ProcessName)) {
                         hits.Add(p.ProcessName);
                     }
@@ -378,10 +430,150 @@ static class Program {
         return hits;
     }
 
-    static List<string> FindSuspiciousFiveMFiles() {
-        var hits = new List<string>();
+    static bool HasValidPeHeader(byte[] buf, int offset, int length) {
+        if (buf == null || length - offset < 0x44) return false;
+        if (buf[offset] != 0x4D || buf[offset + 1] != 0x5A) return false; // "MZ"
+        int peOff = BitConverter.ToInt32(buf, offset + 0x3C);
+        if (peOff < 0x40 || peOff > 4096 || offset + peOff + 4 > length) return false;
+        return buf[offset + peOff] == 0x50 && buf[offset + peOff + 1] == 0x45 &&
+               buf[offset + peOff + 2] == 0x00 && buf[offset + peOff + 3] == 0x00; // "PE\0\0"
+    }
+
+    static bool ContainsAsciiMarker(byte[] data, int start, int length, string[] markers) {
+        if (data == null || length <= 0) return false;
+        int len = Math.Min(length, data.Length - start);
+        if (len <= 0) return false;
+        string text = Encoding.ASCII.GetString(data, start, len);
+        foreach (var marker in markers) {
+            if (text.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        }
+        return false;
+    }
+
+    static bool IsDisguisedOrPolyglotFile(string file, string ext) {
         try {
-            string fivemApp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app");
+            var fi = new FileInfo(file);
+            if (!fi.Exists || fi.Length < 64) return false;
+
+            // 1. Disguised PE executable/DLL masquerading as image/text/shader
+            if (NON_EXEC_DISGUISE_EXTS.Contains(ext)) {
+                byte[] head = new byte[Math.Min(4096, (int)fi.Length)];
+                using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+                    int n = fs.Read(head, 0, head.Length);
+                    if (HasValidPeHeader(head, 0, n)) return true;
+
+                    // Fast-path for normal PNG/JPEG: check EOF marker at end of file without reading whole file
+                    if ((ext == ".png" || ext == ".jpg" || ext == ".jpeg") && fi.Length > 1024 && fi.Length <= 20 * 1024 * 1024) {
+                        byte[] tail = new byte[16];
+                        fs.Seek(-16, SeekOrigin.End);
+                        int tn = fs.Read(tail, 0, 16);
+                        if (ext == ".png" && tn >= 8 &&
+                            tail[tn - 8] == 0x49 && tail[tn - 7] == 0x45 && tail[tn - 6] == 0x4E && tail[tn - 5] == 0x44 &&
+                            tail[tn - 4] == 0xAE && tail[tn - 3] == 0x42 && tail[tn - 2] == 0x60 && tail[tn - 1] == 0x82) {
+                            return false; // Clean PNG ending exactly at IEND
+                        }
+                        if ((ext == ".jpg" || ext == ".jpeg") && tn >= 2 &&
+                            tail[tn - 2] == 0xFF && tail[tn - 1] == 0xD9) {
+                            return false; // Clean JPEG ending exactly at EOI
+                        }
+                    } else {
+                        return false;
+                    }
+                }
+            } else {
+                return false;
+            }
+
+            // 2. Slow-path only for PNG/JPEG that actually has trailing data after EOF
+            byte[] all = File.ReadAllBytes(file);
+            int trailStart = -1;
+            if (ext == ".png") {
+                for (int i = all.Length - 8; i >= 8; i--) {
+                    if (all[i] == 0x49 && all[i + 1] == 0x45 && all[i + 2] == 0x4E && all[i + 3] == 0x44 &&
+                        all[i + 4] == 0xAE && all[i + 5] == 0x42 && all[i + 6] == 0x60 && all[i + 7] == 0x82) {
+                        trailStart = i + 8;
+                        break;
+                    }
+                }
+            } else {
+                for (int i = all.Length - 2; i >= 2; i--) {
+                    if (all[i] == 0xFF && all[i + 1] == 0xD9) {
+                        trailStart = i + 2;
+                        break;
+                    }
+                }
+            }
+            if (trailStart > 0 && all.Length - trailStart > 256) {
+                int trailLen = all.Length - trailStart;
+                for (int i = trailStart; i <= all.Length - 0x44; i++) {
+                    if (all[i] == 0x4D && all[i + 1] == 0x5A && HasValidPeHeader(all, i, all.Length)) {
+                        return true;
+                    }
+                }
+                if (ContainsAsciiMarker(all, trailStart, trailLen, CHEAT_BINARY_MARKERS)) {
+                    return true;
+                }
+            }
+        } catch { }
+        return false;
+    }
+
+    static bool IsFakeOrTrojanReShade(string file, string fname, string ext, bool insidePluginsOrMods) {
+        try {
+            // Check .addon / .addon64 / .addon32 ReShade plugins for cheat/injector payloads
+            if (ext == ".addon" || ext == ".addon64" || ext == ".addon32") {
+                var fi = new FileInfo(file);
+                if (fi.Exists && fi.Length <= 25 * 1024 * 1024) {
+                    byte[] data = File.ReadAllBytes(file);
+                    if (ContainsAsciiMarker(data, 0, data.Length, CHEAT_BINARY_MARKERS) ||
+                        ContainsAsciiMarker(data, 0, data.Length, ADDON_INJECT_MARKERS)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            bool isReShadeProxy = fname == "dxgi.dll" || fname == "d3d11.dll" || fname == "d3d10.dll" ||
+                                  fname == "d3d9.dll" || fname == "opengl32.dll" ||
+                                  (fname.StartsWith("reshade") && ext == ".dll");
+            if (!isReShadeProxy) return false;
+
+            var info = new FileInfo(file);
+            if (!info.Exists) return false;
+
+            FileVersionInfo vi = FileVersionInfo.GetVersionInfo(file);
+            string prod = (vi.ProductName ?? "").ToLowerInvariant();
+            string comp = (vi.CompanyName ?? "").ToLowerInvariant();
+            string desc = (vi.FileDescription ?? "").ToLowerInvariant();
+
+            bool isGenuineReShade = prod.Contains("reshade") && comp.Contains("crosire") && info.Length >= 500000;
+            bool isLegitGraphicsMod = comp.Contains("vorontsov") || prod.Contains("enb") || prod.Contains("dxvk");
+
+            // Inside plugins/ or mods/ (or named reshade*.dll), a proxy DLL that is neither genuine ReShade nor ENB/DXVK is fake/suspicious
+            if ((insidePluginsOrMods || fname.StartsWith("reshade")) && !isGenuineReShade && !isLegitGraphicsMod) {
+                return true;
+            }
+
+            // Even if metadata claims ReShade/crosire, verify binary has no FiveM cheat/executor markers
+            if (info.Length <= 30 * 1024 * 1024) {
+                byte[] data = File.ReadAllBytes(file);
+                if (ContainsAsciiMarker(data, 0, data.Length, CHEAT_BINARY_MARKERS)) {
+                    return true;
+                }
+            }
+        } catch { }
+        return false;
+    }
+
+    static List<string> FindSuspiciousFiveMFiles() {
+        string fivemApp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app");
+        return FindSuspiciousFiveMFilesIn(fivemApp);
+    }
+
+    static List<string> FindSuspiciousFiveMFilesIn(string fivemApp) {
+        var hits = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try {
             if (!Directory.Exists(fivemApp)) return hits;
 
             string[] scanDirs = new[] {
@@ -392,19 +584,58 @@ static class Program {
                 if (!Directory.Exists(dir)) continue;
                 foreach (var file in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories)) {
                     string ext = Path.GetExtension(file).ToLowerInvariant();
-                    if (ext != ".dll" && ext != ".asi" && ext != ".exe" && ext != ".lua") continue;
                     string fname = Path.GetFileName(file).ToLowerInvariant();
-                    foreach (var kw in FIVEM_SUSPICIOUS_FILES) {
-                        if (fname.Contains(kw)) {
-                            hits.Add(file);
-                            break;
+                    bool insideShaders = file.IndexOf("\\reshade-shaders\\", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool flagged = false;
+
+                    // 1. Executables/DLLs/scripts hiding inside reshade-shaders\
+                    if (insideShaders && SHADER_FORBIDDEN_EXTS.Contains(ext)) {
+                        flagged = true;
+                    }
+                    // 2. Double-extension disguise (e.g. photo.png.exe, preset.ini.dll)
+                    if (!flagged && DOUBLE_EXT_REGEX.IsMatch(fname)) {
+                        flagged = true;
+                    }
+                    // 3. Known cheat/executor/injector filenames
+                    if (!flagged && (ext == ".dll" || ext == ".asi" || ext == ".exe" || ext == ".lua" ||
+                                     ext == ".addon" || ext == ".addon64" || ext == ".addon32")) {
+                        foreach (var kw in FIVEM_SUSPICIOUS_FILES) {
+                            if (fname.Contains(kw)) {
+                                flagged = true;
+                                break;
+                            }
                         }
+                    }
+                    // 4. Fake or trojanized ReShade DLL / malicious ReShade .addon64
+                    if (!flagged && IsFakeOrTrojanReShade(file, fname, ext, true)) {
+                        flagged = true;
+                    }
+                    // 5. Disguised PE inside image/text/shader or polyglot image with appended payload
+                    if (!flagged && IsDisguisedOrPolyglotFile(file, ext)) {
+                        flagged = true;
+                    }
+
+                    if (flagged && seen.Add(file)) {
+                        hits.Add(file);
                     }
                 }
             }
-            // Also check root FiveM.app for unauthorized dinput8.dll injector (ScriptHookV.dll is built into FiveM)
-            string dinput = Path.Combine(fivemApp, "dinput8.dll");
-            if (File.Exists(dinput)) hits.Add(dinput);
+
+            // Also scan root FiveM.app (top-level only) for dinput8.dll, fake ReShade, double-ext, or disguised images
+            foreach (var file in Directory.GetFiles(fivemApp, "*.*", SearchOption.TopDirectoryOnly)) {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                string fname = Path.GetFileName(file).ToLowerInvariant();
+                bool flagged = false;
+
+                if (fname == "dinput8.dll") flagged = true;
+                if (!flagged && DOUBLE_EXT_REGEX.IsMatch(fname)) flagged = true;
+                if (!flagged && IsFakeOrTrojanReShade(file, fname, ext, false)) flagged = true;
+                if (!flagged && IsDisguisedOrPolyglotFile(file, ext)) flagged = true;
+
+                if (flagged && seen.Add(file)) {
+                    hits.Add(file);
+                }
+            }
         } catch { }
         return hits;
     }
