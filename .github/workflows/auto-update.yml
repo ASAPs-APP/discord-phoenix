@@ -63,7 +63,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $ver = "${{ steps.check.outputs.version }}"
           $zipSha = (Get-FileHash "discord-phoenix.zip" -Algorithm SHA256).Hash.ToLower()
-          @{ version = $ver; launcher_version = "6.3"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
+          @{ version = $ver; launcher_version = "6.4"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
 
       - name: Publish GitHub Release
         if: steps.check.outputs.needs_update == 'true'
