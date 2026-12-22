@@ -10,6 +10,8 @@ using System.IO.Compression;
 using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("5.11.0.0")]
-[assembly: AssemblyFileVersion("5.11.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyFileVersion("6.0.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "5.11";
+    const string LAUNCHER_VERSION = "6.0";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -85,6 +87,18 @@ static class Program {
         get { return Path.Combine(InstallDir, "phoenix_version.txt"); }
     }
 
+    static string IntegrityFile {
+        get { return Path.Combine(InstallDir, "integrity.sha256"); }
+    }
+
+    // Known memory editors, DLL injectors, and reverse-engineering debuggers
+    static readonly string[] BLOCKED_PROCESSES = new[] {
+        "cheatengine", "cheatengine-x86_64", "cheatengine-i386", "cheatengine-x86_64-sse4-avx2",
+        "x64dbg", "x32dbg", "ollydbg", "extremeinjector", "ghinjector", "xenos", "xenos64",
+        "processhacker", "systeminformer", "kdmapper", "artmoney", "wemod", "scylla",
+        "scylla_x64", "scylla_x86", "dnspy", "ilspy", "ida", "ida64", "frida-server"
+    };
+
     [STAThread]
     static void Main(string[] args) {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
@@ -116,14 +130,47 @@ static class Program {
 
         if (isLaunchMode && File.Exists(ExePath)) {
             CleanupTempLauncher();
-            string localVer = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "";
-            string remoteVer, remoteLauncherVer;
-            FetchRemoteInfo(3500, out remoteVer, out remoteLauncherVer);
 
-            // Self-update Launcher.exe if a newer launcher_version is published
+            // 1. Cheat / DLL Injector / Debugger Process Guard (strict block)
+            List<string> badProcs = FindSuspiciousProcesses();
+            if (badProcs.Count > 0) {
+                MessageBox.Show(
+                    "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่นหรือโปรแกรมฉีดโค้ดที่กำลังทำงานอยู่:\n• " +
+                    string.Join("\n• ", badProcs.ToArray()) +
+                    "\n\nระบบบล็อกการเปิด " + APP_NAME + " กรุณาปิดโปรแกรมดังกล่าวแล้วลองใหม่อีกครั้ง",
+                    "ASAPs Shield - Security Alert",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
+            string localVer = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "";
+            string remoteVer, remoteLauncherVer, remoteSha256;
+            FetchRemoteInfo(3500, out remoteVer, out remoteLauncherVer, out remoteSha256);
+
+            // 2. Self-update Launcher.exe if a newer launcher_version is published
             if (!string.IsNullOrEmpty(remoteLauncherVer) &&
                 !string.Equals(remoteLauncherVer, LAUNCHER_VERSION, StringComparison.OrdinalIgnoreCase)) {
                 if (TryDownloadAndSwapLauncher()) return;
+            }
+
+            // 3. Anti-Injection & File Integrity Check on InstallDir
+            string integrityIssue = VerifyInstallIntegrity(InstallDir);
+            if (integrityIssue != null) {
+                var fix = MessageBox.Show(
+                    "ASAPs Shield ตรวจพบไฟล์แปลกปลอมหรือไฟล์ถูกดัดแปลงในโฟลเดอร์แอป!\n\nรายละเอียด: " + integrityIssue +
+                    "\n\nระบบบล็อกการเปิดแอปเพื่อความปลอดภัย\nต้องการซ่อมแซมและติดตั้งใหม่ให้สะอาดตอนนี้เลยหรือไม่?",
+                    "ASAPs Shield - Integrity Alert",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Error
+                );
+                if (fix == DialogResult.Yes) {
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    Application.Run(new InstallerForm(true, remoteVer ?? localVer));
+                }
+                return;
             }
 
             if (string.IsNullOrEmpty(remoteVer) || string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase)) {
@@ -133,6 +180,20 @@ static class Program {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new InstallerForm(true, remoteVer));
+            return;
+        }
+
+        // Also block fresh install if a cheat/injector is actively running
+        List<string> installBadProcs = FindSuspiciousProcesses();
+        if (installBadProcs.Count > 0) {
+            MessageBox.Show(
+                "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่นหรือโปรแกรมฉีดโค้ดที่กำลังทำงานอยู่:\n• " +
+                string.Join("\n• ", installBadProcs.ToArray()) +
+                "\n\nกรุณาปิดโปรแกรมดังกล่าวก่อนเริ่มการติดตั้ง",
+                "ASAPs Shield - Security Alert",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
             return;
         }
 
@@ -194,6 +255,9 @@ static class Program {
             if (IS_SECOND && File.Exists(ExePath)) {
                 InstallerForm.PatchTrayGuidDynamic(ExePath);
             }
+            if (!File.Exists(IntegrityFile)) {
+                WriteInstallIntegrityManifest(installDir);
+            }
         } catch { }
         try {
             Process.Start(new ProcessStartInfo {
@@ -205,12 +269,145 @@ static class Program {
         } catch { }
     }
 
-    static void FetchRemoteInfo(int timeoutMs, out string appVer, out string launcherVer) {
+    static List<string> FindSuspiciousProcesses() {
+        var hits = new List<string>();
+        try {
+            foreach (var p in Process.GetProcesses()) {
+                try {
+                    string name = (p.ProcessName ?? "").ToLowerInvariant();
+                    string title = "";
+                    try { title = (p.MainWindowTitle ?? "").ToLowerInvariant(); } catch { }
+                    foreach (var bad in BLOCKED_PROCESSES) {
+                        if (name == bad || name.StartsWith(bad + "-") || name.StartsWith(bad + "_") ||
+                            (bad == "cheatengine" && title.Contains("cheat engine"))) {
+                            if (!hits.Contains(p.ProcessName)) hits.Add(p.ProcessName);
+                            break;
+                        }
+                    }
+                } catch { }
+            }
+        } catch { }
+        return hits;
+    }
+
+    static string ComputeSha256(string filePath) {
+        using (var sha = SHA256.Create())
+        using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 262144)) {
+            byte[] hash = sha.ComputeHash(fs);
+            var sb = new StringBuilder(64);
+            for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    static string FindDefenderCli() {
+        string p1 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Windows Defender", "MpCmdRun.exe");
+        if (File.Exists(p1)) return p1;
+        try {
+            string plat = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Microsoft", "Windows Defender", "Platform");
+            if (Directory.Exists(plat)) {
+                var dirs = Directory.GetDirectories(plat);
+                Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+                for (int i = dirs.Length - 1; i >= 0; i--) {
+                    string cand = Path.Combine(dirs[i], "MpCmdRun.exe");
+                    if (File.Exists(cand)) return cand;
+                }
+            }
+        } catch { }
+        return null;
+    }
+
+    // Returns null if clean/skipped, or threat description if Defender detects malware (exit code 2)
+    static string ScanWithWindowsDefender(string targetPath) {
+        string mp = FindDefenderCli();
+        if (string.IsNullOrEmpty(mp)) return null;
+        try {
+            var psi = new ProcessStartInfo {
+                FileName = mp,
+                Arguments = "-Scan -ScanType 3 -File \"" + targetPath + "\" -DisableRemediation",
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            using (var proc = Process.Start(psi)) {
+                string output = proc.StandardOutput.ReadToEnd();
+                proc.WaitForExit(120000);
+                if (proc.ExitCode == 2) {
+                    return "Microsoft Defender ตรวจพบไวรัสหรือไฟล์อันตรายในไฟล์ติดตั้ง!";
+                }
+            }
+        } catch { }
+        return null;
+    }
+
+    static bool IsTrackedBinary(string filePath) {
+        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (ext != ".exe" && ext != ".dll") return false;
+        string name = Path.GetFileName(filePath);
+        if (string.Equals(name, "Launcher.exe", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.Equals(name, "Launcher.new.exe", StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
+
+    static void WriteInstallIntegrityManifest(string installDir) {
+        try {
+            var lines = new List<string>();
+            int baseLen = installDir.TrimEnd('\\').Length + 1;
+            foreach (var file in Directory.GetFiles(installDir, "*.*", SearchOption.AllDirectories)) {
+                if (!IsTrackedBinary(file)) continue;
+                string rel = file.Substring(baseLen).ToLowerInvariant();
+                string hash = ComputeSha256(file);
+                lines.Add(rel + "|" + hash);
+            }
+            File.WriteAllLines(IntegrityFile, lines.ToArray(), Encoding.UTF8);
+        } catch { }
+    }
+
+    // Returns null if intact, or description of injected/tampered binary
+    static string VerifyInstallIntegrity(string installDir) {
+        if (!File.Exists(IntegrityFile)) {
+            WriteInstallIntegrityManifest(installDir);
+            return null;
+        }
+        try {
+            var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in File.ReadAllLines(IntegrityFile, Encoding.UTF8)) {
+                int sep = line.IndexOf('|');
+                if (sep > 0) expected[line.Substring(0, sep)] = line.Substring(sep + 1).Trim();
+            }
+            int baseLen = installDir.TrimEnd('\\').Length + 1;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in Directory.GetFiles(installDir, "*.*", SearchOption.AllDirectories)) {
+                if (!IsTrackedBinary(file)) continue;
+                string rel = file.Substring(baseLen).ToLowerInvariant();
+                seen.Add(rel);
+                string expHash;
+                if (!expected.TryGetValue(rel, out expHash)) {
+                    return "พบไฟล์แปลกปลอมถูกฝังเพิ่มเข้ามา: " + rel;
+                }
+                string actualHash = ComputeSha256(file);
+                if (!string.Equals(actualHash, expHash, StringComparison.OrdinalIgnoreCase)) {
+                    return "ไฟล์ถูกแก้ไขดัดแปลง (SHA-256 ไม่ตรง): " + rel;
+                }
+            }
+            foreach (var kv in expected) {
+                if (!seen.Contains(kv.Key)) {
+                    return "ไฟล์สำคัญหายไป: " + kv.Key;
+                }
+            }
+        } catch { }
+        return null;
+    }
+
+    static void FetchRemoteInfo(int timeoutMs, out string appVer, out string launcherVer, out string zipSha256) {
         appVer = null;
         launcherVer = null;
+        zipSha256 = null;
         try {
             var req = (HttpWebRequest)WebRequest.Create(VERSION_URL);
-            req.UserAgent = "DiscordPhoenixUpdater/5.1";
+            req.UserAgent = "DiscordPhoenixUpdater/6.0";
             req.Timeout = timeoutMs;
             req.ReadWriteTimeout = timeoutMs;
             req.AllowAutoRedirect = true;
@@ -221,13 +418,15 @@ static class Program {
                 if (m1.Success) appVer = m1.Groups[1].Value.Trim();
                 var m2 = Regex.Match(json, "\"launcher_version\"\\s*:\\s*\"([^\"]+)\"");
                 if (m2.Success) launcherVer = m2.Groups[1].Value.Trim();
+                var m3 = Regex.Match(json, "\"sha256\"\\s*:\\s*\"([a-fA-F0-9]{64})\"");
+                if (m3.Success) zipSha256 = m3.Groups[1].Value.Trim().ToLowerInvariant();
             }
         } catch { }
     }
 
     static string FetchRemoteVersion(int timeoutMs) {
-        string appVer, launcherVer;
-        FetchRemoteInfo(timeoutMs, out appVer, out launcherVer);
+        string appVer, launcherVer, zipSha256;
+        FetchRemoteInfo(timeoutMs, out appVer, out launcherVer, out zipSha256);
         return appVer;
     }
 
@@ -699,10 +898,28 @@ static class Program {
 
             try {
                 SetUI(isUpdate ? "Checking for updates..." : "Checking latest version...", "", 0f, true);
-                string ver = targetVersion ?? await Task.Run(() => FetchRemoteVersion(6000)) ?? "latest";
+                string remoteVer = null, remoteLVer = null, expectedSha256 = null;
+                await Task.Run(() => FetchRemoteInfo(6000, out remoteVer, out remoteLVer, out expectedSha256));
+                string ver = targetVersion ?? remoteVer ?? "latest";
 
                 SetUI(isUpdate ? "Downloading update..." : "Downloading...", "Connecting...", 0f, true);
                 await Task.Run(() => DownloadFile(DOWNLOAD_URL, tempZip));
+
+                // ASAPs Shield: SHA-256 verification
+                if (!string.IsNullOrEmpty(expectedSha256)) {
+                    SetUI("Verifying file integrity...", "SHA-256 check", 0f, true);
+                    string actualSha = await Task.Run(() => ComputeSha256(tempZip));
+                    if (!string.Equals(actualSha, expectedSha256, StringComparison.OrdinalIgnoreCase)) {
+                        throw new Exception("ASAPs Shield: ค่า SHA-256 ของไฟล์ไม่ตรงกัน (ไฟล์อาจถูกดัดแปลงระหว่างดาวน์โหลด)");
+                    }
+                }
+
+                // ASAPs Shield: Real Windows Defender virus scan
+                SetUI("Scanning for viruses...", "Windows Defender", 0f, true);
+                string threat = await Task.Run(() => ScanWithWindowsDefender(tempZip));
+                if (threat != null) {
+                    throw new Exception("ASAPs Shield: " + threat);
+                }
 
                 SetUI("Preparing installation...", "", 0f, true);
                 await Task.Run(() => {
@@ -732,6 +949,7 @@ static class Program {
                         PatchTrayGuidDynamic(exeNew);
                     }
                     File.WriteAllText(VersionFile, ver);
+                    WriteInstallIntegrityManifest(installDir);
 
                     string selfPath = Application.ExecutablePath;
                     if (!string.Equals(Path.GetFullPath(selfPath), Path.GetFullPath(launcherPath), StringComparison.OrdinalIgnoreCase)) {
