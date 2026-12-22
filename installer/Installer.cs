@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.4.0.0")]
-[assembly: AssemblyFileVersion("6.4.0.0")]
+[assembly: AssemblyVersion("6.5.0.0")]
+[assembly: AssemblyFileVersion("6.5.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.4";
+    const string LAUNCHER_VERSION = "6.5";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -137,6 +137,24 @@ static class Program {
             }
             return;
         }
+        if (args.Length >= 2 && string.Equals(args[0], "--screenshot-alert", StringComparison.OrdinalIgnoreCase)) {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var f = new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM",
+                new List<string> { @"C:\Users\ASAPs\AppData\Local\FiveM\FiveM.app\plugins\eulen_loader.dll" },
+                "ลบไฟล์นี้", "ปิด", true)) {
+                f.SavePreviewPng(args[1]);
+            }
+            return;
+        }
+        if (args.Length >= 1 && string.Equals(args[0], "--preview-alert", StringComparison.OrdinalIgnoreCase)) {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM",
+                new List<string> { @"C:\Users\ASAPs\AppData\Local\FiveM\FiveM.app\plugins\eulen_loader.dll" },
+                "ลบไฟล์นี้", "ปิด", false));
+            return;
+        }
         if (args.Length >= 1 && string.Equals(args[0], "--preview", StringComparison.OrdinalIgnoreCase)) {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -160,30 +178,33 @@ static class Program {
         if (isLaunchMode && File.Exists(ExePath)) {
             CleanupTempLauncher();
 
-            // 1. Cheat / FiveM Executor / DLL Injector Process & Plugin Guard (strict block)
+            // 1. Cheat / FiveM Executor / DLL Injector Process & Plugin Guard (1-click kill/delete UI)
             List<string> badProcs = FindSuspiciousProcesses();
             if (badProcs.Count > 0) {
-                MessageBox.Show(
-                    "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่น / FiveM Executor ที่กำลังทำงานอยู่:\n• " +
-                    string.Join("\n• ", badProcs.ToArray()) +
-                    "\n\nระบบบล็อกการเปิด " + APP_NAME + " กรุณาปิดโปรแกรมดังกล่าวแล้วลองใหม่อีกครั้ง",
-                    "ASAPs Shield - Security Alert",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var dlg = new ShieldAlertForm("ตรวจพบโปรแกรมช่วยเล่น / Executor", badProcs, "ปิดโปรแกรม", "ปิด")) {
+                    if (dlg.ShowDialog() == DialogResult.Yes) {
+                        KillProcessesByName(badProcs);
+                        Thread.Sleep(500);
+                        if (FindSuspiciousProcesses().Count > 0) return;
+                    } else {
+                        return;
+                    }
+                }
             }
             List<string> badFiveM = FindSuspiciousFiveMFiles();
             if (badFiveM.Count > 0) {
-                MessageBox.Show(
-                    "ASAPs Shield ตรวจพบไฟล์ต้องสงสัยในโฟลเดอร์ FiveM:\n• " +
-                    string.Join("\n• ", badFiveM.ToArray()) +
-                    "\n\nระบบบล็อกการเปิด " + APP_NAME + " กรุณาลบไฟล์ดังกล่าวออกจากโฟลเดอร์ FiveM ก่อนใช้งาน",
-                    "ASAPs Shield - FiveM Alert",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM", badFiveM, "ลบไฟล์ทั้งหมด", "ปิด")) {
+                    if (dlg.ShowDialog() == DialogResult.Yes) {
+                        DeleteFilesSafe(badFiveM);
+                        if (FindSuspiciousFiveMFiles().Count > 0) return;
+                    } else {
+                        return;
+                    }
+                }
             }
 
             string localVer = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "";
@@ -199,17 +220,12 @@ static class Program {
             // 3. Anti-Injection & File Integrity Check on InstallDir
             string integrityIssue = VerifyInstallIntegrity(InstallDir);
             if (integrityIssue != null) {
-                var fix = MessageBox.Show(
-                    "ASAPs Shield ตรวจพบไฟล์แปลกปลอมหรือไฟล์ถูกดัดแปลงในโฟลเดอร์แอป!\n\nรายละเอียด: " + integrityIssue +
-                    "\n\nระบบบล็อกการเปิดแอปเพื่อความปลอดภัย\nต้องการซ่อมแซมและติดตั้งใหม่ให้สะอาดตอนนี้เลยหรือไม่?",
-                    "ASAPs Shield - Integrity Alert",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Error
-                );
-                if (fix == DialogResult.Yes) {
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
-                    Application.Run(new InstallerForm(true, remoteVer ?? localVer));
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์แอปถูกดัดแปลง", new List<string> { integrityIssue }, "ซ่อมแซมทันที", "ปิด")) {
+                    if (dlg.ShowDialog() == DialogResult.Yes) {
+                        Application.Run(new InstallerForm(true, remoteVer ?? localVer));
+                    }
                 }
                 return;
             }
@@ -227,15 +243,17 @@ static class Program {
         // Also block fresh install if a cheat/injector is actively running
         List<string> installBadProcs = FindSuspiciousProcesses();
         if (installBadProcs.Count > 0) {
-            MessageBox.Show(
-                "ASAPs Shield ตรวจพบโปรแกรมช่วยเล่นหรือโปรแกรมฉีดโค้ดที่กำลังทำงานอยู่:\n• " +
-                string.Join("\n• ", installBadProcs.ToArray()) +
-                "\n\nกรุณาปิดโปรแกรมดังกล่าวก่อนเริ่มการติดตั้ง",
-                "ASAPs Shield - Security Alert",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-            );
-            return;
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            using (var dlg = new ShieldAlertForm("ตรวจพบโปรแกรมช่วยเล่น / Executor", installBadProcs, "ปิดโปรแกรม", "ปิด")) {
+                if (dlg.ShowDialog() == DialogResult.Yes) {
+                    KillProcessesByName(installBadProcs);
+                    Thread.Sleep(500);
+                    if (FindSuspiciousProcesses().Count > 0) return;
+                } else {
+                    return;
+                }
+            }
         }
 
         Application.EnableVisualStyles();
@@ -308,6 +326,24 @@ static class Program {
                 UseShellExecute = false
             });
         } catch { }
+    }
+
+    static void KillProcessesByName(List<string> names) {
+        foreach (var name in names) {
+            try {
+                foreach (var p in Process.GetProcessesByName(name)) {
+                    try { p.Kill(); } catch { }
+                }
+            } catch { }
+        }
+    }
+
+    static void DeleteFilesSafe(List<string> paths) {
+        foreach (var path in paths) {
+            try {
+                if (File.Exists(path)) File.Delete(path);
+            } catch { }
+        }
     }
 
     static List<string> FindSuspiciousProcesses() {
@@ -681,15 +717,18 @@ static class Program {
                             List<string> badFiles = FindSuspiciousFiveMFiles();
                             if (badProcs.Count > 0 || badFiles.Count > 0) {
                                 KillFiveMProcesses();
-                                var msg = new StringBuilder("ASAPs Shield (10-Minute FiveM Check) ตรวจพบโปรแกรมช่วยเล่นหรือไฟล์ต้องสงสัย!\n");
-                                if (badProcs.Count > 0) {
-                                    msg.Append("\nโปรเซสที่พบ:\n• ").Append(string.Join("\n• ", badProcs.ToArray()));
+                                var allItems = new List<string>();
+                                foreach (var p in badProcs) allItems.Add("[Process] " + p);
+                                foreach (var f in badFiles) allItems.Add(f);
+                                Application.EnableVisualStyles();
+                                Application.SetCompatibleTextRenderingDefault(false);
+                                string actionLabel = badFiles.Count > 0 ? "ลบไฟล์ & ปิดโปร" : "ปิดโปรแกรม";
+                                using (var dlg = new ShieldAlertForm("ASAPs Shield ปิด FiveM (ตรวจพบสิ่งผิดปกติ)", allItems, actionLabel, "ปิด")) {
+                                    if (dlg.ShowDialog() == DialogResult.Yes) {
+                                        if (badProcs.Count > 0) KillProcessesByName(badProcs);
+                                        if (badFiles.Count > 0) DeleteFilesSafe(badFiles);
+                                    }
                                 }
-                                if (badFiles.Count > 0) {
-                                    msg.Append("\nไฟล์ใน FiveM ที่พบ:\n• ").Append(string.Join("\n• ", badFiles.ToArray()));
-                                }
-                                msg.Append("\n\nระบบปิด FiveM อัตโนมัติเพื่อความปลอดภัย กรุณาปิด/ลบโปรแกรมช่วยเล่นก่อนเข้าเกมใหม่");
-                                MessageBox.Show(msg.ToString(), "ASAPs Shield - FiveM Guard", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             }
                         }
                     } else {
@@ -700,6 +739,200 @@ static class Program {
 
                 Thread.Sleep(15000);
             }
+        }
+    }
+
+    class ShieldAlertForm : Form {
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+        [DllImport("user32.dll")]
+        static extern bool ReleaseCapture();
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wp, int lp);
+
+        readonly GraphicsPath logoPath;
+        readonly System.Windows.Forms.Timer animTimer;
+        readonly Stopwatch clock = Stopwatch.StartNew();
+        readonly string titleText;
+        readonly List<string> items;
+        readonly string primaryBtnText;
+        readonly string secondaryBtnText;
+
+        Rectangle primaryRect;
+        Rectangle secondaryRect;
+        int hoverBtn = 0; // 0=none, 1=primary, 2=secondary
+
+        public ShieldAlertForm(string titleText, List<string> items, string primaryBtnText, string secondaryBtnText, bool staticPreview = false) {
+            this.titleText = titleText;
+            this.items = items ?? new List<string>();
+            this.primaryBtnText = primaryBtnText;
+            this.secondaryBtnText = secondaryBtnText;
+
+            Text = "ASAPs Shield";
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(340, 174);
+            BackColor = Color.FromArgb(16, 18, 26);
+            DoubleBuffered = true;
+            TopMost = true;
+            ShowInTaskbar = true;
+
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            logoPath = InstallerForm.BuildAsapsPathPublic();
+
+            primaryRect = new Rectangle(16, 126, 174, 32);
+            secondaryRect = new Rectangle(198, 126, 126, 32);
+
+            animTimer = new System.Windows.Forms.Timer { Interval = 16 };
+            animTimer.Tick += (s, e) => Invalidate();
+            if (!staticPreview) animTimer.Start();
+
+            KeyPreview = true;
+            KeyDown += (s, e) => {
+                if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); }
+            };
+
+            MouseMove += (s, e) => {
+                int h = primaryRect.Contains(e.Location) ? 1 : (secondaryRect.Contains(e.Location) ? 2 : 0);
+                if (h != hoverBtn) {
+                    hoverBtn = h;
+                    Cursor = h != 0 ? Cursors.Hand : Cursors.Default;
+                    Invalidate();
+                }
+            };
+
+            MouseDown += (s, e) => {
+                if (e.Button != MouseButtons.Left) return;
+                if (primaryRect.Contains(e.Location)) {
+                    DialogResult = DialogResult.Yes;
+                    Close();
+                    return;
+                }
+                if (secondaryRect.Contains(e.Location)) {
+                    DialogResult = DialogResult.Cancel;
+                    Close();
+                    return;
+                }
+                ReleaseCapture();
+                SendMessage(Handle, 0xA1, 0x2, 0);
+            };
+        }
+
+        public void SavePreviewPng(string outPath) {
+            CreateControl();
+            using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height)) {
+                DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                bmp.Save(outPath, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e) {
+            base.OnHandleCreated(e);
+            int pref = 2;
+            int noBorder = unchecked((int)0xFFFFFFFE);
+            try { DwmSetWindowAttribute(Handle, 33, ref pref, sizeof(int)); } catch { }
+            try { DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int)); } catch { }
+            using (var rgn = InstallerForm.RoundedRectPublic(new RectangleF(0, 0, Width, Height), 12f)) {
+                Region = new Region(rgn);
+            }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e) {
+            animTimer.Stop();
+            animTimer.Dispose();
+            logoPath.Dispose();
+            base.OnFormClosed(e);
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            float t = (float)clock.Elapsed.TotalSeconds;
+            int w = ClientSize.Width;
+            int h = ClientSize.Height;
+
+            // 1. Dark background with subtle crimson warning glow
+            using (var bg = new LinearGradientBrush(new Rectangle(0, 0, w, h),
+                Color.FromArgb(22, 21, 30), Color.FromArgb(13, 15, 22), 135f)) {
+                g.FillRectangle(bg, 0, 0, w, h);
+            }
+            using (var glow = new GraphicsPath()) {
+                glow.AddEllipse(-30f, -20f, 180f, 130f);
+                using (var pgb = new PathGradientBrush(glow)) {
+                    int a = (int)(44 + 12 * Math.Sin(t * 2.4));
+                    pgb.CenterColor = Color.FromArgb(a, 239, 68, 68);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, 239, 68, 68) };
+                    g.FillPath(pgb, glow);
+                }
+            }
+
+            // 2. Top-left header: mini ASAPs logo + "ASAPs Shield"
+            var state = g.Save();
+            g.TranslateTransform(14f, 11f);
+            g.ScaleTransform(0.036f, 0.036f);
+            using (var grad = new LinearGradientBrush(new PointF(0, 0), new PointF(512, 338),
+                Color.FromArgb(252, 165, 165), Color.White)) {
+                g.FillPath(grad, logoPath);
+            }
+            g.Restore(state);
+
+            var sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath, FormatFlags = StringFormatFlags.NoWrap };
+            var sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+            using (var fBrand = new Font("Segoe UI", 7.8f, FontStyle.Bold))
+            using (var bBrand = new SolidBrush(Color.FromArgb(248, 165, 165))) {
+                g.DrawString("ASAPs Shield", fBrand, bBrand, new RectangleF(38f, 9f, 180f, 16f), sfLeft);
+            }
+
+            // 3. Title
+            using (var fTitle = new Font("Segoe UI", 10.5f, FontStyle.Bold))
+            using (var bTitle = new SolidBrush(Color.FromArgb(245, 246, 250))) {
+                g.DrawString(titleText, fTitle, bTitle, new RectangleF(16f, 34f, w - 32f, 22f), sfLeft);
+            }
+
+            // 4. Detected item box
+            RectangleF box = new RectangleF(16f, 60f, w - 32f, 54f);
+            using (var boxPath = InstallerForm.RoundedRectPublic(box, 8f))
+            using (var boxBrush = new SolidBrush(Color.FromArgb(24, 27, 38))) {
+                g.FillPath(boxBrush, boxPath);
+            }
+            using (var fItem = new Font("Segoe UI", 8.2f, FontStyle.Regular))
+            using (var bItem = new SolidBrush(Color.FromArgb(205, 212, 226))) {
+                int maxShow = Math.Min(2, items.Count);
+                for (int i = 0; i < maxShow; i++) {
+                    string label = "• " + items[i];
+                    if (i == 1 && items.Count > 2) label += " (+" + (items.Count - 2) + ")";
+                    g.DrawString(label, fItem, bItem, new RectangleF(24f, 68f + i * 20f, w - 48f, 18f), sfLeft);
+                }
+            }
+
+            // 5. Action buttons (Primary: Delete/Kill, Secondary: Close)
+            using (var pPath = InstallerForm.RoundedRectPublic(primaryRect, 8f))
+            using (var pBrush = new SolidBrush(hoverBtn == 1 ? Color.FromArgb(239, 68, 68) : Color.FromArgb(215, 55, 62))) {
+                g.FillPath(pBrush, pPath);
+            }
+            using (var sPath = InstallerForm.RoundedRectPublic(secondaryRect, 8f))
+            using (var sBrush = new SolidBrush(hoverBtn == 2 ? Color.FromArgb(48, 52, 68) : Color.FromArgb(34, 37, 50))) {
+                g.FillPath(sBrush, sPath);
+            }
+            using (var fBtn = new Font("Segoe UI", 8.8f, FontStyle.Bold))
+            using (var bBtn1 = new SolidBrush(Color.White))
+            using (var bBtn2 = new SolidBrush(Color.FromArgb(200, 206, 220))) {
+                g.DrawString(primaryBtnText, fBtn, bBtn1, primaryRect, sfCenter);
+                g.DrawString(secondaryBtnText, fBtn, bBtn2, secondaryRect, sfCenter);
+            }
+
+            // 6. Edge-to-edge bottom accent bar
+            using (var accent = new LinearGradientBrush(new RectangleF(0, h - 3.5f, w, 3.5f),
+                Color.FromArgb(239, 68, 68), Color.FromArgb(245, 158, 11), 0f)) {
+                g.FillRectangle(accent, 0, h - 3.5f, w, 3.5f);
+            }
+
+            sfLeft.Dispose();
+            sfCenter.Dispose();
         }
     }
 
@@ -857,6 +1090,9 @@ static class Program {
             gp.AddEllipse(73.25f, 40.26f, 22.87f, 25.43f);
             return gp;
         }
+
+        internal static GraphicsPath BuildAsapsPathPublic() { return BuildAsapsPath(); }
+        internal static GraphicsPath RoundedRectPublic(RectangleF r, float radius) { return RoundedRect(r, radius); }
 
         static GraphicsPath BuildAsapsPath() {
             var gp = new GraphicsPath(FillMode.Winding);
