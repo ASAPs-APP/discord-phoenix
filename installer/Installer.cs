@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.3.0.0")]
-[assembly: AssemblyFileVersion("6.3.0.0")]
+[assembly: AssemblyVersion("6.4.0.0")]
+[assembly: AssemblyFileVersion("6.4.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.3";
+    const string LAUNCHER_VERSION = "6.4";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -98,7 +98,7 @@ static class Program {
         "x64dbg", "x32dbg", "ollydbg", "extremeinjector", "ghinjector", "xenos", "xenos64",
         "processhacker", "systeminformer", "kdmapper", "artmoney", "wemod", "scylla",
         "scylla_x64", "scylla_x86", "dnspy", "ilspy", "ida", "ida64", "frida-server",
-        "faceinjector", "modmap", "smap",
+        "faceinjector", "modmap",
         // FiveM Lua executors, menus, and spoofers
         "eulen", "eulen_loader", "redengine", "redengine_loader", "skript", "skript_loader",
         "susano", "susano_loader", "macho", "machocheats", "tzx", "tzproject", "hx_loader",
@@ -106,8 +106,15 @@ static class Program {
         "fivem_spoofer", "hwidspoofer", "hwidswoofer"
     };
 
+    // Never match window titles on browsers, chat apps, or streaming tools (e.g. YouTube tabs about cheats)
+    static readonly HashSet<string> TITLE_CHECK_EXEMPT = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "arc",
+        "discord", "discordptb", "discordcanary", "discorddevelopment", "discorddevelopment2",
+        "explorer", "code", "notepad", "notepad++", "obs64", "obs32", "prismlivestudio", "tiktok live studio"
+    };
+
     static readonly string[] BLOCKED_TITLE_KEYWORDS = new[] {
-        "cheat engine", "redengine", "eulen", "skript.gg", "susano", "macho",
+        "cheat engine", "redengine", "eulen loader", "skript.gg", "susano loader", "macho loader",
         "lua executor", "dll injector", "hwid spoofer"
     };
 
@@ -318,7 +325,7 @@ static class Program {
                             break;
                         }
                     }
-                    if (!matched && !string.IsNullOrEmpty(title)) {
+                    if (!matched && !string.IsNullOrEmpty(title) && !TITLE_CHECK_EXEMPT.Contains(name)) {
                         foreach (var kw in BLOCKED_TITLE_KEYWORDS) {
                             if (title.Contains(kw)) {
                                 matched = true;
