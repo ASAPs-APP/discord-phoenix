@@ -27,14 +27,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("6.9.0.0")]
-[assembly: AssemblyFileVersion("6.9.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "6.9";
+    const string LAUNCHER_VERSION = "7.0";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
@@ -1190,6 +1190,7 @@ static class Program {
         string statusText;
         string detailText = "";
         float progress = 0f;
+        float displayProgress = 0f;
         bool indeterminate = true;
 
         bool isUpdate;
@@ -1208,11 +1209,13 @@ static class Program {
             if (previewMode) {
                 this.detailText = "248.4 MB / 713.8 MB · 35%";
                 this.progress = 0.35f;
+                this.displayProgress = 0.35f;
                 this.indeterminate = false;
             } else if (launchMode) {
-                this.detailText = "Checking system & FiveM";
-                this.progress = 0.12f;
-                this.indeterminate = true;
+                this.detailText = "Scanning system & FiveM";
+                this.progress = 0.28f;
+                this.displayProgress = 0.0f;
+                this.indeterminate = false;
             }
 
             Text = SETUP_TITLE;
@@ -1230,7 +1233,27 @@ static class Program {
             discordPath = BuildDiscordVectorPath();
 
             animTimer = new System.Windows.Forms.Timer { Interval = 16 };
-            animTimer.Tick += (s, e) => Invalidate();
+            animTimer.Tick += (s, e) => {
+                if (!indeterminate) {
+                    float target = Math.Max(0f, Math.Min(1f, progress));
+                    float diff = target - displayProgress;
+                    if (Math.Abs(diff) < 0.0008f) {
+                        displayProgress = target;
+                    } else if (diff > 0f) {
+                        // Smooth 60 FPS ease-out glide forward
+                        displayProgress += Math.Max(0.0025f, diff * 0.12f);
+                        if (displayProgress > target) displayProgress = target;
+                    } else {
+                        // Reset smoothly when starting a new phase (e.g. download -> install)
+                        displayProgress += diff * 0.25f;
+                    }
+                    // Gentle organic creep during launch checks so bar feels continuously alive
+                    if (launchMode && !isUpdate && progress < 0.90f && displayProgress >= progress - 0.02f) {
+                        progress = Math.Min(0.90f, progress + 0.0018f);
+                    }
+                }
+                Invalidate();
+            };
             if (!previewMode) animTimer.Start();
 
             KeyPreview = true;
@@ -1338,7 +1361,10 @@ static class Program {
                 // 5. Launch Discord Phoenix smoothly
                 SetUI("Starting " + APP_NAME + "...", string.IsNullOrEmpty(localVer) ? "Ready" : ("v" + localVer), 1.0f, false);
                 LaunchApp();
-                await Task.Delay(650);
+                for (int w = 0; w < 30 && displayProgress < 0.992f; w++) {
+                    await Task.Delay(25);
+                }
+                await Task.Delay(220);
                 Close();
             } catch {
                 try { LaunchApp(); } catch { }
@@ -1566,20 +1592,42 @@ static class Program {
                 g.FillRectangle(trackBrush, barRect);
             }
             if (indeterminate) {
-                float segW = barRect.Width * 0.34f;
-                float pos = ((t * 1.15f) % 1.4f) * (barRect.Width + segW) - segW;
+                float segW = barRect.Width * 0.38f;
+                float cycle = (t * 0.95f) % 1.0f;
+                // Smooth cubic ease-in-out wave
+                float eased = cycle < 0.5f ? 4f * cycle * cycle * cycle : 1f - (float)Math.Pow(-2f * cycle + 2f, 3) / 2f;
+                float pos = eased * (barRect.Width + segW) - segW;
                 RectangleF seg = new RectangleF(pos, barRect.Y, segW, barRect.Height);
                 using (var fillBrush = new LinearGradientBrush(seg,
                     Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
                     g.FillRectangle(fillBrush, seg);
                 }
             } else {
-                float fillW = barRect.Width * Math.Max(0f, Math.Min(1f, progress));
+                float pDraw = previewMode ? progress : displayProgress;
+                float fillW = barRect.Width * Math.Max(0f, Math.Min(1f, pDraw));
                 if (fillW > 0.5f) {
                     RectangleF fillRect = new RectangleF(0f, barRect.Y, fillW, barRect.Height);
                     using (var fillBrush = new LinearGradientBrush(barRect,
                         Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
                         g.FillRectangle(fillBrush, fillRect);
+                    }
+                    // Subtle animated shimmer highlight gliding across the smooth progress bar
+                    if (!previewMode && fillW > 24f) {
+                        float shimW = 46f;
+                        float shimX = ((t * 150f) % (fillW + shimW * 2f)) - shimW;
+                        RectangleF shimRect = new RectangleF(shimX, barRect.Y, shimW, barRect.Height);
+                        var clipState = g.Save();
+                        g.SetClip(fillRect);
+                        using (var shimBrush = new LinearGradientBrush(shimRect,
+                            Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f)) {
+                            var cb = new ColorBlend {
+                                Colors = new[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(95, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) },
+                                Positions = new[] { 0f, 0.5f, 1f }
+                            };
+                            shimBrush.InterpolationColors = cb;
+                            g.FillRectangle(shimBrush, shimRect);
+                        }
+                        g.Restore(clipState);
                     }
                 }
             }
