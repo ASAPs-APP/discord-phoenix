@@ -31,14 +31,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.2.0.0")]
-[assembly: AssemblyFileVersion("7.2.0.0")]
+[assembly: AssemblyVersion("7.3.0.0")]
+[assembly: AssemblyFileVersion("7.3.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.2";
+    const string LAUNCHER_VERSION = "7.3";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -947,17 +947,50 @@ static class Program {
         } catch { }
     }
 
-    static bool IsFiveMRunning() {
+    [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr hwProc);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+
+    static void TrimMemory() {
         try {
-            foreach (var p in Process.GetProcesses()) {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, true);
+            EmptyWorkingSet(GetCurrentProcess());
+        } catch { }
+    }
+
+    static bool HasProcessNamed(string name) {
+        Process[] procs = null;
+        try {
+            procs = Process.GetProcessesByName(name);
+            return procs.Length > 0;
+        } catch {
+            return false;
+        } finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
+    }
+
+    static bool IsFiveMRunning() {
+        Process[] procs = null;
+        try {
+            procs = Process.GetProcesses();
+            for (int i = 0; i < procs.Length; i++) {
                 try {
-                    string n = (p.ProcessName ?? "").ToLowerInvariant();
+                    string n = (procs[i].ProcessName ?? "").ToLowerInvariant();
                     if (n == "fivem" || n.StartsWith("fivem_gtaprocess") || n.StartsWith("fivem_b")) {
                         return true;
                     }
                 } catch { }
             }
         } catch { }
+        finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
         return false;
     }
 
@@ -985,8 +1018,7 @@ static class Program {
             while (true) {
                 try {
                     // Exit guard cleanly if no Discord Phoenix instance is running anymore
-                    bool discordAlive = Process.GetProcessesByName("DiscordDevelopment").Length > 0 ||
-                                        Process.GetProcessesByName("DiscordDevelopment2").Length > 0;
+                    bool discordAlive = HasProcessNamed("DiscordDevelopment") || HasProcessNamed("DiscordDevelopment2");
                     bool fivemAlive = IsFiveMRunning();
                     if (!discordAlive && !fivemAlive) {
                         return;
@@ -1022,6 +1054,7 @@ static class Program {
                     }
                 } catch { }
 
+                TrimMemory();
                 Thread.Sleep(15000);
             }
         }
