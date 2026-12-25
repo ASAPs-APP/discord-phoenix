@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.0.0.0")]
-[assembly: AssemblyFileVersion("8.0.0.0")]
+[assembly: AssemblyVersion("8.1.0.0")]
+[assembly: AssemblyFileVersion("8.1.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.0";
+    const string LAUNCHER_VERSION = "8.1";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -2218,46 +2218,55 @@ static class Program {
             }
             g.Restore(dState);
 
-            // 3b. Plush 3D-shaded Santa hat perched on top-left of the Discord badge
+            // 3b. Classic sleek Santa hat perched naturally on top-left of the Discord badge
             var hatState = g.Save();
-            g.TranslateTransform(badgeX + 12.5f, badgeY + 4.0f);
-            g.RotateTransform(-25f);
-            // Soft cast shadow onto the badge
-            using (var shBrush = new SolidBrush(Color.FromArgb(95, 0, 0, 0))) {
-                g.FillEllipse(shBrush, -13f, 1.8f, 26f, 5.2f);
+            g.TranslateTransform(badgeX + 15.5f, badgeY + 3.2f);
+            g.RotateTransform(-20f);
+
+            // Soft contact shadow onto the badge
+            using (var shBrush = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) {
+                g.FillEllipse(shBrush, -11.5f, 1.8f, 23.0f, 4.4f);
             }
-            // Drooping velvet red hat crown with rich gradient
-            using (var hatBody = new GraphicsPath()) {
-                hatBody.AddBezier(-11.5f, 1.2f, -11.5f, -11.5f, 1.5f, -17.5f, 12.5f, -11.5f);
-                hatBody.AddBezier(12.5f, -11.5f, 16.5f, -9.2f, 17.0f, -5.2f, 14.2f, -3.6f);
-                hatBody.AddBezier(14.2f, -3.6f, 11.2f, -6.5f, 8.2f, -4.5f, 11.2f, 1.2f);
-                hatBody.CloseFigure();
-                using (var hb = new LinearGradientBrush(new RectangleF(-13f, -18f, 32f, 21f),
-                    Color.FromArgb(244, 63, 74), Color.FromArgb(148, 22, 32), 115f)) {
-                    g.FillPath(hb, hatBody);
-                }
-                // Soft warm highlight along upper ridge
-                using (var hiPen = new Pen(Color.FromArgb(85, 255, 210, 210), 1.4f)) {
-                    g.DrawBezier(hiPen, -7.5f, -4.5f, -4.5f, -12.0f, 3.5f, -14.2f, 10.5f, -10.2f);
+
+            // Back folded tail of the Santa hat (darker crimson for depth behind the fold)
+            using (var tailPath = new GraphicsPath()) {
+                tailPath.AddBezier(2.0f, -13.2f, 9.5f, -13.5f, 14.5f, -8.5f, 15.6f, -2.5f);
+                tailPath.AddBezier(15.6f, -2.5f, 12.2f, -3.5f, 10.0f, -6.2f, 6.2f, -6.5f);
+                tailPath.CloseFigure();
+                using (var tb = new LinearGradientBrush(new RectangleF(1f, -14f, 16f, 13f),
+                    Color.FromArgb(195, 28, 38), Color.FromArgb(132, 18, 26), 110f)) {
+                    g.FillPath(tb, tailPath);
                 }
             }
-            // Fluffy scalloped fur brim (overlapping soft white puffs + subtle blue-gray underside)
-            using (var furShade = new SolidBrush(Color.FromArgb(215, 226, 238))) {
-                g.FillEllipse(furShade, -13.2f, 0.2f, 26.4f, 5.6f);
-            }
-            using (var furMain = new SolidBrush(Color.FromArgb(250, 252, 255))) {
-                float[] puffX = new[] { -12.8f, -8.5f, -3.8f, 1.0f, 5.6f, 9.2f };
-                float[] puffW = new[] { 6.2f, 6.6f, 6.8f, 6.6f, 6.4f, 5.8f };
-                for (int p = 0; p < puffX.Length; p++) {
-                    g.FillEllipse(furMain, puffX[p], -0.8f + (p % 2 == 0 ? 0.3f : -0.2f), puffW[p], 5.4f);
+
+            // Main tapered cone crown of the Santa hat
+            using (var crownPath = new GraphicsPath()) {
+                crownPath.AddBezier(-10.2f, 0.8f, -8.8f, -8.8f, -3.0f, -14.2f, 3.6f, -13.4f);
+                crownPath.AddBezier(3.6f, -13.4f, 6.2f, -13.0f, 9.2f, -8.2f, 9.8f, 0.8f);
+                crownPath.CloseFigure();
+                using (var cb = new LinearGradientBrush(new RectangleF(-11f, -15f, 22f, 17f),
+                    Color.FromArgb(244, 63, 74), Color.FromArgb(182, 24, 36), 125f)) {
+                    g.FillPath(cb, crownPath);
+                }
+                // Crisp subtle satin highlight along left slope
+                using (var hiPen = new Pen(Color.FromArgb(80, 255, 215, 215), 1.3f)) {
+                    hiPen.StartCap = LineCap.Round;
+                    hiPen.EndCap = LineCap.Round;
+                    g.DrawBezier(hiPen, -7.2f, -2.5f, -6.0f, -8.2f, -2.2f, -11.6f, 2.2f, -11.5f);
                 }
             }
-            // Fluffy pom-pom at drooping tip
-            using (var pomShade = new SolidBrush(Color.FromArgb(210, 224, 238))) {
-                g.FillEllipse(pomShade, 12.2f, -6.2f, 6.2f, 6.2f);
+
+            // Smooth curved plush white fur cuff
+            using (var cuffRect = RoundedRect(new RectangleF(-11.8f, -0.6f, 23.6f, 4.6f), 2.3f))
+            using (var cuffBrush = new LinearGradientBrush(new RectangleF(-12f, -1f, 24f, 5.5f),
+                Color.FromArgb(255, 255, 255), Color.FromArgb(218, 228, 240), 90f)) {
+                g.FillPath(cuffBrush, cuffRect);
             }
-            using (var pomCore = new SolidBrush(Color.White)) {
-                g.FillEllipse(pomCore, 12.6f, -6.6f, 5.4f, 5.4f);
+
+            // Fluffy white pom-pom hanging cleanly at the draped tip
+            using (var pomBrush = new LinearGradientBrush(new RectangleF(13.0f, -4.4f, 5.6f, 5.6f),
+                Color.White, Color.FromArgb(212, 224, 238), 135f)) {
+                g.FillEllipse(pomBrush, 13.0f, -4.4f, 5.4f, 5.4f);
             }
             g.Restore(hatState);
 
