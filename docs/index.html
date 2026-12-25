@@ -174,6 +174,7 @@
     }
 
     .modal-card {
+      position: relative;
       width: min(460px, 100%);
       max-height: min(82vh, 580px);
       display: flex;
@@ -186,9 +187,31 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.07);
       transform: translateY(10px) scale(0.98);
       transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-      overflow: hidden;
+      overflow: visible;
       user-select: text;
       -webkit-user-select: text;
+    }
+
+    .modal-snow {
+      position: absolute;
+      top: -11px;
+      left: -2px;
+      width: calc(100% + 4px);
+      height: 32px;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 4;
+    }
+
+    .modal-holly {
+      position: absolute;
+      top: -13px;
+      right: 16px;
+      width: 40px;
+      height: 29px;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.48));
     }
 
     .modal-overlay.open .modal-card {
@@ -659,6 +682,23 @@
   <!-- Terms & Disclaimer Modal -->
   <div id="termsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-hidden="true">
     <div class="modal-card">
+      <!-- Style 2: 3D Corner Snow Drapes + Holly Berries -->
+      <svg class="modal-snow" viewBox="0 0 390 30" preserveAspectRatio="none" aria-hidden="true">
+        <g filter="url(#btnSnShadow)">
+          <path d="M4 16 C6 3, 28 1, 66 3.2 C92 4.8, 114 5.8, 124 10.8 C114 14.2, 98 11.2, 86 14.8 C74 18.2, 58 16.5, 48 13 C38 10, 26 12, 20 19.2 C15 24, 6 22.5, 4 16 Z" fill="url(#btnSnBody)"/>
+          <path d="M18 6.2 C38 3.2, 64 4.0, 90 5.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M274 10.4 C290 4.6, 320 1.6, 354 2.8 C374 3.6, 384 6.5, 386 15.8 C382 22.5, 370 23.2, 362 17.8 C354 12.2, 342 11, 332 14.8 C320 18.5, 304 16.5, 294 13 C286 10.2, 280 13, 274 10.4 Z" fill="url(#btnSnBody)"/>
+          <path d="M298 5.8 C322 3.2, 352 4.0, 375 8.0" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <svg class="modal-holly" viewBox="0 0 36 26" aria-hidden="true">
+        <path d="M18 14 C12 9, 4 10, 2 16 C8 18, 13 18, 18 15 Z" fill="#16A34A"/>
+        <path d="M18 14 C22 7, 30 6, 34 11 C29 15, 24 16, 18 15 Z" fill="#15803D"/>
+        <circle cx="17" cy="14" r="3.1" fill="#EF4444"/>
+        <circle cx="21.5" cy="15.5" r="2.8" fill="#DC2626"/>
+        <circle cx="19.2" cy="11.2" r="2.7" fill="#F87171"/>
+        <circle cx="16.2" cy="13.2" r="0.8" fill="#FFFFFF" opacity="0.82"/>
+      </svg>
       <div class="modal-header">
         <h2 id="termsTitle" class="modal-title">Terms &amp; Disclaimer</h2>
       </div>
