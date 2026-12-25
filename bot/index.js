@@ -27,11 +27,11 @@ const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
 const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
-  welcome: `${BANNER_BASE}/welcome-banner.gif?v=4`,
-  download: `${BANNER_BASE}/download-banner.gif?v=4`,
-  announce: `${BANNER_BASE}/announce-banner.gif?v=4`,
-  roles: `${BANNER_BASE}/roles-banner.gif?v=4`,
-  ticket: `${BANNER_BASE}/ticket-banner.gif?v=4`
+  welcome: `${BANNER_BASE}/welcome-banner.gif?v=5`,
+  download: `${BANNER_BASE}/download-banner.gif?v=5`,
+  announce: `${BANNER_BASE}/announce-banner.gif?v=5`,
+  roles: `${BANNER_BASE}/roles-banner.gif?v=5`,
+  ticket: `${BANNER_BASE}/ticket-banner.gif?v=5`
 };
 const VERSION_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/version.json';
 const SETUP1_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe';
