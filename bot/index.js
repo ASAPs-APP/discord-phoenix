@@ -38,11 +38,11 @@ if (!TOKEN || !CLIENT_ID) {
   process.exit(1);
 }
 
+const intents = [GatewayIntentBits.Guilds];
+if (WELCOME_CHANNEL_ID) intents.push(GatewayIntentBits.GuildMembers);
+
 const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers
-  ],
+  intents,
   partials: [Partials.Channel]
 });
 
