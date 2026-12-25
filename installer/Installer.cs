@@ -31,14 +31,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.4.0.0")]
-[assembly: AssemblyFileVersion("7.4.0.0")]
+[assembly: AssemblyVersion("7.5.0.0")]
+[assembly: AssemblyFileVersion("7.5.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.4";
+    const string LAUNCHER_VERSION = "7.5";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -1851,31 +1851,50 @@ static class Program {
                 }
             }
 
-            // 2. Top-left brand header: ASAPs mini logo + "ASAPs Installed"
-            float miniScale = 0.036f; // ~18.4 x 12.2 px
+            // 2. Top-left brand header: ASAPs mini logo (new matte + continuous flow sweep) + "ASAPs Installed"
+            float miniScale = 0.038f; // ~19.5 x 12.8 px, optically centered with "ASAPs Installed" (y=17)
             var state = g.Save();
-            g.TranslateTransform(14f, 11f);
+            g.TranslateTransform(14f, 17f - 152f * miniScale);
             g.ScaleTransform(miniScale, miniScale);
-            float sweep = (t * 0.6f) % 2.0f;
-            float gx1 = -200f + sweep * 512f;
-            using (var grad = new LinearGradientBrush(
-                new PointF(gx1, 0f), new PointF(gx1 + 520f, 340f),
-                Color.FromArgb(125, 211, 252), Color.White)) {
+            // Calm matte resting base (#7DD3FC -> #A5B4FC -> #FFFFFF at subtle resting opacity)
+            using (var baseGrad = new LinearGradientBrush(
+                new PointF(0f, 0f), new PointF(512f, 338f),
+                Color.FromArgb(115, 125, 211, 252), Color.FromArgb(135, 255, 255, 255))) {
                 var cb = new ColorBlend(3);
                 cb.Colors = new[] {
-                    Color.FromArgb(125, 211, 252),
-                    Color.FromArgb(165, 180, 252),
-                    Color.White
+                    Color.FromArgb(115, 125, 211, 252),
+                    Color.FromArgb(125, 165, 180, 252),
+                    Color.FromArgb(135, 255, 255, 255)
                 };
-                cb.Positions = new[] { 0f, 0.5f, 1f };
-                grad.InterpolationColors = cb;
-                grad.WrapMode = WrapMode.TileFlipXY;
-                g.FillPath(grad, logoPath);
+                cb.Positions = new[] { 0f, 0.48f, 1f };
+                baseGrad.InterpolationColors = cb;
+                g.FillPath(baseGrad, logoPath);
             }
+            // Smooth continuous luminous wave gliding seamlessly across the ASAPs logo
+            float flowCycle = (t / 2.4f) % 1.0f;
+            float flowX = -220f + flowCycle * 960f;
+            var logoClip = g.Save();
+            g.SetClip(logoPath);
+            using (var flowBrush = new LinearGradientBrush(
+                new PointF(flowX - 180f, 0f), new PointF(flowX + 180f, 338f),
+                Color.Transparent, Color.Transparent)) {
+                var cb = new ColorBlend(5);
+                cb.Colors = new[] {
+                    Color.FromArgb(0, 125, 211, 252),
+                    Color.FromArgb(215, 125, 211, 252),
+                    Color.FromArgb(255, 255, 255, 255),
+                    Color.FromArgb(215, 165, 180, 252),
+                    Color.FromArgb(0, 165, 180, 252)
+                };
+                cb.Positions = new[] { 0f, 0.34f, 0.50f, 0.66f, 1f };
+                flowBrush.InterpolationColors = cb;
+                g.FillRectangle(flowBrush, 0f, 0f, 512f, 338f);
+            }
+            g.Restore(logoClip);
             g.Restore(state);
 
             using (var bBrand = new SolidBrush(Color.FromArgb(172, 180, 200))) {
-                g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(38f, 9f, 180f, 16f), sfLeft);
+                g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(39f, 9f, 180f, 16f), sfLeft);
             }
 
             // 3. Left side: Razor-sharp vector Discord logo (48x48 badge, centered in content zone)
