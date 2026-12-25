@@ -291,7 +291,7 @@ function buildWelcomePayload(user, guild) {
   } else if (botConfig.welcomeImageUrl && /^https?:\/\//i.test(botConfig.welcomeImageUrl)) {
     embed.setImage(botConfig.welcomeImageUrl);
   }
-  return { content: `${user}`, embeds: [embed], files };
+  return { content: `${user}`, embeds: [embed], files, allowedMentions: { users: user && user.id ? [user.id] : [], parse: [] } };
 }
 
 function buildGoodbyePayload(user, guild) {
@@ -326,7 +326,7 @@ function buildGoodbyePayload(user, guild) {
   } else if (botConfig.goodbyeImageUrl && /^https?:\/\//i.test(botConfig.goodbyeImageUrl)) {
     embed.setImage(botConfig.goodbyeImageUrl);
   }
-  return { embeds: [embed], files };
+  return { embeds: [embed], files, allowedMentions: { parse: [] } };
 }
 
 function attachClientListeners(c) {
@@ -652,9 +652,32 @@ function readJsonBody(req) {
   });
 }
 
+function isSafeImageUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    if (h === 'localhost' || h === '127.0.0.1' || h === '::1' || h.endsWith('.local')) return false;
+    if (/^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSnowflake(val) {
+  return /^\d{17,20}$/.test(String(val || '').trim());
+}
+
 function sendJson(req, res, status, data) {
   const origin = req.headers.origin || '';
-  const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store'
+  };
   if (ALLOWED_ORIGINS.has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key, Authorization';
@@ -664,10 +687,75 @@ function sendJson(req, res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+// Per-IP Rate Limiter + Auth Brute-Force Lockout
+const rateHits = new Map();
+const authFails = new Map();
+
+function getClientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return xff || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function checkRateLimit(map, key, maxHits, windowMs) {
+  const now = Date.now();
+  let arr = map.get(key) || [];
+  arr = arr.filter(ts => now - ts < windowMs);
+  if (arr.length >= maxHits) {
+    map.set(key, arr);
+    return false;
+  }
+  arr.push(now);
+  map.set(key, arr);
+  if (map.size > 5000) map.clear();
+  return true;
+}
+
+function isAuthLockedOut(ip) {
+  const now = Date.now();
+  const arr = (authFails.get(ip) || []).filter(ts => now - ts < 5 * 60 * 1000);
+  authFails.set(ip, arr);
+  return arr.length >= 5;
+}
+
+function recordAuthFail(ip) {
+  const now = Date.now();
+  const arr = (authFails.get(ip) || []).filter(ts => now - ts < 5 * 60 * 1000);
+  arr.push(now);
+  authFails.set(ip, arr);
+}
+
 const SESSION_SECRET = crypto
   .createHash('sha256')
   .update(`${DASHBOARD_KEY || 'asaps'}:${CLIENT_ID}:${TOKEN.slice(0, 16)}`)
   .digest();
+
+const ADMIN_KEY_HASH = DASHBOARD_KEY
+  ? crypto.createHash('sha256').update(DASHBOARD_KEY, 'utf8').digest()
+  : null;
+
+function safeAdminKeyMatch(provided) {
+  if (!ADMIN_KEY_HASH || !provided) return false;
+  const h = crypto.createHash('sha256').update(String(provided), 'utf8').digest();
+  return crypto.timingSafeEqual(h, ADMIN_KEY_HASH);
+}
+
+function assertChannelAccess(auth, ch) {
+  if (!ch || !ch.isTextBased()) return { ok: false, status: 400, error: 'Invalid channel' };
+  if (auth.mode === 'discord') {
+    if (!ch.guildId || !auth.managedGuildIds.includes(ch.guildId)) {
+      return { ok: false, status: 403, error: 'Forbidden: you do not have Manage Server permission on this server' };
+    }
+  }
+  return { ok: true };
+}
+
+function assertHasManagedGuild(auth) {
+  if (auth.mode === 'admin') return true;
+  for (const g of client.guilds.cache.values()) {
+    if (auth.managedGuildIds.includes(g.id)) return true;
+  }
+  return false;
+}
 
 function signSession(payload) {
   const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -699,7 +787,7 @@ function getAuthContext(req) {
   }
   if (DASHBOARD_KEY) {
     const provided = String(req.headers['x-admin-key'] || '').trim();
-    if (provided.length > 0 && provided === DASHBOARD_KEY) {
+    if (safeAdminKeyMatch(provided)) {
       return { mode: 'admin', user: null, managedGuildIds: null };
     }
   }
@@ -741,6 +829,14 @@ http.createServer(async (req, res) => {
       dashboardConfigured: Boolean(DASHBOARD_KEY),
       release: cachedRelease ? { version: cachedRelease.version, launcher_version: cachedRelease.launcher_version } : null
     });
+  }
+
+  // Rate limit all /api/ routes (except public status)
+  const clientIp = getClientIp(req);
+  if (url.startsWith('/api/') && url !== '/api/public/status') {
+    if (!checkRateLimit(rateHits, clientIp, 35, 60 * 1000)) {
+      return sendJson(req, res, 429, { error: 'Too many requests — please wait a moment.' });
+    }
   }
 
   // Discord OAuth2 Login: verify user's Discord access_token and issue signed 7-day session
@@ -801,8 +897,12 @@ http.createServer(async (req, res) => {
 
   // Protected Dashboard API
   if (url.startsWith('/api/')) {
+    if (isAuthLockedOut(clientIp)) {
+      return sendJson(req, res, 429, { error: 'Too many failed login attempts. Try again in 5 minutes.' });
+    }
     const auth = getAuthContext(req);
     if (!auth) {
+      recordAuthFail(clientIp);
       return sendJson(req, res, 401, { error: 'Please sign in with Discord or enter Admin Password' });
     }
     if (!client.isReady()) {
@@ -839,7 +939,18 @@ http.createServer(async (req, res) => {
       }
 
       if (req.method === 'POST' && url === '/api/config') {
+        if (!assertHasManagedGuild(auth)) {
+          return sendJson(req, res, 403, { error: 'Forbidden: you must manage a server with ASAPs Bot' });
+        }
         const body = await readJsonBody(req);
+        for (const chKey of ['updateChannelId', 'welcomeChannelId', 'goodbyeChannelId', 'downloadPanelChannelId']) {
+          const cid = typeof body[chKey] === 'string' ? body[chKey].trim() : '';
+          if (cid) {
+            const targetCh = await client.channels.fetch(cid).catch(() => null);
+            const acc = assertChannelAccess(auth, targetCh);
+            if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+          }
+        }
         if (typeof body.updateChannelId === 'string') botConfig.updateChannelId = body.updateChannelId.trim();
         if (typeof body.downloadPanelChannelId === 'string') botConfig.downloadPanelChannelId = body.downloadPanelChannelId.trim();
         if (typeof body.downloadPanelMessageId === 'string') botConfig.downloadPanelMessageId = body.downloadPanelMessageId.trim();
@@ -879,7 +990,8 @@ http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const chId = String(body.channelId || botConfig.welcomeChannelId || '').trim();
         const ch = await client.channels.fetch(chId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Please select a Welcome Channel first' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.status === 400 ? 'Please select a Welcome Channel first' : acc.error });
         await ch.send(buildWelcomePayload(client.user, ch.guild));
         return sendJson(req, res, 200, { ok: true });
       }
@@ -888,7 +1000,8 @@ http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const chId = String(body.channelId || botConfig.goodbyeChannelId || '').trim();
         const ch = await client.channels.fetch(chId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Please select a Goodbye Channel first' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.status === 400 ? 'Please select a Goodbye Channel first' : acc.error });
         await ch.send(buildGoodbyePayload(client.user, ch.guild));
         return sendJson(req, res, 200, { ok: true });
       }
@@ -896,7 +1009,8 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST' && url === '/api/actions/send-download') {
         const body = await readJsonBody(req);
         const ch = await client.channels.fetch(body.channelId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
         let verLine = 'Windows 10 / 11 (x64) · Auto-Update';
         try {
           const info = await fetchReleaseInfo();
@@ -921,7 +1035,8 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST' && url === '/api/actions/send-announce') {
         const body = await readJsonBody(req);
         const ch = await client.channels.fetch(body.channelId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
         const title = String(body.title || '').trim().slice(0, 250);
         const message = String(body.message || '').trim().slice(0, 3500);
         const imageUrl = String(body.imageUrl || '').trim();
@@ -939,7 +1054,7 @@ http.createServer(async (req, res) => {
         const embed = new EmbedBuilder().setColor(color).setFooter({ text: 'ASAPs · Announcement' }).setTimestamp();
         if (title) embed.setTitle(title);
         if (message) embed.setDescription(message);
-        if (thumbnailUrl && /^https?:\/\//i.test(thumbnailUrl)) embed.setThumbnail(thumbnailUrl);
+        if (thumbnailUrl && isSafeImageUrl(thumbnailUrl)) embed.setThumbnail(thumbnailUrl);
 
         const files = [];
         if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
@@ -947,20 +1062,22 @@ http.createServer(async (req, res) => {
           const buf = Buffer.from(b64, 'base64');
           files.push(new AttachmentBuilder(buf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
-        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+        } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
         }
 
         const mention = body.pingEveryone ? '@everyone' : undefined;
-        await ch.send({ content: mention, embeds: [embed], files });
+        const allowedMentions = body.pingEveryone ? { parse: ['everyone'] } : { parse: [] };
+        await ch.send({ content: mention, embeds: [embed], files, allowedMentions });
         return sendJson(req, res, 200, { ok: true });
       }
 
       if (req.method === 'POST' && url === '/api/actions/send-roles') {
         const body = await readJsonBody(req);
         const ch = await client.channels.fetch(body.channelId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
-        const roles = Array.isArray(body.roles) ? body.roles.slice(0, 5) : [];
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+        const roles = Array.isArray(body.roles) ? body.roles.filter(r => isSnowflake(r && r.roleId)).slice(0, 5) : [];
         if (roles.length === 0) return sendJson(req, res, 400, { error: 'Select at least 1 role' });
         const row = new ActionRowBuilder();
         for (const r of roles) {
@@ -984,20 +1101,21 @@ http.createServer(async (req, res) => {
           const buf = Buffer.from(imageData.split(',')[1], 'base64');
           files.push(new AttachmentBuilder(buf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
-        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+        } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
         }
-        await ch.send({ embeds: [embed], components: [row], files });
+        await ch.send({ embeds: [embed], components: [row], files, allowedMentions: { parse: [] } });
         return sendJson(req, res, 200, { ok: true });
       }
 
       if (req.method === 'POST' && url === '/api/actions/send-verify') {
         const body = await readJsonBody(req);
         const ch = await client.channels.fetch(body.channelId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
         const roleId = String(body.roleId || '').trim();
-        if (!roleId) return sendJson(req, res, 400, { error: 'Please select a Verified Role first' });
-        const removeRoleId = String(body.removeRoleId || '').trim();
+        if (!isSnowflake(roleId)) return sendJson(req, res, 400, { error: 'Please select a Verified Role first' });
+        const removeRoleId = isSnowflake(body.removeRoleId) ? String(body.removeRoleId).trim() : '';
         const mode = body.requireCode ? 'code' : 'direct';
         const btnLabel = String(body.buttonLabel || 'Verify & Enter Server').trim().slice(0, 80);
 
@@ -1028,18 +1146,19 @@ http.createServer(async (req, res) => {
           const buf = Buffer.from(imageData.split(',')[1], 'base64');
           files.push(new AttachmentBuilder(buf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
-        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+        } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
         }
 
-        await ch.send({ embeds: [embed], components: [row], files });
+        await ch.send({ embeds: [embed], components: [row], files, allowedMentions: { parse: [] } });
         return sendJson(req, res, 200, { ok: true });
       }
 
       if (req.method === 'POST' && url === '/api/actions/send-ticket') {
         const body = await readJsonBody(req);
         const ch = await client.channels.fetch(body.channelId).catch(() => null);
-        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const acc = assertChannelAccess(auth, ch);
+        if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
         if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
         if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
         saveConfig();
@@ -1063,16 +1182,22 @@ http.createServer(async (req, res) => {
           const buf = Buffer.from(imageData.split(',')[1], 'base64');
           files.push(new AttachmentBuilder(buf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
-        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+        } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
         }
-        await ch.send({ embeds: [embed], components: [row], files });
+        await ch.send({ embeds: [embed], components: [row], files, allowedMentions: { parse: [] } });
         return sendJson(req, res, 200, { ok: true });
       }
 
       if (req.method === 'POST' && url === '/api/actions/check-update') {
+        if (!assertHasManagedGuild(auth)) {
+          return sendJson(req, res, 403, { error: 'Forbidden' });
+        }
         const body = await readJsonBody(req);
         if (typeof body.updateChannelId === 'string' && body.updateChannelId.trim()) {
+          const targetCh = await client.channels.fetch(body.updateChannelId.trim()).catch(() => null);
+          const acc = assertChannelAccess(auth, targetCh);
+          if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
           botConfig.updateChannelId = body.updateChannelId.trim();
           saveConfig();
         }
