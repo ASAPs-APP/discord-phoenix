@@ -1224,7 +1224,7 @@
         } catch {}
       })();
       document.getElementById('ddSettingsBtn').addEventListener('click', () => {
-        window.location.href = 'bot/#settings';
+        if (typeof window.openAsapsSiteSettings === 'function') window.openAsapsSiteSettings();
       });
       document.getElementById('ddLogoutBtn').addEventListener('click', () => {
         localStorage.removeItem(SESSION_KEY);
@@ -2366,6 +2366,7 @@
       requestAnimationFrame(renderScene);
     })();
   </script>
+  <script src="site-settings.js?v=1"></script>
   <script src="asaps-splash.js?v=1"></script>
 </body>
 </html>
