@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>ASAPsAPP</title>
   <link rel="icon" type="image/svg+xml" href="asaps-favicon.svg?v=3" />
   <link rel="alternate icon" type="image/x-icon" href="asaps.ico?v=2" />
@@ -1198,18 +1199,25 @@
         }
       }
       loginBtn.addEventListener('click', () => {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem('asaps_oauth_state', state);
         const redirectUri = window.location.origin + window.location.pathname;
-        window.location.href = `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds`;
+        window.location.href = `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds&state=${encodeURIComponent(state)}`;
       });
 
-      // Handle Discord OAuth2 Implicit Callback right on this page
+      // Handle Discord OAuth2 Implicit Callback right on this page (with CSRF state verification)
       (async function handleMainAuthCallback() {
         const hash = window.location.hash || '';
         if (!hash.includes('access_token=')) return;
         const params = new URLSearchParams(hash.replace(/^#/, ''));
         const accessToken = params.get('access_token');
+        const returnedState = params.get('state') || '';
+        const expectedState = sessionStorage.getItem('asaps_oauth_state') || '';
+        sessionStorage.removeItem('asaps_oauth_state');
         history.replaceState(null, '', window.location.pathname + window.location.search);
-        if (!accessToken) return;
+        if (!accessToken || (expectedState && returnedState !== expectedState)) return;
         try {
           const res = await fetch('https://discord-phoenix.onrender.com/api/auth/discord-token', {
             method: 'POST',
