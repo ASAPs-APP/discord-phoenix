@@ -795,6 +795,49 @@
 
     .nav-admin-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
 
+    .img-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .img-upload-row input[type="text"] { flex: 1; }
+
+    .img-preview-box {
+      margin-top: 8px;
+      position: relative;
+      display: inline-block;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(9, 11, 18, 0.8);
+      max-width: 100%;
+    }
+
+    .img-preview-box[hidden] { display: none; }
+
+    .img-preview-box img {
+      display: block;
+      max-width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+    }
+
+    .img-clear-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(11, 13, 20, 0.82);
+      color: #fca5a5;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+    }
+
     .site-footer {
       position: relative;
       z-index: 5;
@@ -1017,6 +1060,18 @@
             <div class="field">
               <label for="annMessage">Message</label>
               <textarea id="annMessage" placeholder="Write your message here (supports Discord markdown)..."></textarea>
+            </div>
+            <div class="field">
+              <label for="annImageUrl">Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
+              <div class="img-upload-row">
+                <input id="annImageUrl" type="text" placeholder="https://... or click Upload Image" />
+                <input id="annImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="annUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="annImgPreviewBox" class="img-preview-box" hidden>
+                <img id="annImgPreview" alt="Preview" />
+                <button id="annImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
             </div>
             <div class="row-actions">
               <label class="toggle-switch">
@@ -1422,9 +1477,65 @@
       } catch (err) { showToast(err.message, 'err'); }
     });
 
+    // Announcement Image Upload + Live Preview
+    let annUploadedData = '';
+    let annUploadedName = '';
+    const annImageUrl = document.getElementById('annImageUrl');
+    const annImageFile = document.getElementById('annImageFile');
+    const annUploadBtn = document.getElementById('annUploadBtn');
+    const annImgPreviewBox = document.getElementById('annImgPreviewBox');
+    const annImgPreview = document.getElementById('annImgPreview');
+    const annImgClear = document.getElementById('annImgClear');
+
+    function clearAnnImage() {
+      annUploadedData = '';
+      annUploadedName = '';
+      annImageUrl.value = '';
+      annImageFile.value = '';
+      annImgPreview.src = '';
+      annImgPreviewBox.hidden = true;
+    }
+
+    annUploadBtn.addEventListener('click', () => annImageFile.click());
+    annImgClear.addEventListener('click', clearAnnImage);
+
+    annImageFile.addEventListener('change', () => {
+      const file = annImageFile.files && annImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        annImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        annUploadedData = String(reader.result || '');
+        annUploadedName = file.name || 'image.png';
+        annImageUrl.value = `📎 ${annUploadedName}`;
+        annImgPreview.src = annUploadedData;
+        annImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    annImageUrl.addEventListener('input', () => {
+      const val = annImageUrl.value.trim();
+      annUploadedData = '';
+      annUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        annImgPreview.src = val;
+        annImgPreviewBox.hidden = false;
+      } else {
+        annImgPreviewBox.hidden = true;
+      }
+    });
+
     // Action: Send Announcement
     document.getElementById('sendAnnBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('sendAnnBtn');
+      btn.disabled = true;
       try {
+        const rawUrl = annImageUrl.value.trim();
         await apiFetch('/api/actions/send-announce', {
           method: 'POST',
           body: JSON.stringify({
@@ -1432,13 +1543,21 @@
             title: document.getElementById('annTitle').value,
             message: document.getElementById('annMessage').value,
             color: document.getElementById('annColor').value,
-            pingEveryone: document.getElementById('annEveryone').checked
+            pingEveryone: document.getElementById('annEveryone').checked,
+            imageUrl: annUploadedData ? '' : rawUrl,
+            imageData: annUploadedData,
+            imageName: annUploadedName
           })
         });
         document.getElementById('annTitle').value = '';
         document.getElementById('annMessage').value = '';
+        clearAnnImage();
         showToast('Announcement posted!', 'ok');
-      } catch (err) { showToast(err.message, 'err'); }
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // Role Chips Builder
