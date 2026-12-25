@@ -1,4 +1,5 @@
 require('dotenv').config();
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -656,17 +657,53 @@ function sendJson(req, res, status, data) {
   const headers = { 'Content-Type': 'application/json; charset=utf-8' };
   if (ALLOWED_ORIGINS.has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key, Authorization';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
   }
   res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
 
-function isAuthorized(req) {
-  if (!DASHBOARD_KEY) return false;
-  const provided = String(req.headers['x-admin-key'] || '').trim();
-  return provided.length > 0 && provided === DASHBOARD_KEY;
+const SESSION_SECRET = crypto
+  .createHash('sha256')
+  .update(`${DASHBOARD_KEY || 'asaps'}:${CLIENT_ID}:${TOKEN.slice(0, 16)}`)
+  .digest();
+
+function signSession(payload) {
+  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+function verifySession(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 2) return null;
+    const expected = crypto.createHmac('sha256', SESSION_SECRET).update(parts[0]).digest('base64url');
+    if (!crypto.timingSafeEqual(Buffer.from(parts[1]), Buffer.from(expected))) return null;
+    const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (!payload || !payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getAuthContext(req) {
+  const authHeader = String(req.headers['authorization'] || '').trim();
+  if (authHeader.startsWith('Bearer ')) {
+    const session = verifySession(authHeader.slice(7).trim());
+    if (session && session.user) {
+      return { mode: 'discord', user: session.user, managedGuildIds: Array.isArray(session.managedGuildIds) ? session.managedGuildIds : [] };
+    }
+  }
+  if (DASHBOARD_KEY) {
+    const provided = String(req.headers['x-admin-key'] || '').trim();
+    if (provided.length > 0 && provided === DASHBOARD_KEY) {
+      return { mode: 'admin', user: null, managedGuildIds: null };
+    }
+  }
+  return null;
 }
 
 const PORT = Number(process.env.PORT || 3000);
@@ -676,7 +713,7 @@ http.createServer(async (req, res) => {
     const h = {};
     if (ALLOWED_ORIGINS.has(origin)) {
       h['Access-Control-Allow-Origin'] = origin;
-      h['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key';
+      h['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key, Authorization';
       h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
     }
     res.writeHead(204, h);
@@ -706,13 +743,67 @@ http.createServer(async (req, res) => {
     });
   }
 
+  // Discord OAuth2 Login: verify user's Discord access_token and issue signed 7-day session
+  if (req.method === 'POST' && url === '/api/auth/discord-token') {
+    try {
+      const body = await readJsonBody(req);
+      const accessToken = String(body.accessToken || '').trim();
+      if (!accessToken) return sendJson(req, res, 400, { error: 'Missing Discord access token' });
+
+      const userRes = await fetch('https://discord.com/api/v10/users/@me', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!userRes.ok) return sendJson(req, res, 401, { error: 'Invalid or expired Discord login token' });
+      const u = await userRes.json();
+
+      const guildsRes = await fetch('https://discord.com/api/v10/users/@me/guilds', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const userGuilds = guildsRes.ok ? await guildsRes.json() : [];
+      const managedGuildIds = Array.isArray(userGuilds)
+        ? userGuilds
+            .filter(g => {
+              if (g.owner) return true;
+              try {
+                const p = BigInt(g.permissions || '0');
+                return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n; // ADMINISTRATOR or MANAGE_GUILD
+              } catch { return false; }
+            })
+            .map(g => String(g.id))
+        : [];
+
+      const avatarUrl = u.avatar
+        ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${String(u.avatar).startsWith('a_') ? 'gif' : 'png'}?size=128`
+        : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(u.id) >> 22n) % 6}.png`;
+
+      const user = {
+        id: String(u.id),
+        username: u.username,
+        globalName: u.global_name || u.username,
+        avatarUrl
+      };
+      const sessionToken = signSession({
+        user,
+        managedGuildIds,
+        exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+      });
+      return sendJson(req, res, 200, { token: sessionToken, user, managedGuildIds });
+    } catch (err) {
+      return sendJson(req, res, 500, { error: err.message || 'Discord login failed' });
+    }
+  }
+
+  if (req.method === 'GET' && url === '/api/auth/me') {
+    const auth = getAuthContext(req);
+    if (!auth || auth.mode !== 'discord') return sendJson(req, res, 401, { error: 'Not signed in' });
+    return sendJson(req, res, 200, { user: auth.user, managedGuildIds: auth.managedGuildIds });
+  }
+
   // Protected Dashboard API
   if (url.startsWith('/api/')) {
-    if (!DASHBOARD_KEY) {
-      return sendJson(req, res, 503, { error: 'DASHBOARD_KEY is not set in Render Environment Variables yet.' });
-    }
-    if (!isAuthorized(req)) {
-      return sendJson(req, res, 401, { error: 'Invalid Dashboard Password' });
+    const auth = getAuthContext(req);
+    if (!auth) {
+      return sendJson(req, res, 401, { error: 'Please sign in with Discord or enter Admin Password' });
     }
     if (!client.isReady()) {
       return sendJson(req, res, 503, { error: 'Bot is still connecting to Discord' });
@@ -722,6 +813,7 @@ http.createServer(async (req, res) => {
       if (req.method === 'GET' && url === '/api/guilds') {
         const guilds = [];
         for (const g of client.guilds.cache.values()) {
+          if (auth.mode === 'discord' && !auth.managedGuildIds.includes(g.id)) continue;
           const textChannels = g.channels.cache
             .filter(c => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
             .sort((a, b) => a.rawPosition - b.rawPosition)
