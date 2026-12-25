@@ -385,7 +385,7 @@ function attachClientListeners(c) {
         const embed = new EmbedBuilder()
           .setColor(BRAND_COLOR)
           .setTitle('Discord Phoenix — Official Download')
-          .setDescription(`${verLine}\n\nClick a button below to download the installer or open the download page.`)
+          .setDescription(`${verLine}\n\nClick the button below to visit the official website.`)
           .setImage(BANNERS.download)
           .setFooter({ text: 'ASAPs · Independent Windows Build' })
           .setTimestamp();
@@ -493,12 +493,16 @@ function attachClientListeners(c) {
         const member = interaction.member;
         if (!member || !member.roles) return;
         const hasRole = member.roles.cache.has(roleId);
-        if (hasRole) {
-          await member.roles.remove(roleId);
-          return interaction.reply({ content: `Removed role <@&${roleId}>.`, ephemeral: true });
-        } else {
-          await member.roles.add(roleId);
-          return interaction.reply({ content: `Added role <@&${roleId}>.`, ephemeral: true });
+        try {
+          if (hasRole) {
+            await member.roles.remove(roleId);
+            return interaction.reply({ content: `Removed role <@&${roleId}>.`, ephemeral: true });
+          } else {
+            await member.roles.add(roleId);
+            return interaction.reply({ content: `Added role <@&${roleId}>.`, ephemeral: true });
+          }
+        } catch {
+          return interaction.reply({ content: 'Cannot update that role — make sure the bot role is above it in Server Settings → Roles.', ephemeral: true });
         }
       }
 
@@ -511,6 +515,7 @@ function attachClientListeners(c) {
 
         const perms = [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+          { id: client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] },
           { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
         ];
         if (botConfig.supportRoleId) {
@@ -520,10 +525,14 @@ function attachClientListeners(c) {
           });
         }
 
+        const validParent = botConfig.ticketCategoryId && interaction.guild.channels.cache.has(botConfig.ticketCategoryId)
+          ? botConfig.ticketCategoryId
+          : undefined;
+
         const ch = await interaction.guild.channels.create({
           name: safeName,
           type: ChannelType.GuildText,
-          parent: botConfig.ticketCategoryId || undefined,
+          parent: validParent,
           permissionOverwrites: perms
         });
 
