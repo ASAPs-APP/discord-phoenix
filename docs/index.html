@@ -484,6 +484,7 @@
     }
 
     .btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -500,6 +501,16 @@
       letter-spacing: -0.01em;
       -webkit-user-drag: none;
       transition: background 0.18s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+    }
+
+    .btn-snow {
+      position: absolute;
+      top: -9px;
+      left: -2px;
+      width: calc(100% + 4px);
+      height: 28px;
+      pointer-events: none;
+      overflow: visible;
     }
 
     .btn svg {
@@ -719,8 +730,32 @@
       <span id="ver">Windows x64</span>
     </div>
 
+    <!-- Shared 3D Snow SVG Gradients & Shadow Filter -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="btnSnBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="52%" stop-color="#F1F8FF"/>
+          <stop offset="82%" stop-color="#CBE4FA"/>
+          <stop offset="100%" stop-color="#9BC5EC"/>
+        </linearGradient>
+        <filter id="btnSnShadow" x="-10%" y="-20%" width="120%" height="180%">
+          <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#050814" flood-opacity="0.52"/>
+        </filter>
+      </defs>
+    </svg>
+
     <div class="actions reveal reveal-3">
       <a class="btn btn-primary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe" download>
+        <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
+          <g filter="url(#btnSnShadow)">
+            <!-- Download: Heavy plush 3D snow mound draped on top-left corner + tiny tuft on far right -->
+            <path d="M2 16 C3 3.2, 18 0.8, 40 3 C56 4.6, 70 5.4, 78 10.6 C71 14, 62 11, 54 14.6 C46 18.2, 37 16.4, 31 12.8 C25 9.8, 19 11.8, 15 19.2 C11.5 24.4, 3.8 22.5, 2 16 Z" fill="url(#btnSnBody)"/>
+            <path d="M10 6.2 C22 3.0, 38 3.8, 54 5.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M168 9.8 C175 5.2, 186 3.2, 195 5 C200 6.2, 202 9, 202 13 C199 16.5, 192 16, 188 12.6 C184 9.8, 175 13.4, 168 9.8 Z" fill="url(#btnSnBody)"/>
+            <path d="M177 6.8 C184 5.2, 192 5.8, 198 8.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+        </svg>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
@@ -729,6 +764,15 @@
         <span>Download</span>
       </a>
       <a class="btn btn-secondary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe" download>
+        <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
+          <g filter="url(#btnSnShadow)">
+            <!-- Download 2: Distinct organic snow puff on left-mid + sweeping 3D drape over top-right corner -->
+            <path d="M22 9.5 C30 4.5, 44 3.5, 56 6.2 C62 7.5, 66 9.5, 65 11.8 C59 14.2, 51 11.2, 44 13.8 C36 16.4, 27 14.5, 22 9.5 Z" fill="url(#btnSnBody)"/>
+            <path d="M31 6.5 C40 5.0, 50 5.8, 57 7.6" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M122 10.4 C132 4.6, 152 1.6, 174 2.8 C191 3.6, 200 6.2, 202 15.6 C199 22.8, 190 23.6, 185 18.0 C180 12.2, 172 10.8, 165 14.8 C158 18.8, 148 16.8, 141 13.0 C135 10.2, 127 13.2, 122 10.4 Z" fill="url(#btnSnBody)"/>
+            <path d="M138 5.8 C154 3.2, 174 3.8, 193 7.8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+        </svg>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
