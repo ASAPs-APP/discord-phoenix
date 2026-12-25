@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.1.0.0")]
-[assembly: AssemblyFileVersion("8.1.0.0")]
+[assembly: AssemblyVersion("8.2.0.0")]
+[assembly: AssemblyFileVersion("8.2.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.1";
+    const string LAUNCHER_VERSION = "8.2";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -2218,22 +2218,30 @@ static class Program {
             }
             g.Restore(dState);
 
-            // 3b. Classic sleek Santa hat perched naturally on top-left of the Discord badge
+            // 3b. Animated sleek Santa hat perched naturally on top-left of the Discord badge
+            float hatAnimT = previewMode ? 0.35f : t;
+            float hatSway = (float)(Math.Sin(hatAnimT * 2.8) * 4.2);
+            float hatBob = (float)(Math.Sin(hatAnimT * 2.8 - 0.5) * 0.75);
+            float tipWagX = (float)(Math.Sin(hatAnimT * 3.8 - 0.9) * 1.4);
+            float tipWagY = (float)(Math.Cos(hatAnimT * 3.8 - 0.9) * 1.6);
+
             var hatState = g.Save();
-            g.TranslateTransform(badgeX + 15.5f, badgeY + 3.2f);
-            g.RotateTransform(-20f);
+            g.TranslateTransform(badgeX + 15.5f, badgeY + 3.2f + hatBob);
+            g.RotateTransform(-20f + hatSway);
 
             // Soft contact shadow onto the badge
             using (var shBrush = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) {
                 g.FillEllipse(shBrush, -11.5f, 1.8f, 23.0f, 4.4f);
             }
 
-            // Back folded tail of the Santa hat (darker crimson for depth behind the fold)
+            // Back folded tail of the Santa hat (wags gently with phase lag)
+            float tipX = 15.6f + tipWagX;
+            float tipY = -2.5f + tipWagY;
             using (var tailPath = new GraphicsPath()) {
-                tailPath.AddBezier(2.0f, -13.2f, 9.5f, -13.5f, 14.5f, -8.5f, 15.6f, -2.5f);
-                tailPath.AddBezier(15.6f, -2.5f, 12.2f, -3.5f, 10.0f, -6.2f, 6.2f, -6.5f);
+                tailPath.AddBezier(2.0f, -13.2f, 9.5f, -13.5f + tipWagY * 0.4f, 14.5f + tipWagX * 0.6f, -8.5f + tipWagY * 0.7f, tipX, tipY);
+                tailPath.AddBezier(tipX, tipY, 12.2f + tipWagX * 0.4f, -3.5f + tipWagY * 0.5f, 10.0f, -6.2f, 6.2f, -6.5f);
                 tailPath.CloseFigure();
-                using (var tb = new LinearGradientBrush(new RectangleF(1f, -14f, 16f, 13f),
+                using (var tb = new LinearGradientBrush(new RectangleF(1f, -15f, 18f, 16f),
                     Color.FromArgb(195, 28, 38), Color.FromArgb(132, 18, 26), 110f)) {
                     g.FillPath(tb, tailPath);
                 }
@@ -2263,10 +2271,10 @@ static class Program {
                 g.FillPath(cuffBrush, cuffRect);
             }
 
-            // Fluffy white pom-pom hanging cleanly at the draped tip
-            using (var pomBrush = new LinearGradientBrush(new RectangleF(13.0f, -4.4f, 5.6f, 5.6f),
+            // Fluffy white pom-pom bobbing at the draped tip
+            using (var pomBrush = new LinearGradientBrush(new RectangleF(tipX - 2.6f, tipY - 1.9f, 5.6f, 5.6f),
                 Color.White, Color.FromArgb(212, 224, 238), 135f)) {
-                g.FillEllipse(pomBrush, 13.0f, -4.4f, 5.4f, 5.4f);
+                g.FillEllipse(pomBrush, tipX - 2.6f, tipY - 1.9f, 5.4f, 5.4f);
             }
             g.Restore(hatState);
 
@@ -2283,8 +2291,8 @@ static class Program {
                 g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 70f, infoW, 14f), sfLeft);
             }
 
-            // 5. Bottom: Sculpted snowy ground progress bar + Christmas tree + 3D gifts + Santa sleigh with Rudolph
-            float barH = 9f;
+            // 5. Bottom: Sleek low snowy ground progress bar + Christmas tree + 3D gifts + Santa sleigh with Rudolph
+            float barH = 5.5f;
             float barY = h - barH;
             RectangleF barRect = new RectangleF(0f, barY, w, barH);
             using (var trackBrush = new LinearGradientBrush(barRect,
@@ -2307,35 +2315,35 @@ static class Program {
                 sleighX = Math.Max(22f, Math.Min(w - 26f, snowFillW));
             }
 
-            // 5a. Layered snowy ground (icy back drift + sparkling bright-white front drift)
+            // 5a. Sleek layered snowy ground (low icy back drift + crisp bright-white front drift)
             if (snowFillW > 0.5f) {
                 float x0 = snowFillStart;
                 float x1 = Math.Min(w, snowFillStart + snowFillW);
                 int steps = Math.Max(6, (int)((x1 - x0) / 7f));
 
-                // Back icy snowbank
+                // Low icy back snowbank
                 using (var backSnow = new GraphicsPath()) {
-                    backSnow.AddLine(x0, h, x0, barY + 0.5f);
+                    backSnow.AddLine(x0, h, x0, barY + 0.4f);
                     for (int s = 1; s <= steps; s++) {
                         float px = x0 + (x1 - x0) * s / steps;
-                        float dy = (float)(Math.Sin(px * 0.11 + 1.2) * 1.8 - 1.0);
+                        float dy = (float)(Math.Sin(px * 0.11 + 1.2) * 0.9 - 0.3);
                         backSnow.AddLine(px, barY + dy, px, barY + dy);
                     }
-                    backSnow.AddLine(x1, barY + 1.5f, x1, h);
+                    backSnow.AddLine(x1, barY + 1.0f, x1, h);
                     backSnow.CloseFigure();
                     using (var bsb = new SolidBrush(Color.FromArgb(165, 206, 240))) {
                         g.FillPath(bsb, backSnow);
                     }
                 }
-                // Front bright sculpted snowdrift
+                // Crisp low bright-white front snowdrift
                 using (var frontSnow = new GraphicsPath()) {
-                    frontSnow.AddLine(x0, h, x0, barY + 2.0f);
+                    frontSnow.AddLine(x0, h, x0, barY + 1.2f);
                     for (int s = 1; s <= steps; s++) {
                         float px = x0 + (x1 - x0) * s / steps;
-                        float dy = (float)(Math.Sin(px * 0.17) * 1.3 + Math.Cos(px * 0.08) * 0.7);
-                        frontSnow.AddLine(px, barY + 1.6f + dy, px, barY + 1.6f + dy);
+                        float dy = (float)(Math.Sin(px * 0.17) * 0.75 + Math.Cos(px * 0.08) * 0.4);
+                        frontSnow.AddLine(px, barY + 1.0f + dy, px, barY + 1.0f + dy);
                     }
-                    frontSnow.AddLine(x1, barY + 2.4f, x1, h);
+                    frontSnow.AddLine(x1, barY + 1.6f, x1, h);
                     frontSnow.CloseFigure();
                     using (var fsb = new LinearGradientBrush(
                         new RectangleF(0f, barY - 1f, w, barH + 2f),
