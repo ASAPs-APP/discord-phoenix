@@ -56,6 +56,9 @@ if (!TOKEN || !CLIENT_ID) {
 // Live mutable config (seeded from env, persisted to .bot-config.json)
 let botConfig = {
   updateChannelId: (process.env.UPDATE_CHANNEL_ID || '').trim(),
+  downloadPanelChannelId: '',
+  downloadPanelMessageId: '',
+  downloadPanelTitle: 'Discord Phoenix — Official Download',
   welcomeEnabled: Boolean((process.env.WELCOME_CHANNEL_ID || '').trim()),
   welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '').trim(),
   welcomeTitle: 'Welcome to {server}!',
@@ -182,8 +185,32 @@ async function registerCommands() {
   }
 }
 
+async function refreshDownloadPanelMessage(info) {
+  if (!botConfig.downloadPanelChannelId || !botConfig.downloadPanelMessageId) return;
+  try {
+    const ch = await client.channels.fetch(botConfig.downloadPanelChannelId).catch(() => null);
+    if (!ch || !ch.isTextBased()) return;
+    const msg = await ch.messages.fetch(botConfig.downloadPanelMessageId).catch(() => null);
+    if (!msg) return;
+    const verLine = info
+      ? `Discord Phoenix \`v${info.version || 'latest'}\` · Launcher \`v${info.launcher_version || 'latest'}\``
+      : 'Windows 10 / 11 (x64) · Auto-Update';
+    const embed = new EmbedBuilder()
+      .setColor(BRAND_COLOR)
+      .setTitle(botConfig.downloadPanelTitle || 'Discord Phoenix — Official Download')
+      .setDescription(`${verLine}\n\nClick the button below to visit the official website.`)
+      .setImage(BANNERS.download)
+      .setFooter({ text: 'ASAPs · Official Download (Auto-Updated)' })
+      .setTimestamp();
+    await msg.edit({ embeds: [embed], components: buildDownloadComponents() });
+    console.log('[ASAPs Bot] Auto-updated Download Panel message in-place');
+  } catch (err) {
+    console.warn('[ASAPs Bot] Download panel auto-edit skipped:', err.message);
+  }
+}
+
 async function checkForReleaseUpdate(forceSend = false) {
-  if (!botConfig.updateChannelId) return { sent: false, reason: 'No update channel set' };
+  if (!botConfig.updateChannelId && !botConfig.downloadPanelMessageId) return { sent: false, reason: 'No update channel set' };
   try {
     const info = await fetchReleaseInfo();
     const key = `${info.version || ''}|${info.launcher_version || ''}`;
@@ -196,11 +223,14 @@ async function checkForReleaseUpdate(forceSend = false) {
 
     if (!forceSend && !prevKey) {
       fs.writeFileSync(STATE_FILE, JSON.stringify({ key, updatedAt: new Date().toISOString() }, null, 2));
+      await refreshDownloadPanelMessage(info);
       return { sent: false, reason: 'Baseline saved' };
     }
 
     if (forceSend || key !== prevKey) {
       fs.writeFileSync(STATE_FILE, JSON.stringify({ key, updatedAt: new Date().toISOString() }, null, 2));
+      await refreshDownloadPanelMessage(info);
+      if (!botConfig.updateChannelId) return { sent: false, reason: 'Download panel refreshed' };
       const channel = await client.channels.fetch(botConfig.updateChannelId).catch(() => null);
       if (!channel || !channel.isTextBased()) return { sent: false, reason: 'Channel not found' };
 
@@ -643,6 +673,9 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST' && url === '/api/config') {
         const body = await readJsonBody(req);
         if (typeof body.updateChannelId === 'string') botConfig.updateChannelId = body.updateChannelId.trim();
+        if (typeof body.downloadPanelChannelId === 'string') botConfig.downloadPanelChannelId = body.downloadPanelChannelId.trim();
+        if (typeof body.downloadPanelMessageId === 'string') botConfig.downloadPanelMessageId = body.downloadPanelMessageId.trim();
+        if (typeof body.downloadPanelTitle === 'string') botConfig.downloadPanelTitle = body.downloadPanelTitle.trim().slice(0, 200);
         if (typeof body.welcomeEnabled === 'boolean') botConfig.welcomeEnabled = body.welcomeEnabled;
         if (typeof body.welcomeChannelId === 'string') botConfig.welcomeChannelId = body.welcomeChannelId.trim();
         if (typeof body.welcomeTitle === 'string') botConfig.welcomeTitle = body.welcomeTitle.trim().slice(0, 250);
@@ -701,15 +734,20 @@ http.createServer(async (req, res) => {
           const info = await fetchReleaseInfo();
           verLine = `Discord Phoenix \`v${info.version}\` · Launcher \`v${info.launcher_version}\``;
         } catch {}
+        const panelTitle = body.title ? String(body.title).slice(0, 200) : 'Discord Phoenix — Official Download';
         const embed = new EmbedBuilder()
           .setColor(BRAND_COLOR)
-          .setTitle(body.title ? String(body.title).slice(0, 200) : 'Discord Phoenix — Official Download')
+          .setTitle(panelTitle)
           .setDescription(body.description ? String(body.description).slice(0, 2000) : `${verLine}\n\nClick the button below to visit the official website.`)
           .setImage(BANNERS.download)
-          .setFooter({ text: 'ASAPs · Official Download' })
+          .setFooter({ text: 'ASAPs · Official Download (Auto-Updated)' })
           .setTimestamp();
-        await ch.send({ embeds: [embed], components: buildDownloadComponents() });
-        return sendJson(req, res, 200, { ok: true });
+        const sent = await ch.send({ embeds: [embed], components: buildDownloadComponents() });
+        botConfig.downloadPanelChannelId = ch.id;
+        botConfig.downloadPanelMessageId = sent.id;
+        botConfig.downloadPanelTitle = panelTitle;
+        saveConfig();
+        return sendJson(req, res, 200, { ok: true, config: botConfig });
       }
 
       if (req.method === 'POST' && url === '/api/actions/send-announce') {
