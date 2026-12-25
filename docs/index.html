@@ -30,9 +30,10 @@
       color: var(--text);
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 32px 20px;
+      padding: 32px 20px 22px;
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
@@ -82,6 +83,7 @@
       text-align: center;
       max-width: 440px;
       width: 100%;
+      margin: auto 0;
     }
 
     .logo-wrap {
@@ -245,8 +247,17 @@
       gap: 10px;
     }
 
+    .site-footer {
+      width: 100%;
+      padding-top: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
     .asaps-brand {
-      margin-top: 20px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -264,11 +275,10 @@
     }
 
     .desc {
-      margin-top: 10px;
-      max-width: 340px;
-      font-size: 11.5px;
-      line-height: 1.55;
-      color: #52586a;
+      max-width: 460px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #4b5264;
     }
 
     .sep {
@@ -335,16 +345,17 @@
       <span class="sep"></span>
       <span>Auto-Update</span>
     </div>
+  </main>
 
-    <div class="asaps-brand reveal reveal-4" aria-label="ASAPs">
+  <footer class="site-footer reveal reveal-4">
+    <div class="asaps-brand" aria-label="ASAPs">
       <canvas id="miniCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
       <span>ASAPs</span>
     </div>
-
-    <p class="desc reveal reveal-4">
-      Patched Discord Phoenix installer for Windows with automatic updates and dual-instance support.
+    <p class="desc">
+      Independent Windows build for Discord Phoenix · Not affiliated with Discord Inc.
     </p>
-  </main>
+  </footer>
 
   <script>
     document.addEventListener('dragstart', e => e.preventDefault());
