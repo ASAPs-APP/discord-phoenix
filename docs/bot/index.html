@@ -13,6 +13,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
+      color-scheme: dark;
       --bg: #0b0d14;
       --accent: #5865f2;
       --surface: rgba(255, 255, 255, 0.055);
@@ -221,7 +222,7 @@
       border: 1px solid var(--border);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      overflow: hidden;
+      overflow: visible;
       box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.72);
     }
 
@@ -269,6 +270,255 @@
 
     textarea { resize: vertical; min-height: 76px; width: 100%; line-height: 1.5; }
     select, input[type="text"] { width: 100%; }
+
+    /* Custom Dark Glass Dropdown (replaces ugly white OS <select> popups) */
+    select.enhanced-hidden {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+    }
+
+    .cselect {
+      position: relative;
+      width: 100%;
+    }
+
+    .cselect-btn {
+      width: 100%;
+      height: 36px;
+      padding: 0 34px 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(9, 11, 18, 0.88);
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .cselect-btn:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: rgba(14, 17, 28, 0.95);
+    }
+
+    .cselect.open .cselect-btn {
+      border-color: rgba(125, 211, 252, 0.55);
+      box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.18);
+    }
+
+    .cselect-chevron {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      transition: transform 0.18s ease, color 0.18s ease;
+    }
+
+    .cselect.open .cselect-chevron {
+      transform: translateY(-50%) rotate(180deg);
+      color: #a5b4fc;
+    }
+
+    .cselect-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 65;
+      max-height: 230px;
+      overflow-y: auto;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(13, 16, 26, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    .cselect.open .cselect-menu {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .cselect-menu::-webkit-scrollbar { width: 6px; }
+    .cselect-menu::-webkit-scrollbar-track { background: transparent; }
+    .cselect-menu::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+
+    .cselect-opt {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .cselect-opt:hover {
+      background: rgba(255, 255, 255, 0.075);
+      color: #ffffff;
+    }
+
+    .cselect-opt.selected {
+      background: rgba(88, 101, 242, 0.22);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .cselect-check {
+      width: 13px;
+      height: 13px;
+      color: #818cf8;
+      flex-shrink: 0;
+      opacity: 0;
+    }
+
+    .cselect-opt.selected .cselect-check { opacity: 1; }
+
+    /* Custom Accent Color Picker Bar */
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 8px;
+      border-radius: 10px;
+      background: rgba(9, 11, 18, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .color-swatch-label {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+      transition: transform 0.14s ease;
+    }
+
+    .color-swatch-label:hover { transform: scale(1.1); }
+
+    .color-swatch-label input[type="color"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .color-hex {
+      width: 74px !important;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #e5e7eb;
+      text-transform: uppercase;
+    }
+
+    .color-presets {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+    }
+
+    .color-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .color-dot:hover { transform: scale(1.18); border-color: #ffffff; }
+
+    /* Sleek Modern Toggle Switch (replaces default white OS checkbox) */
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-track {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
+    }
+
+    .toggle-switch input:checked + .toggle-track {
+      background: linear-gradient(180deg, #6270f5 0%, #5260eb 100%);
+      border-color: rgba(129, 140, 248, 0.6);
+      box-shadow: 0 0 12px -2px rgba(88, 101, 242, 0.65);
+    }
+
+    .toggle-switch input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(16px);
+      background: #ffffff;
+    }
 
     /* Tabs */
     .tabs {
@@ -402,7 +652,7 @@
     }
 
     .server-bar label { font-size: 12px; color: var(--muted); font-weight: 500; }
-    .server-bar select { width: auto; min-width: 210px; }
+    .server-bar .cselect { width: 230px; max-width: 100%; }
 
     .site-footer {
       position: relative;
@@ -536,7 +786,20 @@
               </div>
               <div class="field">
                 <label for="annColor">Accent Color</label>
-                <input id="annColor" type="text" value="#5865F2" />
+                <div class="color-picker-wrap">
+                  <label class="color-swatch-label" id="annColorSwatch" style="background:#5865F2" title="Pick custom color">
+                    <input id="annColorNative" type="color" value="#5865f2" />
+                  </label>
+                  <input id="annColor" class="color-hex" type="text" value="#5865F2" maxlength="7" />
+                  <div class="color-presets" aria-label="Preset colors">
+                    <button type="button" class="color-dot" data-color="#5865F2" style="background:#5865F2" title="Blurple"></button>
+                    <button type="button" class="color-dot" data-color="#38BDF8" style="background:#38BDF8" title="Sky"></button>
+                    <button type="button" class="color-dot" data-color="#22C55E" style="background:#22C55E" title="Green"></button>
+                    <button type="button" class="color-dot" data-color="#F59E0B" style="background:#F59E0B" title="Gold"></button>
+                    <button type="button" class="color-dot" data-color="#EF4444" style="background:#EF4444" title="Red"></button>
+                    <button type="button" class="color-dot" data-color="#A855F7" style="background:#A855F7" title="Purple"></button>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="field">
@@ -548,8 +811,9 @@
               <textarea id="annMessage" placeholder="Write your message here (supports Discord markdown)..."></textarea>
             </div>
             <div class="row-actions">
-              <label class="inline-check">
+              <label class="toggle-switch">
                 <input id="annEveryone" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
                 <span>Mention @everyone</span>
               </label>
               <button id="sendAnnBtn" class="btn btn-primary btn-sm" type="button">Send Announcement</button>
@@ -752,6 +1016,86 @@
       }
     }
 
+    // Custom Dark Glass Dropdown enhancer for all <select> elements
+    function syncCustomSelect(sel) {
+      let wrap = sel._cselect;
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.className = 'cselect';
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(sel);
+        sel.classList.add('enhanced-hidden');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cselect-btn';
+        btn.innerHTML = '<span class="cselect-label"></span><svg class="cselect-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+        const menu = document.createElement('div');
+        menu.className = 'cselect-menu';
+        wrap.appendChild(btn);
+        wrap.appendChild(menu);
+
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const wasOpen = wrap.classList.contains('open');
+          document.querySelectorAll('.cselect.open').forEach(el => el.classList.remove('open'));
+          if (!wasOpen) wrap.classList.add('open');
+        });
+
+        sel._cselect = wrap;
+      }
+
+      const labelEl = wrap.querySelector('.cselect-label');
+      const menu = wrap.querySelector('.cselect-menu');
+      menu.innerHTML = '';
+
+      const opts = Array.from(sel.options);
+      const activeOpt = sel.selectedIndex >= 0 ? opts[sel.selectedIndex] : opts[0];
+      labelEl.textContent = activeOpt ? activeOpt.textContent : '—';
+
+      opts.forEach(opt => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'cselect-opt' + (opt.value === sel.value ? ' selected' : '');
+        item.innerHTML = `<span></span><svg class="cselect-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+        item.querySelector('span').textContent = opt.textContent;
+        item.addEventListener('click', e => {
+          e.stopPropagation();
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          syncCustomSelect(sel);
+          wrap.classList.remove('open');
+        });
+        menu.appendChild(item);
+      });
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.cselect.open').forEach(el => el.classList.remove('open'));
+    });
+
+    // Sync custom color picker swatch + presets + hex input
+    (function initColorPicker() {
+      const hexInput = document.getElementById('annColor');
+      const nativePicker = document.getElementById('annColorNative');
+      const swatch = document.getElementById('annColorSwatch');
+      function setColor(hex) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+        const up = hex.toUpperCase();
+        hexInput.value = up;
+        nativePicker.value = up.toLowerCase();
+        swatch.style.background = up;
+      }
+      nativePicker.addEventListener('input', () => setColor(nativePicker.value));
+      hexInput.addEventListener('input', () => {
+        const v = hexInput.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) setColor(v);
+      });
+      document.querySelectorAll('.color-dot').forEach(dot => {
+        dot.addEventListener('click', () => setColor(dot.dataset.color));
+      });
+    })();
+
     function fillSelect(el, items, includeNone, selectedVal) {
       el.innerHTML = '';
       if (includeNone) {
@@ -767,6 +1111,7 @@
         el.appendChild(opt);
       }
       if (selectedVal) el.value = selectedVal;
+      syncCustomSelect(el);
     }
 
     function populateGuildControls(guild) {
@@ -787,6 +1132,7 @@
       document.getElementById('cfgPresType').value = currentConfig.presenceType || 'Watching';
       document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || 'online';
       document.getElementById('cfgPresText').value = currentConfig.presenceText || '';
+      document.querySelectorAll('select').forEach(syncCustomSelect);
     }
 
     async function unlockDashboard(keyToTry, silent) {
