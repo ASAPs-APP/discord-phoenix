@@ -1,12 +1,11 @@
-// Shared ASAPs Website Settings Modal (synced across Download & Bot pages via localStorage)
+// Shared ASAPs Website Settings: Theme (Dark / Light / System) + Language (EN / TH)
 (function () {
-  const SETTINGS_KEY = 'asaps_site_settings_v1';
+  const SETTINGS_KEY = 'asaps_site_settings_v2';
   const SESSION_KEY = 'asaps_discord_session_v1';
 
   const defaults = {
-    xmasTheme: true,
-    snowfall: true,
-    splashScreen: true
+    theme: 'dark', // 'dark' | 'light' | 'system'
+    lang: 'en'     // 'en' | 'th'
   };
 
   function loadSettings() {
@@ -22,33 +21,274 @@
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch {}
   }
 
-  function applySettings(s) {
-    const html = document.documentElement;
-    html.classList.toggle('asaps-no-xmas', !s.xmasTheme);
-    html.classList.toggle('asaps-no-snow', !s.snowfall || !s.xmasTheme);
-    html.classList.toggle('asaps-no-splash', !s.splashScreen);
-    if (!s.splashScreen) {
-      document.body && document.body.classList.add('splash-done');
-      const r1 = document.getElementById('splashRoot');
-      const r2 = document.getElementById('botSplashRoot');
-      if (r1) r1.style.display = 'none';
-      if (r2) r2.style.display = 'none';
+  const mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+  function resolveEffectiveTheme(mode) {
+    if (mode === 'light') return 'light';
+    if (mode === 'system') return (mqLight && mqLight.matches) ? 'light' : 'dark';
+    return 'dark';
+  }
+
+  function applyTheme(mode) {
+    const eff = resolveEffectiveTheme(mode);
+    document.documentElement.setAttribute('data-theme', eff);
+  }
+
+  const I18N = {
+    en: {
+      wsTitle: 'Website Settings',
+      wsSub: 'Customize appearance and language',
+      themeLabel: 'Appearance',
+      themeDesc: 'Choose Light, Dark, or follow your device',
+      themeDark: 'Dark',
+      themeLight: 'Light',
+      themeSystem: 'System',
+      langLabel: 'Language',
+      langDesc: 'Switch interface language across the site',
+      done: 'Done',
+      signedIn: 'Signed in with Discord',
+      navDownload: 'Download',
+      navBot: 'Bot',
+      navTerms: 'Terms',
+      navLogin: 'Login',
+      ddSettings: 'Settings',
+      ddSignOut: 'Sign Out',
+      termsTitle: 'Terms & Disclaimer',
+      termsCancel: 'Cancel',
+      termsUnderstand: 'I Understand',
+      termsAccept: 'Accept & Download',
+      botSubtitle: 'Automatic Discord Phoenix release alerts, slash commands, welcome banners, button roles, and private support tickets — all managed from one lightweight bot.',
+      inviteBot: 'Invite Bot',
+      controlPanel: 'Control Panel',
+      slashCmds: 'Slash Commands',
+      card1Title: 'Auto-Update Alerts',
+      card1Desc: 'Automatically posts a rich release card whenever a new Discord Phoenix or ASAPs Launcher build drops.',
+      card2Title: 'Instant Slash Commands',
+      card2Desc: 'Share official links, check live version & SHA-256 hashes, or inspect bot status and latency in one command.',
+      card3Title: 'Welcome & Button Roles',
+      card3Desc: 'Greet new members with a clean ASAPs welcome embed and let them toggle roles with a single click.',
+      card4Title: 'Private Support Tickets',
+      card4Desc: 'Create private support channels per user with staff permissions and a one-click Close Ticket button.'
+    },
+    th: {
+      wsTitle: 'ตั้งค่าเว็บไซต์',
+      wsSub: 'ปรับแต่งธีมและภาษาของหน้าเว็บ',
+      themeLabel: 'โหมดสีหน้าเว็บ',
+      themeDesc: 'เลือกโหมดมืด สว่าง หรือปรับตามระบบเครื่อง',
+      themeDark: 'มืด',
+      themeLight: 'สว่าง',
+      themeSystem: 'ตามระบบ',
+      langLabel: 'ภาษา',
+      langDesc: 'เปลี่ยนภาษาการแสดงผลทั้งเว็บไซต์',
+      done: 'เสร็จสิ้น',
+      signedIn: 'เข้าสู่ระบบด้วย Discord แล้ว',
+      navDownload: 'ดาวน์โหลด',
+      navBot: 'บอท',
+      navTerms: 'ข้อตกลง',
+      navLogin: 'เข้าสู่ระบบ',
+      ddSettings: 'ตั้งค่า',
+      ddSignOut: 'ออกจากระบบ',
+      termsTitle: 'ข้อตกลงและเงื่อนไขการใช้งาน',
+      termsCancel: 'ยกเลิก',
+      termsUnderstand: 'เข้าใจแล้ว',
+      termsAccept: 'ยอมรับและดาวน์โหลด',
+      botSubtitle: 'แจ้งเตือนอัปเดต Discord Phoenix อัตโนมัติ คำสั่ง Slash การ์ดต้อนรับ ปุ่มรับยศ และระบบห้อง Ticket ส่วนตัว ครบจบในบอทเดียว',
+      inviteBot: 'เชิญบอทเข้าเซิร์ฟเวอร์',
+      controlPanel: 'แผงควบคุมบอท',
+      slashCmds: 'คำสั่ง Slash Commands',
+      card1Title: 'แจ้งเตือนอัปเดตอัตโนมัติ',
+      card1Desc: 'โพสต์การ์ดแจ้งเตือนอัตโนมัติทันทีที่มี Discord Phoenix หรือ ASAPs Launcher เวอร์ชันใหม่ออก',
+      card2Title: 'คำสั่ง Slash ทันใจ',
+      card2Desc: 'เช็กเวอร์ชันล่าสุด ค่า SHA-256 สถานะบอท และส่งลิงก์เว็บทางการได้ในคำสั่งเดียว',
+      card3Title: 'ต้อนรับและปุ่มรับยศ',
+      card3Desc: 'ส่งการ์ดต้อนรับคนเข้า-ออกอัตโนมัติ พร้อมระบบปุ่มกดรับยศและยืนยันตัวตนในคลิกเดียว',
+      card4Title: 'ระบบ Ticket ส่วนตัว',
+      card4Desc: 'เปิดห้องสอบถามส่วนตัวสำหรับสมาชิกแต่ละคน พร้อมสิทธิ์ทีมงานและปุ่มปิดห้องในคลิกเดียว'
+    }
+  };
+
+  function setText(selector, text) {
+    const el = document.querySelector(selector);
+    if (el) el.textContent = text;
+  }
+
+  function applyLanguage(lang) {
+    const t = I18N[lang] || I18N.en;
+    document.documentElement.lang = lang;
+
+    // Navbar (works on both Download & Bot pages)
+    setText('#navDownload', t.navDownload);
+    setText('#navTerms', t.navTerms);
+    document.querySelectorAll('.nav-links a.nav-link').forEach(a => {
+      const href = a.getAttribute('href') || '';
+      if (href === 'bot/' || href === './') a.textContent = t.navBot;
+      else if (href === '../') a.textContent = t.navDownload;
+      else if (href === '../#terms') a.textContent = t.navTerms;
+    });
+    const loginSpan = document.querySelector('#navLoginBtn span');
+    if (loginSpan) loginSpan.textContent = t.navLogin;
+
+    // User dropdown items
+    const ddSetSpan = document.querySelector('#ddSettingsBtn span:last-child');
+    if (ddSetSpan) ddSetSpan.textContent = t.ddSettings;
+    const ddOutSpan = document.querySelector('#ddLogoutBtn span:last-child');
+    if (ddOutSpan) ddOutSpan.textContent = t.ddSignOut;
+
+    // Main page Terms modal
+    setText('#termsTitle', t.termsTitle);
+    const termsCancelSpan = document.querySelector('#termsCancel span');
+    if (termsCancelSpan) termsCancelSpan.textContent = t.termsCancel;
+    const okLabel = document.getElementById('termsOkLabel');
+    if (okLabel) {
+      const cancelBtn = document.getElementById('termsCancel');
+      okLabel.textContent = (cancelBtn && !cancelBtn.hidden) ? t.termsAccept : t.termsUnderstand;
+    }
+
+    // Bot page showcase
+    setText('.hero .subtitle', t.botSubtitle);
+    setText('#inviteBtn span', t.inviteBot);
+    setText('#openAdminBtn span', t.controlPanel);
+    setText('.cmd-head', t.slashCmds);
+    const cards = document.querySelectorAll('.grid .card');
+    if (cards.length >= 4) {
+      const pairs = [
+        [t.card1Title, t.card1Desc],
+        [t.card2Title, t.card2Desc],
+        [t.card3Title, t.card3Desc],
+        [t.card4Title, t.card4Desc]
+      ];
+      pairs.forEach(([h, p], i) => {
+        const h2 = cards[i].querySelector('h2');
+        const pe = cards[i].querySelector('p');
+        if (h2) h2.textContent = h;
+        if (pe) pe.textContent = p;
+      });
+    }
+
+    // Website Settings modal text if open/mounted
+    const ov = document.getElementById('asapsSiteSettingsOverlay');
+    if (ov) {
+      ov.querySelector('.asaps-ws-title').textContent = t.wsTitle;
+      ov.querySelector('.asaps-ws-sub').textContent = t.wsSub;
+      ov.querySelector('#wsLblTheme').textContent = t.themeLabel;
+      ov.querySelector('#wsDescTheme').textContent = t.themeDesc;
+      ov.querySelector('[data-ws-theme="dark"]').textContent = t.themeDark;
+      ov.querySelector('[data-ws-theme="light"]').textContent = t.themeLight;
+      ov.querySelector('[data-ws-theme="system"]').textContent = t.themeSystem;
+      ov.querySelector('#wsLblLang').textContent = t.langLabel;
+      ov.querySelector('#wsDescLang').textContent = t.langDesc;
+      ov.querySelector('#wsCloseBtn').textContent = t.done;
+      const acctSub = ov.querySelector('#asapsWsAcctSub');
+      if (acctSub && acctSub.dataset.handle) {
+        acctSub.textContent = acctSub.dataset.handle + ' · ' + t.signedIn;
+      }
     }
   }
 
-  // Inject CSS immediately so toggles apply with zero flash
+  // Inject Light Theme overrides + Website Settings Modal CSS
   const style = document.createElement('style');
   style.textContent = `
-    html.asaps-no-snow #snowCanvas { display: none !important; }
-    html.asaps-no-xmas #xmasGroundCanvas,
-    html.asaps-no-xmas .santa-hat,
-    html.asaps-no-xmas .btn-snow,
-    html.asaps-no-xmas .modal-snow,
-    html.asaps-no-xmas .modal-holly,
-    html.asaps-no-xmas .modal-btn-snow { display: none !important; }
-    html.asaps-no-splash #splashRoot,
-    html.asaps-no-splash #botSplashRoot { display: none !important; }
+    /* Crisp Light Mode across Download & Bot pages */
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f6fc;
+      --text: #0f172a;
+      --muted: #475569;
+      --surface: rgba(15, 23, 42, 0.055);
+      --surface-hover: rgba(15, 23, 42, 0.1);
+      --card: rgba(255, 255, 255, 0.86);
+      --border: rgba(15, 23, 42, 0.1);
+    }
+    html[data-theme="light"] body {
+      background-color: #f3f6fc !important;
+      background-image:
+        radial-gradient(640px circle at 50% 18%, rgba(88, 101, 242, 0.13), transparent 70%),
+        radial-gradient(900px circle at 50% 100%, rgba(56, 189, 248, 0.12), transparent 62%) !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .floating-nav,
+    html[data-theme="light"] .floating-auth {
+      background: rgba(255, 255, 255, 0.82) !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    }
+    html[data-theme="light"] .nav-brand,
+    html[data-theme="light"] h1,
+    html[data-theme="light"] .card h2,
+    html[data-theme="light"] .cmd-head,
+    html[data-theme="light"] .panel-title,
+    html[data-theme="light"] .section h3,
+    html[data-theme="light"] .modal-title,
+    html[data-theme="light"] .terms-item h3 {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .nav-link { color: #475569 !important; }
+    html[data-theme="light"] .nav-link:hover,
+    html[data-theme="light"] .nav-link.active { color: #0f172a !important; background: rgba(15, 23, 42, 0.07) !important; }
+    html[data-theme="light"] .nav-user {
+      background: rgba(88, 101, 242, 0.1) !important;
+      border-color: rgba(88, 101, 242, 0.28) !important;
+      color: #1e293b !important;
+    }
+    html[data-theme="light"] .nav-user:hover { background: rgba(88, 101, 242, 0.18) !important; }
+    html[data-theme="light"] .pill,
+    html[data-theme="light"] .card,
+    html[data-theme="light"] .cmd-panel,
+    html[data-theme="light"] .panel,
+    html[data-theme="light"] .section,
+    html[data-theme="light"] .modal-card,
+    html[data-theme="light"] .user-dropdown-card {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      box-shadow: 0 16px 38px -14px rgba(15, 23, 42, 0.14) !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .pill { color: #334155 !important; }
+    html[data-theme="light"] .subtitle,
+    html[data-theme="light"] .card p,
+    html[data-theme="light"] .cmd-desc,
+    html[data-theme="light"] .hint,
+    html[data-theme="light"] .terms-item p,
+    html[data-theme="light"] .site-desc,
+    html[data-theme="light"] .desc,
+    html[data-theme="light"] .asaps-brand { color: #475569 !important; }
+    html[data-theme="light"] .btn-secondary {
+      background: rgba(15, 23, 42, 0.06) !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+    }
+    html[data-theme="light"] .btn-secondary:hover { background: rgba(15, 23, 42, 0.11) !important; color: #020617 !important; }
+    html[data-theme="light"] .user-dd-head { border-bottom-color: rgba(15, 23, 42, 0.08) !important; }
+    html[data-theme="light"] .user-dd-head-name { color: #0f172a !important; }
+    html[data-theme="light"] .user-dd-head-handle { color: #64748b !important; }
+    html[data-theme="light"] .user-dd-head-av::after { border-color: #ffffff !important; }
+    html[data-theme="light"] .user-dd-item { color: #334155 !important; }
+    html[data-theme="light"] .user-dd-item:hover { background: rgba(15, 23, 42, 0.06) !important; color: #0f172a !important; }
+    html[data-theme="light"] .user-dd-ic { background: rgba(15, 23, 42, 0.05) !important; border-color: rgba(15, 23, 42, 0.08) !important; color: #475569 !important; }
+    html[data-theme="light"] .user-dd-divider { background: rgba(15, 23, 42, 0.08) !important; }
+    html[data-theme="light"] .user-dd-item.danger { color: #dc2626 !important; }
+    html[data-theme="light"] .user-dd-item.danger .user-dd-ic { background: rgba(239, 68, 68, 0.1) !important; color: #dc2626 !important; }
+    html[data-theme="light"] .field input,
+    html[data-theme="light"] .field textarea,
+    html[data-theme="light"] .field select,
+    html[data-theme="light"] .custom-select-btn {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.14) !important;
+    }
+    html[data-theme="light"] .custom-select-menu {
+      background: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.14) !important;
+    }
+    html[data-theme="light"] .custom-select-opt { color: #1e293b !important; }
+    html[data-theme="light"] .custom-select-opt:hover { background: rgba(88, 101, 242, 0.1) !important; }
+    html[data-theme="light"] .tab { color: #475569 !important; }
+    html[data-theme="light"] .tab.active { color: #0f172a !important; background: rgba(88, 101, 242, 0.14) !important; }
+    html[data-theme="light"] .cmd-row { border-top-color: rgba(15, 23, 42, 0.08) !important; }
+    html[data-theme="light"] .bot-avatar { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%) !important; border-color: rgba(15, 23, 42, 0.1) !important; }
+    html[data-theme="light"] .modal-cancel { background: rgba(15, 23, 42, 0.07) !important; color: #0f172a !important; }
 
+    /* Website Settings Modal */
     .asaps-ws-overlay {
       position: fixed;
       inset: 0;
@@ -57,7 +297,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(6, 8, 14, 0.74);
+      background: rgba(6, 8, 14, 0.68);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       opacity: 0;
@@ -70,7 +310,7 @@
       background: linear-gradient(180deg, rgba(20, 24, 38, 0.97) 0%, rgba(13, 16, 26, 0.99) 100%);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 20px;
-      box-shadow: 0 28px 68px -18px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 28px 68px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       overflow: hidden;
       transform: translateY(10px) scale(0.98);
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -78,85 +318,114 @@
       color: #f3f4f6;
       text-align: left;
     }
+    html[data-theme="light"] .asaps-ws-card {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      box-shadow: 0 28px 68px -18px rgba(15, 23, 42, 0.25);
+    }
     .asaps-ws-overlay.open .asaps-ws-card { transform: translateY(0) scale(1); }
     .asaps-ws-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       padding: 18px 20px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .asaps-ws-title { font-size: 15.5px; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
-    .asaps-ws-sub { font-size: 11.5px; color: #7e879c; margin-top: 2px; }
-    .asaps-ws-body { padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
-    .asaps-ws-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 12px 14px;
-      border-radius: 13px;
+    html[data-theme="light"] .asaps-ws-head { border-bottom-color: rgba(15, 23, 42, 0.08); }
+    .asaps-ws-title { font-size: 16px; font-weight: 600; color: inherit; letter-spacing: -0.01em; }
+    .asaps-ws-sub { font-size: 12px; color: #7e879c; margin-top: 2px; }
+    .asaps-ws-body { padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 14px; }
+    .asaps-ws-acct {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 13px; border-radius: 13px;
+      background: rgba(88, 101, 242, 0.09);
+      border: 1px solid rgba(88, 101, 242, 0.22);
+    }
+    .asaps-ws-acct img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .asaps-ws-acct-name { font-size: 13px; font-weight: 600; color: inherit; }
+    .asaps-ws-acct-sub { font-size: 11px; color: #94a3b8; }
+    .asaps-ws-group {
+      padding: 13px 14px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.032);
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    html[data-theme="light"] .asaps-ws-group {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    .asaps-ws-row-title { font-size: 13.5px; font-weight: 600; color: inherit; }
+    .asaps-ws-row-desc { font-size: 11.5px; color: #7e879c; margin-top: 2px; }
+    .asaps-ws-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .asaps-ws-row-title { font-size: 13.5px; font-weight: 500; color: #eef2f7; }
-    .asaps-ws-row-desc { font-size: 11.5px; color: #7e879c; margin-top: 2px; line-height: 1.4; }
-    .asaps-ws-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex-shrink: 0; }
-    .asaps-ws-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-    .asaps-ws-track {
-      width: 40px; height: 22px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      position: relative;
-      transition: background 0.18s ease, border-color 0.18s ease;
+    .asaps-ws-seg.two { grid-template-columns: repeat(2, 1fr); }
+    html[data-theme="light"] .asaps-ws-seg {
+      background: rgba(15, 23, 42, 0.06);
+      border-color: rgba(15, 23, 42, 0.08);
     }
-    .asaps-ws-thumb {
-      position: absolute; top: 2px; left: 2px;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #e2e8f0;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
-    }
-    .asaps-ws-switch input:checked + .asaps-ws-track { background: #5865f2; border-color: #6d78ff; }
-    .asaps-ws-switch input:checked + .asaps-ws-track .asaps-ws-thumb { transform: translateX(18px); background: #fff; }
-    .asaps-ws-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 13px 20px;
-      border-top: 1px solid rgba(255, 255, 255, 0.065);
-      background: rgba(0, 0, 0, 0.16);
-    }
-    .asaps-ws-btn {
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.06);
-      color: #e5e7eb;
-      border-radius: 10px;
-      padding: 8px 14px;
+    .asaps-ws-seg-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: transparent;
+      color: #94a3b8;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     }
-    .asaps-ws-btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; }
-    .asaps-ws-btn-primary { background: #5865f2; border-color: rgba(255,255,255,0.14); color: #fff; font-weight: 600; }
+    .asaps-ws-seg-btn:hover { color: #e2e8f0; }
+    html[data-theme="light"] .asaps-ws-seg-btn { color: #475569; }
+    html[data-theme="light"] .asaps-ws-seg-btn:hover { color: #0f172a; }
+    .asaps-ws-seg-btn.active {
+      background: #5865f2;
+      color: #ffffff !important;
+      font-weight: 600;
+      box-shadow: 0 4px 12px -4px rgba(88, 101, 242, 0.65);
+    }
+    .asaps-ws-foot {
+      display: flex;
+      justify-content: flex-end;
+      padding: 13px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.065);
+      background: rgba(0, 0, 0, 0.14);
+    }
+    html[data-theme="light"] .asaps-ws-foot {
+      border-top-color: rgba(15, 23, 42, 0.08);
+      background: #f8fafc;
+    }
+    .asaps-ws-btn-primary {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: #5865f2;
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
-    .asaps-ws-acct {
-      display: flex; align-items: center; gap: 10px;
-      padding: 10px 14px; border-radius: 13px;
-      background: rgba(88, 101, 242, 0.08);
-      border: 1px solid rgba(88, 101, 242, 0.22);
-    }
-    .asaps-ws-acct img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-    .asaps-ws-acct-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
-    .asaps-ws-acct-sub { font-size: 11px; color: #94a3b8; }
   `;
   document.head.appendChild(style);
 
   let current = loadSettings();
-  applySettings(current);
+  applyTheme(current.theme);
+  if (mqLight && typeof mqLight.addEventListener === 'function') {
+    mqLight.addEventListener('change', () => {
+      if (current.theme === 'system') applyTheme('system');
+    });
+  }
 
   function ensureModal() {
     let overlay = document.getElementById('asapsSiteSettingsOverlay');
@@ -170,10 +439,8 @@
     overlay.innerHTML = `
       <div class="asaps-ws-card">
         <div class="asaps-ws-head">
-          <div>
-            <div class="asaps-ws-title">Website Settings</div>
-            <div class="asaps-ws-sub">Customize your ASAPsAPP experience</div>
-          </div>
+          <div class="asaps-ws-title">Website Settings</div>
+          <div class="asaps-ws-sub">Customize appearance and language</div>
         </div>
         <div class="asaps-ws-body">
           <div id="asapsWsAcct" class="asaps-ws-acct" style="display:none">
@@ -183,53 +450,42 @@
               <div id="asapsWsAcctSub" class="asaps-ws-acct-sub"></div>
             </div>
           </div>
-          <div class="asaps-ws-row">
+          <div class="asaps-ws-group">
             <div>
-              <div class="asaps-ws-row-title">Christmas Theme</div>
-              <div class="asaps-ws-row-desc">Show winter village, Santa sleigh &amp; snow caps</div>
+              <div id="wsLblTheme" class="asaps-ws-row-title">Appearance</div>
+              <div id="wsDescTheme" class="asaps-ws-row-desc">Choose Light, Dark, or follow your device</div>
             </div>
-            <label class="asaps-ws-switch">
-              <input id="wsOptXmas" type="checkbox" />
-              <span class="asaps-ws-track"><span class="asaps-ws-thumb"></span></span>
-            </label>
+            <div class="asaps-ws-seg" role="radiogroup">
+              <button type="button" class="asaps-ws-seg-btn" data-ws-theme="dark">Dark</button>
+              <button type="button" class="asaps-ws-seg-btn" data-ws-theme="light">Light</button>
+              <button type="button" class="asaps-ws-seg-btn" data-ws-theme="system">System</button>
+            </div>
           </div>
-          <div class="asaps-ws-row">
+          <div class="asaps-ws-group">
             <div>
-              <div class="asaps-ws-row-title">Snowfall Effect</div>
-              <div class="asaps-ws-row-desc">Animated falling snow particles in the background</div>
+              <div id="wsLblLang" class="asaps-ws-row-title">Language</div>
+              <div id="wsDescLang" class="asaps-ws-row-desc">Switch interface language across the site</div>
             </div>
-            <label class="asaps-ws-switch">
-              <input id="wsOptSnow" type="checkbox" />
-              <span class="asaps-ws-track"><span class="asaps-ws-thumb"></span></span>
-            </label>
-          </div>
-          <div class="asaps-ws-row">
-            <div>
-              <div class="asaps-ws-row-title">Loading Screen</div>
-              <div class="asaps-ws-row-desc">Play ASAPs logo animation when opening pages</div>
+            <div class="asaps-ws-seg two" role="radiogroup">
+              <button type="button" class="asaps-ws-seg-btn" data-ws-lang="en">English</button>
+              <button type="button" class="asaps-ws-seg-btn" data-ws-lang="th">ภาษาไทย</button>
             </div>
-            <label class="asaps-ws-switch">
-              <input id="wsOptSplash" type="checkbox" />
-              <span class="asaps-ws-track"><span class="asaps-ws-thumb"></span></span>
-            </label>
           </div>
         </div>
         <div class="asaps-ws-foot">
-          <button id="wsResetBtn" class="asaps-ws-btn" type="button">Reset Defaults</button>
-          <button id="wsCloseBtn" class="asaps-ws-btn asaps-ws-btn-primary" type="button">Done</button>
+          <button id="wsCloseBtn" class="asaps-ws-btn-primary" type="button">Done</button>
         </div>
       </div>
     `;
     document.body.appendChild(overlay);
 
-    const optXmas = overlay.querySelector('#wsOptXmas');
-    const optSnow = overlay.querySelector('#wsOptSnow');
-    const optSplash = overlay.querySelector('#wsOptSplash');
-
-    function syncInputs() {
-      optXmas.checked = Boolean(current.xmasTheme);
-      optSnow.checked = Boolean(current.snowfall);
-      optSplash.checked = Boolean(current.splashScreen);
+    function syncUI() {
+      overlay.querySelectorAll('[data-ws-theme]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.wsTheme === current.theme);
+      });
+      overlay.querySelectorAll('[data-ws-lang]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.wsLang === current.lang);
+      });
       try {
         const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
         const acct = overlay.querySelector('#asapsWsAcct');
@@ -237,32 +493,31 @@
           acct.style.display = 'flex';
           overlay.querySelector('#asapsWsAcctAv').src = s.user.avatarUrl;
           overlay.querySelector('#asapsWsAcctName').textContent = s.user.globalName || s.user.username;
-          overlay.querySelector('#asapsWsAcctSub').textContent = '@' + s.user.username + ' · Signed in with Discord';
+          const sub = overlay.querySelector('#asapsWsAcctSub');
+          sub.dataset.handle = '@' + s.user.username;
         } else {
           acct.style.display = 'none';
         }
       } catch {}
+      applyLanguage(current.lang);
     }
 
-    function onChange() {
-      current = {
-        xmasTheme: optXmas.checked,
-        snowfall: optSnow.checked,
-        splashScreen: optSplash.checked
-      };
-      saveSettings(current);
-      applySettings(current);
-    }
+    overlay.querySelectorAll('[data-ws-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        current.theme = btn.dataset.wsTheme;
+        saveSettings(current);
+        applyTheme(current.theme);
+        syncUI();
+      });
+    });
 
-    optXmas.addEventListener('change', onChange);
-    optSnow.addEventListener('change', onChange);
-    optSplash.addEventListener('change', onChange);
-
-    overlay.querySelector('#wsResetBtn').addEventListener('click', () => {
-      current = Object.assign({}, defaults);
-      saveSettings(current);
-      applySettings(current);
-      syncInputs();
+    overlay.querySelectorAll('[data-ws-lang]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        current.lang = btn.dataset.wsLang;
+        saveSettings(current);
+        applyLanguage(current.lang);
+        syncUI();
+      });
     });
 
     function close() { overlay.classList.remove('open'); }
@@ -270,17 +525,19 @@
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) close(); });
 
-    overlay.__syncInputs = syncInputs;
+    overlay.__syncUI = syncUI;
     return overlay;
   }
 
   window.openAsapsSiteSettings = function () {
     const overlay = ensureModal();
-    if (overlay.__syncInputs) overlay.__syncInputs();
+    if (overlay.__syncUI) overlay.__syncUI();
     overlay.classList.add('open');
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => applySettings(current));
+    document.addEventListener('DOMContentLoaded', () => applyLanguage(current.lang));
+  } else {
+    applyLanguage(current.lang);
   }
 })();
