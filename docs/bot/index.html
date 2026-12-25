@@ -838,6 +838,20 @@
       line-height: 1;
     }
 
+    .intent-alert {
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .intent-alert a { color: #ffffff; font-weight: 600; text-decoration: underline; }
+    .intent-alert[hidden] { display: none; }
+
     .site-footer {
       position: relative;
       z-index: 5;
@@ -1001,6 +1015,7 @@
 
         <div class="tabs" role="tablist">
           <button class="tab active" data-tab="tab-announce" type="button">Announce &amp; Download</button>
+          <button class="tab" data-tab="tab-welcome" type="button">Welcome</button>
           <button class="tab" data-tab="tab-roles" type="button">Button Roles</button>
           <button class="tab" data-tab="tab-ticket" type="button">Support Tickets</button>
           <button class="tab" data-tab="tab-settings" type="button">Bot &amp; Auto-Update</button>
@@ -1084,7 +1099,82 @@
           </div>
         </div>
 
-        <!-- Tab 2: Button Roles -->
+        <!-- Tab 2: Welcome System -->
+        <div id="tab-welcome" class="tab-pane">
+          <div id="welcomeIntentAlert" class="intent-alert" hidden>
+            <strong>Server Members Intent is OFF:</strong> Turn on <strong>Server Members Intent</strong> in the
+            <a href="https://discord.com/developers/applications/1585831192035590246/bot" target="_blank" rel="noopener">Discord Developer Portal</a>
+            (and restart Render once) so the bot automatically greets new members when they join. (You can still click <strong>Test Welcome</strong> now!)
+          </div>
+          <div class="section">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Welcome System</h3>
+                <p class="hint" style="margin-bottom:0">Automatically greet new members with a custom card, banner image, and optional auto-role.</p>
+              </div>
+              <label class="toggle-switch">
+                <input id="welEnabled" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enabled</span>
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="welChannel">Welcome Channel</label>
+                <select id="welChannel" class="ch-select-opt"></select>
+              </div>
+              <div class="field">
+                <label for="welAutoRole">Auto-Role on Join (optional)</label>
+                <select id="welAutoRole" class="role-select-opt"></select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="welTitle">Title ({server}, {username})</label>
+                <input id="welTitle" type="text" placeholder="Welcome to {server}!" />
+              </div>
+              <div class="field">
+                <label for="welColor">Accent Color</label>
+                <div class="color-picker-wrap">
+                  <label class="color-swatch-label" id="welColorSwatch" style="background:#5865F2" title="Pick custom color">
+                    <input id="welColorNative" type="color" value="#5865f2" />
+                  </label>
+                  <input id="welColor" class="color-hex" type="text" value="#5865F2" maxlength="7" />
+                  <div class="color-presets" aria-label="Preset colors">
+                    <button type="button" class="color-dot wel-color-dot" data-color="#5865F2" style="background:#5865F2"></button>
+                    <button type="button" class="color-dot wel-color-dot" data-color="#38BDF8" style="background:#38BDF8"></button>
+                    <button type="button" class="color-dot wel-color-dot" data-color="#22C55E" style="background:#22C55E"></button>
+                    <button type="button" class="color-dot wel-color-dot" data-color="#F59E0B" style="background:#F59E0B"></button>
+                    <button type="button" class="color-dot wel-color-dot" data-color="#EF4444" style="background:#EF4444"></button>
+                    <button type="button" class="color-dot wel-color-dot" data-color="#A855F7" style="background:#A855F7"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="welMessage">Welcome Message ({user}, {username}, {server}, {memberCount})</label>
+              <textarea id="welMessage" placeholder="Hey {user}, welcome! You are member **#{memberCount}**."></textarea>
+            </div>
+            <div class="field">
+              <label for="welImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
+              <div class="img-upload-row">
+                <input id="welImageUrl" type="text" placeholder="https://... or click Upload Image" />
+                <input id="welImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="welUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="welImgPreviewBox" class="img-preview-box" hidden>
+                <img id="welImgPreview" alt="Welcome Banner Preview" />
+                <button id="welImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button id="testWelBtn" class="btn btn-secondary btn-sm" type="button">Test Welcome</button>
+              <button id="saveWelBtn" class="btn btn-primary btn-sm" type="button">Save Welcome Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Button Roles -->
         <div id="tab-roles" class="tab-pane">
           <div class="section">
             <h3>Post Button Role Panel</h3>
@@ -1191,25 +1281,15 @@
           </div>
 
           <div class="section">
-            <h3>Auto-Update &amp; Welcome Channels</h3>
-            <p class="hint">Automatically announce new Discord Phoenix releases and greet new members.</p>
-            <div class="form-grid">
-              <div class="field">
-                <label for="cfgUpdateCh">Auto-Update Channel</label>
-                <select id="cfgUpdateCh" class="ch-select-opt"></select>
-              </div>
-              <div class="field">
-                <label for="cfgWelcomeCh">Welcome Channel</label>
-                <select id="cfgWelcomeCh" class="ch-select-opt"></select>
-              </div>
-            </div>
+            <h3>Auto-Update Channel</h3>
+            <p class="hint">Automatically announce new Discord Phoenix &amp; ASAPs Launcher releases into this channel.</p>
             <div class="field">
-              <label for="cfgWelcomeMsg">Welcome Message (use {user} to mention)</label>
-              <input id="cfgWelcomeMsg" type="text" />
+              <label for="cfgUpdateCh">Auto-Update Channel</label>
+              <select id="cfgUpdateCh" class="ch-select-opt"></select>
             </div>
             <div class="row-actions">
               <button id="forceUpdateBtn" class="btn btn-secondary btn-sm" type="button">Broadcast Latest Update Now</button>
-              <button id="saveCfgBtn" class="btn btn-primary btn-sm" type="button">Save All Settings</button>
+              <button id="saveCfgBtn" class="btn btn-primary btn-sm" type="button">Save Bot Settings</button>
             </div>
           </div>
         </div>
@@ -1338,11 +1418,11 @@
       document.querySelectorAll('.cselect.open').forEach(el => el.classList.remove('open'));
     });
 
-    // Sync custom color picker swatch + presets + hex input
-    (function initColorPicker() {
-      const hexInput = document.getElementById('annColor');
-      const nativePicker = document.getElementById('annColorNative');
-      const swatch = document.getElementById('annColorSwatch');
+    // Sync custom color pickers (Announcement + Welcome)
+    function bindColorPicker(hexId, nativeId, swatchId, dotSelector) {
+      const hexInput = document.getElementById(hexId);
+      const nativePicker = document.getElementById(nativeId);
+      const swatch = document.getElementById(swatchId);
       function setColor(hex) {
         if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
         const up = hex.toUpperCase();
@@ -1355,10 +1435,13 @@
         const v = hexInput.value.trim();
         if (/^#[0-9a-fA-F]{6}$/.test(v)) setColor(v);
       });
-      document.querySelectorAll('.color-dot').forEach(dot => {
+      document.querySelectorAll(dotSelector).forEach(dot => {
         dot.addEventListener('click', () => setColor(dot.dataset.color));
       });
-    })();
+      return setColor;
+    }
+    bindColorPicker('annColor', 'annColorNative', 'annColorSwatch', '#tab-announce .color-dot');
+    const setWelColor = bindColorPicker('welColor', 'welColorNative', 'welColorSwatch', '.wel-color-dot');
 
     function fillSelect(el, items, includeNone, selectedVal) {
       el.innerHTML = '';
@@ -1391,11 +1474,32 @@
       document.querySelectorAll('.role-select-opt').forEach(el => fillSelect(el, roleItems, true, currentConfig.supportRoleId));
 
       document.getElementById('cfgUpdateCh').value = currentConfig.updateChannelId || '';
-      document.getElementById('cfgWelcomeCh').value = currentConfig.welcomeChannelId || '';
-      document.getElementById('cfgWelcomeMsg').value = currentConfig.welcomeMessage || '';
       document.getElementById('cfgPresType').value = currentConfig.presenceType || 'Watching';
       document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || 'online';
       document.getElementById('cfgPresText').value = currentConfig.presenceText || '';
+
+      // Populate Welcome Tab
+      document.getElementById('welEnabled').checked = Boolean(currentConfig.welcomeEnabled);
+      document.getElementById('welChannel').value = currentConfig.welcomeChannelId || '';
+      document.getElementById('welAutoRole').value = currentConfig.welcomeAutoRoleId || '';
+      document.getElementById('welTitle').value = currentConfig.welcomeTitle || 'Welcome to {server}!';
+      document.getElementById('welMessage').value = currentConfig.welcomeMessage || 'Hey {user}, welcome! You are member **#{memberCount}**.';
+      setWelColor(currentConfig.welcomeColor || '#5865F2');
+      welUploadedData = currentConfig.welcomeImageData || '';
+      welUploadedName = currentConfig.welcomeImageName || '';
+      if (welUploadedData) {
+        document.getElementById('welImageUrl').value = `📎 ${welUploadedName || 'welcome.png'}`;
+        document.getElementById('welImgPreview').src = welUploadedData;
+        document.getElementById('welImgPreviewBox').hidden = false;
+      } else if (currentConfig.welcomeImageUrl) {
+        document.getElementById('welImageUrl').value = currentConfig.welcomeImageUrl;
+        document.getElementById('welImgPreview').src = currentConfig.welcomeImageUrl;
+        document.getElementById('welImgPreviewBox').hidden = false;
+      } else {
+        document.getElementById('welImageUrl').value = '';
+        document.getElementById('welImgPreviewBox').hidden = true;
+      }
+
       document.querySelectorAll('select').forEach(syncCustomSelect);
     }
 
@@ -1410,6 +1514,7 @@
         const data = await apiFetch('/api/guilds');
         guildsData = data.guilds || [];
         currentConfig = data.config || {};
+        document.getElementById('welcomeIntentAlert').hidden = Boolean(data.welcomeIntentActive);
         sessionStorage.setItem(KEY_STORAGE, adminKey);
         adminKeyInput.hidden = true;
         unlockBtn.hidden = true;
@@ -1622,6 +1727,103 @@
       } catch (err) { showToast(err.message, 'err'); }
     });
 
+    // Welcome Banner Image Upload + Save + Test
+    let welUploadedData = '';
+    let welUploadedName = '';
+    const welImageUrl = document.getElementById('welImageUrl');
+    const welImageFile = document.getElementById('welImageFile');
+    const welImgPreviewBox = document.getElementById('welImgPreviewBox');
+    const welImgPreview = document.getElementById('welImgPreview');
+
+    document.getElementById('welUploadBtn').addEventListener('click', () => welImageFile.click());
+    document.getElementById('welImgClear').addEventListener('click', () => {
+      welUploadedData = '';
+      welUploadedName = '';
+      welImageUrl.value = '';
+      welImageFile.value = '';
+      welImgPreview.src = '';
+      welImgPreviewBox.hidden = true;
+    });
+    welImageFile.addEventListener('change', () => {
+      const file = welImageFile.files && welImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        welImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        welUploadedData = String(reader.result || '');
+        welUploadedName = file.name || 'welcome.png';
+        welImageUrl.value = `📎 ${welUploadedName}`;
+        welImgPreview.src = welUploadedData;
+        welImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+    welImageUrl.addEventListener('input', () => {
+      const val = welImageUrl.value.trim();
+      welUploadedData = '';
+      welUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        welImgPreview.src = val;
+        welImgPreviewBox.hidden = false;
+      } else {
+        welImgPreviewBox.hidden = true;
+      }
+    });
+
+    async function saveWelcomeConfig() {
+      const rawUrl = welImageUrl.value.trim();
+      const res = await apiFetch('/api/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          welcomeEnabled: document.getElementById('welEnabled').checked,
+          welcomeChannelId: document.getElementById('welChannel').value,
+          welcomeAutoRoleId: document.getElementById('welAutoRole').value,
+          welcomeTitle: document.getElementById('welTitle').value,
+          welcomeMessage: document.getElementById('welMessage').value,
+          welcomeColor: document.getElementById('welColor').value,
+          welcomeImageUrl: welUploadedData ? '' : rawUrl,
+          welcomeImageData: welUploadedData,
+          welcomeImageName: welUploadedName
+        })
+      });
+      currentConfig = res.config || currentConfig;
+      return res;
+    }
+
+    document.getElementById('saveWelBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveWelBtn');
+      btn.disabled = true;
+      try {
+        await saveWelcomeConfig();
+        showToast('Welcome settings saved!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('testWelBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('testWelBtn');
+      btn.disabled = true;
+      try {
+        await saveWelcomeConfig();
+        await apiFetch('/api/actions/test-welcome', {
+          method: 'POST',
+          body: JSON.stringify({ channelId: document.getElementById('welChannel').value })
+        });
+        showToast('Test welcome card sent to Discord!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     // Action: Save Settings
     document.getElementById('saveCfgBtn').addEventListener('click', async () => {
       try {
@@ -1631,9 +1833,7 @@
             presenceType: document.getElementById('cfgPresType').value,
             presenceStatus: document.getElementById('cfgPresStatus').value,
             presenceText: document.getElementById('cfgPresText').value,
-            updateChannelId: document.getElementById('cfgUpdateCh').value,
-            welcomeChannelId: document.getElementById('cfgWelcomeCh').value,
-            welcomeMessage: document.getElementById('cfgWelcomeMsg').value
+            updateChannelId: document.getElementById('cfgUpdateCh').value
           })
         });
         currentConfig = res.config || currentConfig;
