@@ -1,0 +1,16 @@
+{
+  "name": "asaps-discord-bot",
+  "version": "1.0.0",
+  "description": "ASAPs Official Discord Bot — Auto-Update Alerts, Slash Commands, Welcome, Button Roles & Ticket System",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}
