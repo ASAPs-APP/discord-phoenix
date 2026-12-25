@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>ASAPs Bot — Control Panel</title>
   <link rel="icon" type="image/svg+xml" href="../asaps-favicon.svg?v=3" />
   <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
@@ -1922,9 +1923,18 @@ Click the button below to open a private ticket with our staff team.</textarea>
       }
     }
 
+    function createOAuthState() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem('asaps_oauth_state', state);
+      return state;
+    }
+
     function startDiscordLogin() {
       const redirectUri = window.location.origin + window.location.pathname;
-      const authUrl = `https://discord.com/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds`;
+      const state = createOAuthState();
+      const authUrl = `https://discord.com/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds&state=${encodeURIComponent(state)}`;
       window.location.href = authUrl;
     }
 
@@ -2408,18 +2418,25 @@ Click the button below to open a private ticket with our staff team.</textarea>
       }
     });
 
-    // Role Chips Builder
+    // Role Chips Builder (XSS-safe textContent)
     function renderRoleChips() {
       const list = document.getElementById('roleChipList');
       list.innerHTML = '';
       selectedRoles.forEach((r, idx) => {
         const chip = document.createElement('span');
         chip.className = 'role-chip';
-        chip.innerHTML = `<span>${r.emoji ? r.emoji + ' ' : ''}${r.label}</span><button type="button" aria-label="Remove">&times;</button>`;
-        chip.querySelector('button').addEventListener('click', () => {
+        const lbl = document.createElement('span');
+        lbl.textContent = (r.emoji ? r.emoji + ' ' : '') + String(r.label || '');
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.setAttribute('aria-label', 'Remove');
+        rm.textContent = '×';
+        rm.addEventListener('click', () => {
           selectedRoles.splice(idx, 1);
           renderRoleChips();
         });
+        chip.appendChild(lbl);
+        chip.appendChild(rm);
         list.appendChild(chip);
       });
     }
@@ -2942,7 +2959,14 @@ Click the button below to open a private ticket with our staff team.</textarea>
       if (hash.includes('access_token=')) {
         const params = new URLSearchParams(hash.replace(/^#/, ''));
         const accessToken = params.get('access_token');
+        const returnedState = params.get('state') || '';
+        const expectedState = sessionStorage.getItem('asaps_oauth_state') || '';
+        sessionStorage.removeItem('asaps_oauth_state');
         history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (expectedState && returnedState !== expectedState) {
+          showToast('Security check failed (state mismatch) — please try logging in again.', 'err');
+          return;
+        }
         if (accessToken) {
           try {
             showToast('Signing in with Discord...', 'ok');
