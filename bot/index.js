@@ -665,6 +665,26 @@ function isSafeImageUrl(raw) {
   }
 }
 
+function isValidImageBuffer(buf) {
+  if (!buf || buf.length < 12 || buf.length > 7 * 1024 * 1024) return false;
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isJpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const isGif = buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38;
+  const isWebp = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+                 buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50;
+  return isPng || isJpg || isGif || isWebp;
+}
+
+function decodeSafeImageData(dataUri) {
+  if (typeof dataUri !== 'string' || !/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(dataUri)) return null;
+  try {
+    const buf = Buffer.from(dataUri.split(',')[1], 'base64');
+    return isValidImageBuffer(buf) ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
 function isSnowflake(val) {
   return /^\d{17,20}$/.test(String(val || '').trim());
 }
@@ -795,7 +815,7 @@ function getAuthContext(req) {
 }
 
 const PORT = Number(process.env.PORT || 3000);
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || '';
   if (req.method === 'OPTIONS') {
     const h = {};
@@ -1057,10 +1077,9 @@ http.createServer(async (req, res) => {
         if (thumbnailUrl && isSafeImageUrl(thumbnailUrl)) embed.setThumbnail(thumbnailUrl);
 
         const files = [];
-        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
-          const b64 = imageData.split(',')[1];
-          const buf = Buffer.from(b64, 'base64');
-          files.push(new AttachmentBuilder(buf, { name: imageName }));
+        const annBuf = decodeSafeImageData(imageData);
+        if (annBuf) {
+          files.push(new AttachmentBuilder(annBuf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
@@ -1213,7 +1232,11 @@ http.createServer(async (req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end('Not found');
-}).listen(PORT, () => {
+});
+server.headersTimeout = 10000;
+server.requestTimeout = 15000;
+server.keepAliveTimeout = 5000;
+server.listen(PORT, () => {
   console.log('[ASAPs Bot] HTTP & Web Dashboard API listening on port ' + PORT);
 });
 
