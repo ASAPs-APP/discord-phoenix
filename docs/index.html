@@ -503,17 +503,22 @@
       transition: background 0.18s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
     }
 
-    .btn-snow {
+    .btn .btn-snow {
       position: absolute;
       top: -9px;
       left: -2px;
       width: calc(100% + 4px);
       height: 28px;
+      opacity: 1;
       pointer-events: none;
       overflow: visible;
     }
 
-    .btn svg {
+    .btn .btn-snow.btn-snow-tall {
+      height: 32px;
+    }
+
+    .btn svg:not(.btn-snow) {
       width: 17px;
       height: 17px;
       flex-shrink: 0;
@@ -752,7 +757,7 @@
 
     <div class="actions reveal reveal-3">
       <a class="btn btn-primary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe" download>
-        <svg class="btn-snow" viewBox="0 0 204 32" preserveAspectRatio="none" style="height:32px" aria-hidden="true">
+        <svg class="btn-snow btn-snow-tall" viewBox="0 0 204 32" preserveAspectRatio="none" aria-hidden="true">
           <g filter="url(#btnSnShadow)">
             <!-- Download (Style 2): Plush 3D dripping snow + glossy 3D crystal icicles -->
             <path d="M17 16 C17 24, 19.5 29.5, 20.5 29.5 C21.5 29.5, 24 24, 24 16 Z" fill="url(#btnIce3d)"/>
