@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.4.0.0")]
-[assembly: AssemblyFileVersion("8.4.0.0")]
+[assembly: AssemblyVersion("8.5.0.0")]
+[assembly: AssemblyFileVersion("8.5.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.4";
+    const string LAUNCHER_VERSION = "8.5";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -1778,6 +1778,18 @@ static class Program {
         }
         readonly SnowFlake[] snow;
 
+        class FallingGift {
+            public float X, Y, Vx, Vy, Angle, VAngle;
+            public bool Landed;
+            public float LandTime;
+            public int ColorIdx;
+        }
+        readonly List<FallingGift> fallingGifts = new List<FallingGift>();
+        float lastAnimTime = 0f;
+        float nextGiftSpawn = 0.5f;
+        int nextGiftColor = 0;
+        readonly Random giftRng = new Random(20261226);
+
         string statusText;
         string detailText = "";
         float progress = 0f;
@@ -2291,21 +2303,22 @@ static class Program {
                 g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 69f, infoW, 14f), sfLeft);
             }
 
-            // 5. Bottom: Balanced Winter Village Horizon + Sleek Snowy Progress Bar + 2-Reindeer Sleigh
+            // 5. Bottom: Exact Website-Style Winter Wonderland Horizon + Continuous Snow + Flying 2-Reindeer Sleigh + Real-Physics Gifts
             float sceneT = previewMode ? 0.45f : t;
-            float barH = 5.5f;
+            float dt = previewMode ? 0.016f : Math.Min(0.05f, Math.Max(0.001f, sceneT - lastAnimTime));
+            lastAnimTime = sceneT;
+            float barH = 7.0f;
             float barY = h - barH;
-            RectangleF barRect = new RectangleF(0f, barY, w, barH);
 
             // 5a. Subtle moonlit winter horizon mist & distant rolling pine hills
-            using (var mistBrush = new LinearGradientBrush(new RectangleF(0f, h - 36f, w, 37f),
-                Color.FromArgb(0, 56, 189, 248), Color.FromArgb(24, 147, 197, 253), 90f)) {
+            using (var mistBrush = new LinearGradientBrush(new RectangleF(0f, h - 38f, w, 39f),
+                Color.FromArgb(0, 56, 189, 248), Color.FromArgb(26, 147, 197, 253), 90f)) {
                 mistBrush.WrapMode = WrapMode.TileFlipXY;
-                g.FillRectangle(mistBrush, 0f, h - 34f, w, 34f);
+                g.FillRectangle(mistBrush, 0f, h - 36f, w, 36f);
             }
             using (var hillPath = new GraphicsPath()) {
                 hillPath.AddLine(0f, h, 0f, barY - 10f);
-                int hSteps = 22;
+                int hSteps = 24;
                 for (int s = 1; s <= hSteps; s++) {
                     float px = w * s / (float)hSteps;
                     float u = px / w;
@@ -2326,76 +2339,27 @@ static class Program {
                 DrawSilhouettePine(g, silX[i], barY - 2f, silSc[i], Color.FromArgb(24, 34, 56));
             }
 
-            // Track base
-            using (var trackBrush = new LinearGradientBrush(barRect,
-                Color.FromArgb(24, 30, 44), Color.FromArgb(18, 22, 34), 90f)) {
-                g.FillRectangle(trackBrush, barRect);
-            }
-
-            float sleighX;
-            float snowFillStart = 0f;
-            float snowFillW = 0f;
-
-            if (indeterminate) {
-                float cycle = (t * 0.40f) % 1.0f;
-                sleighX = -32f + cycle * (w + 68f);
-                snowFillStart = Math.Max(0f, sleighX - 105f);
-                snowFillW = Math.Max(0f, Math.Min(w, sleighX + 20f) - snowFillStart);
-            } else {
-                float pDraw = previewMode ? progress : displayProgress;
-                snowFillW = barRect.Width * Math.Max(0f, Math.Min(1f, pDraw));
-                sleighX = Math.Max(24f, Math.Min(w - 34f, snowFillW));
-            }
-
-            // 5b. Sleek layered snowy ground fill along the progress bar
-            if (snowFillW > 0.5f) {
-                float x0 = snowFillStart;
-                float x1 = Math.Min(w, snowFillStart + snowFillW);
-                int steps = Math.Max(6, (int)((x1 - x0) / 7f));
-
-                using (var backSnow = new GraphicsPath()) {
-                    backSnow.AddLine(x0, h, x0, barY + 0.3f);
-                    for (int s = 1; s <= steps; s++) {
-                        float px = x0 + (x1 - x0) * s / steps;
-                        float dy = (float)(Math.Sin(px * 0.11 + 1.2) * 0.85 - 0.3);
-                        backSnow.AddLine(px, barY + dy, px, barY + dy);
-                    }
-                    backSnow.AddLine(x1, barY + 1.0f, x1, h);
-                    backSnow.CloseFigure();
-                    using (var bsb = new SolidBrush(Color.FromArgb(165, 206, 240))) {
-                        g.FillPath(bsb, backSnow);
-                    }
+            // 5b. Full edge-to-edge icy back snowbank (so village & trees always sit on snow, just like the website)
+            int snowSteps = 32;
+            using (var backSnow = new GraphicsPath()) {
+                backSnow.AddLine(0f, h, 0f, barY - 0.5f);
+                for (int s = 1; s <= snowSteps; s++) {
+                    float px = w * s / (float)snowSteps;
+                    float dy = (float)(Math.Sin(px * 0.065 + 1.1) * 1.3 - 0.6);
+                    backSnow.AddLine(px, barY + dy, px, barY + dy);
                 }
-                using (var frontSnow = new GraphicsPath()) {
-                    frontSnow.AddLine(x0, h, x0, barY + 1.1f);
-                    for (int s = 1; s <= steps; s++) {
-                        float px = x0 + (x1 - x0) * s / steps;
-                        float dy = (float)(Math.Sin(px * 0.17) * 0.7 + Math.Cos(px * 0.08) * 0.35);
-                        frontSnow.AddLine(px, barY + 0.9f + dy, px, barY + 0.9f + dy);
-                    }
-                    frontSnow.AddLine(x1, barY + 1.5f, x1, h);
-                    frontSnow.CloseFigure();
-                    using (var fsb = new LinearGradientBrush(
-                        new RectangleF(0f, barY - 1f, w, barH + 2f),
-                        Color.FromArgb(255, 255, 255), Color.FromArgb(202, 230, 252), 90f)) {
-                        g.FillPath(fsb, frontSnow);
-                    }
-                }
-                // Tiny sparkling snow glints on the filled snow
-                for (int gi = 0; gi < 6; gi++) {
-                    float gx = x0 + ((gi * 49f + 13f) % Math.Max(1f, x1 - x0));
-                    if (gx < x0 + 2f || gx > x1 - 2f) continue;
-                    int ga = (int)(70 + 185 * Math.Max(0.0, Math.Sin(sceneT * 3.0 + gi * 1.9)));
-                    using (var glb = new SolidBrush(Color.FromArgb(ga, 255, 255, 255))) {
-                        g.FillEllipse(glb, gx, barY + 2.0f + (gi % 2) * 1.1f, 1.4f, 1.4f);
-                    }
+                backSnow.AddLine(w, h, 0f, h);
+                backSnow.CloseFigure();
+                using (var bsb = new SolidBrush(Color.FromArgb(154, 198, 236))) {
+                    g.FillPath(bsb, backSnow);
                 }
             }
 
-            // 5c. Right-side Christmas Village (harmonized proportions: Lamp + Cottage + 4-tier Hero Tree + Gifts)
-            DrawLampPost(g, w - 80f, barY + 1.3f, 0.66f, sceneT);
-            DrawCottage(g, w - 53f, barY + 1.3f, 0.68f, sceneT);
-            DrawChristmasTree(g, w - 19f, barY + 1.3f, 0.84f, sceneT);
+            // 5c. Right-side Christmas Village + Left Snowman sitting cleanly on the continuous snow
+            DrawLampPost(g, w - 80f, barY + 1.2f, 0.66f, sceneT);
+            DrawCottage(g, w - 53f, barY + 1.2f, 0.68f, sceneT);
+            DrawChristmasTree(g, w - 19f, barY + 1.2f, 0.84f, sceneT);
+            DrawSnowman(g, 16f, barY + 1.4f, 0.62f);
 
             // Gift palette
             Color[] boxBase = new[] {
@@ -2416,27 +2380,121 @@ static class Program {
                 Color.FromArgb(248, 250, 252), // silver-white
                 Color.FromArgb(239, 68, 68)    // red
             };
-            // Gifts under the village Christmas tree
-            DrawGiftBox(g, w - 29f, barY + 1.4f, 5.8f, 5.0f, boxBase[0], boxDark[0], ribCol[0]);
-            DrawGiftBox(g, w - 10f, barY + 1.5f, 5.2f, 4.5f, boxBase[1], boxDark[1], ribCol[1]);
+            DrawGiftBox(g, w - 29f, barY + 1.5f, 5.8f, 5.0f, boxBase[0], boxDark[0], ribCol[0]);
+            DrawGiftBox(g, w - 10f, barY + 1.6f, 5.2f, 4.5f, boxBase[1], boxDark[1], ribCol[1]);
 
-            // Cute Snowman standing on the left snowy flank once progress starts
-            if (snowFillW > 24f && snowFillStart < 12f) {
-                DrawSnowman(g, 14f, barY + 1.4f, 0.62f);
+            // 5d. Santa & 2 Reindeer flying in a graceful gentle arc (tracks progress when determinate, glides when indeterminate)
+            float pDraw = previewMode ? progress : displayProgress;
+            float sleighX;
+            if (indeterminate) {
+                float cycle = (sceneT * 0.24f) % 1.0f;
+                sleighX = -38f + cycle * (w + 76f);
+            } else {
+                sleighX = 24f + (w - 64f) * Math.Max(0f, Math.Min(1f, pDraw));
+            }
+            float arcU = Math.Max(0f, Math.Min(1f, sleighX / w));
+            float sleighY = barY - 7.5f - (float)(Math.Sin(arcU * Math.PI) * 5.5);
+
+            // Spawn real-physics gifts from Santa's sack (arc up, fall with gravity, bounce lightly & settle upright on snow)
+            if (!previewMode && sleighX > 30f && sleighX < w - 45f && sceneT >= nextGiftSpawn) {
+                nextGiftSpawn = sceneT + 1.45f;
+                fallingGifts.Add(new FallingGift {
+                    X = sleighX - 9f,
+                    Y = sleighY - 8f,
+                    Vx = -7f + (float)(giftRng.NextDouble() - 0.5) * 7f,
+                    Vy = -20f - (float)giftRng.NextDouble() * 8f,
+                    Angle = -14f + (float)giftRng.NextDouble() * 28f,
+                    VAngle = (giftRng.Next(2) == 0 ? -1f : 1f) * (75f + (float)giftRng.NextDouble() * 60f),
+                    Landed = false,
+                    LandTime = 0f,
+                    ColorIdx = (nextGiftColor++) % boxBase.Length
+                });
+                if (fallingGifts.Count > 8) fallingGifts.RemoveAt(0);
             }
 
-            // Delivered 3D gifts placed neatly along the snowy trail behind Santa
-            float giftMaxX = sleighX - 18f;
-            float giftMinX = Math.Max(26f, snowFillStart + 10f);
-            for (int gx = 30; gx <= giftMaxX; gx += 24) {
-                if (gx < giftMinX || gx > w - 88f) continue;
-                int gi = (gx / 24) % boxBase.Length;
-                DrawGiftBox(g, gx, barY + 1.2f, 5.8f, 5.0f, boxBase[gi], boxDark[gi], ribCol[gi]);
+            if (sleighX > -38f && sleighX < w + 38f) {
+                DrawSantaAndReindeer(g, sleighX, sleighY, sceneT, 0.78f);
             }
 
-            // 5d. Santa riding his sleigh pulled by TWO reindeer (Dasher + Rudolph) scaled harmoniously (0.78x)
-            if (sleighX > -32f && sleighX < w + 32f) {
-                DrawSantaAndReindeer(g, sleighX, barY - 0.5f, sceneT, 0.78f);
+            // 5e. Full edge-to-edge foreground bright sculpted snowdrift (just like the website!)
+            using (var frontSnow = new GraphicsPath()) {
+                frontSnow.AddLine(0f, h, 0f, barY + 1.4f);
+                for (int s = 1; s <= snowSteps; s++) {
+                    float px = w * s / (float)snowSteps;
+                    float dy = (float)(Math.Sin(px * 0.085) * 1.1 + Math.Cos(px * 0.038) * 0.55);
+                    frontSnow.AddLine(px, barY + 1.5f + dy, px, barY + 1.5f + dy);
+                }
+                frontSnow.AddLine(w, h, 0f, h);
+                frontSnow.CloseFigure();
+                using (var fsb = new LinearGradientBrush(
+                    new RectangleF(0f, barY - 1f, w, barH + 2f),
+                    Color.FromArgb(255, 255, 255), Color.FromArgb(196, 228, 252), 90f)) {
+                    g.FillPath(fsb, frontSnow);
+                }
+            }
+
+            // Update & draw real-physics falling/landed gifts on top of the snow
+            if (previewMode) {
+                DrawGiftBox(g, 48f, barY + 2.4f, 5.8f, 5.0f, boxBase[2], boxDark[2], ribCol[2]);
+                DrawGiftBox(g, 82f, barY + 2.2f, 5.8f, 5.0f, boxBase[3], boxDark[3], ribCol[3]);
+            } else {
+                for (int i = fallingGifts.Count - 1; i >= 0; i--) {
+                    var gf = fallingGifts[i];
+                    float surfY = barY + 2.3f + (float)(Math.Sin(gf.X * 0.085) * 0.9);
+                    if (!gf.Landed) {
+                        gf.Vy += 145f * dt;
+                        gf.X += gf.Vx * dt;
+                        gf.Y += gf.Vy * dt;
+                        gf.Angle += gf.VAngle * dt;
+                        if (gf.Y >= surfY) {
+                            gf.Y = surfY;
+                            if (Math.Abs(gf.Vy) > 20f) {
+                                gf.Vy = -gf.Vy * 0.24f;
+                                gf.Vx *= 0.35f;
+                                gf.VAngle *= 0.25f;
+                            } else {
+                                gf.Vy = 0f;
+                                gf.Vx = 0f;
+                                gf.VAngle = 0f;
+                                gf.Landed = true;
+                                gf.LandTime = sceneT;
+                            }
+                        }
+                    } else {
+                        gf.Angle *= Math.Max(0f, 1f - 10f * dt);
+                        if (sceneT - gf.LandTime > 6.5f) {
+                            fallingGifts.RemoveAt(i);
+                            continue;
+                        }
+                    }
+                    var gs = g.Save();
+                    g.TranslateTransform(gf.X, gf.Y - 2.5f);
+                    g.RotateTransform(gf.Angle);
+                    DrawGiftBox(g, 0f, 2.5f, 5.8f, 5.0f, boxBase[gf.ColorIdx], boxDark[gf.ColorIdx], ribCol[gf.ColorIdx]);
+                    g.Restore(gs);
+                }
+            }
+
+            // 5f. Sleek icy-blue progress indicator tucked cleanly along the very bottom 2.5px edge
+            float pBarH = 2.5f;
+            float pBarY = h - pBarH;
+            if (indeterminate) {
+                float segW = w * 0.34f;
+                float cyc = (sceneT * 0.85f) % 1.0f;
+                float eased = cyc < 0.5f ? 4f * cyc * cyc * cyc : 1f - (float)Math.Pow(-2f * cyc + 2f, 3) / 2f;
+                float pos = eased * (w + segW) - segW;
+                using (var pb = new LinearGradientBrush(new RectangleF(pos, pBarY, segW, pBarH),
+                    Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
+                    g.FillRectangle(pb, pos, pBarY, segW, pBarH);
+                }
+            } else {
+                float fillW = w * Math.Max(0f, Math.Min(1f, pDraw));
+                if (fillW > 0.5f) {
+                    using (var pb = new LinearGradientBrush(new RectangleF(0f, pBarY, w, pBarH),
+                        Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
+                        g.FillRectangle(pb, 0f, pBarY, fillW, pBarH);
+                    }
+                }
             }
         }
 
