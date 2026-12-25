@@ -1,5 +1,6 @@
 require('dotenv').config();
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 const {
   Client,
@@ -388,5 +389,15 @@ client.on('interactionCreate', async interaction => {
     }
   }
 });
+
+// Optional lightweight HTTP healthcheck for cloud hosts (Render / Koyeb / Railway / Fly.io)
+if (process.env.PORT) {
+  http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('ASAPs Discord Bot is online');
+  }).listen(Number(process.env.PORT), () => {
+    console.log('[ASAPs Bot] Healthcheck listening on port ' + process.env.PORT);
+  });
+}
 
 client.login(TOKEN);
