@@ -27,11 +27,11 @@ const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
 const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
-  welcome: `${BANNER_BASE}/welcome-banner.gif?v=5`,
-  download: `${BANNER_BASE}/download-banner.gif?v=5`,
-  announce: `${BANNER_BASE}/announce-banner.gif?v=5`,
-  roles: `${BANNER_BASE}/roles-banner.gif?v=5`,
-  ticket: `${BANNER_BASE}/ticket-banner.gif?v=5`
+  welcome: `${BANNER_BASE}/welcome-banner.gif?v=6`,
+  download: `${BANNER_BASE}/download-banner.gif?v=6`,
+  announce: `${BANNER_BASE}/announce-banner.gif?v=6`,
+  roles: `${BANNER_BASE}/roles-banner.gif?v=6`,
+  ticket: `${BANNER_BASE}/ticket-banner.gif?v=6`
 };
 const VERSION_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/version.json';
 const SETUP1_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe';
@@ -74,7 +74,7 @@ let botConfig = {
 try {
   if (fs.existsSync(CONFIG_FILE)) {
     const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-    if (saved.welcomeImageUrl && saved.welcomeImageUrl.includes('/banners/welcome-banner.png')) {
+    if (saved.welcomeImageUrl && /\/banners\/welcome-banner\.(png|gif)/i.test(saved.welcomeImageUrl)) {
       saved.welcomeImageUrl = BANNERS.welcome;
     }
     botConfig = Object.assign(botConfig, saved);
