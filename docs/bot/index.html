@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASAPs Bot — ASAPsAPP</title>
+  <link rel="icon" type="image/svg+xml" href="../asaps-favicon.svg?v=3" />
+  <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0d14;
+      --accent: #5865f2;
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-hover: rgba(255, 255, 255, 0.095);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f4f6;
+      --muted: #8b92a5;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px circle at 50% 18%, rgba(88, 101, 242, 0.16), transparent 70%),
+        radial-gradient(900px circle at 50% 100%, rgba(88, 101, 242, 0.06), transparent 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 92px 20px 44px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Floating Top Navigation Bar */
+    .floating-nav {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(440px, calc(100vw - 28px));
+      height: 48px;
+      padding: 0 8px 0 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(15, 18, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow:
+        0 12px 32px -10px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #f3f4f6;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-brand img {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+
+    .nav-link:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .nav-link.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* Main Content */
+    .page {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    .bot-avatar {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #151926 0%, #0d1019 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 14px 36px -10px rgba(88, 101, 242, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .bot-avatar img {
+      width: 54px;
+      height: 54px;
+      display: block;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+    }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.18s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #6270f5 0%, #5260eb 100%);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 8px 24px -6px rgba(88, 101, 242, 0.55);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #6d7af7 0%, #5b69f0 100%);
+      transform: translateY(-1.5px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: #e5e7eb;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      color: #ffffff;
+      transform: translateY(-1.5px);
+    }
+
+    .btn-snow {
+      position: absolute;
+      top: -9px;
+      left: -2px;
+      width: calc(100% + 4px);
+      height: 28px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* Feature Grid */
+    .grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .card {
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: rgba(16, 19, 30, 0.72);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .card h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 5px;
+    }
+
+    .card p {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Commands Panel */
+    .cmd-panel {
+      width: 100%;
+      border-radius: 16px;
+      background: rgba(16, 19, 30, 0.72);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .cmd-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+      font-size: 12.5px;
+    }
+
+    .cmd-row:last-child { border-bottom: none; }
+
+    .cmd-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #a5b4fc;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .cmd-desc {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .site-footer {
+      position: relative;
+      z-index: 5;
+      margin-top: 32px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #4b5264;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 16px);
+      z-index: 80;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(18, 22, 36, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f3f4f6;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 560px) {
+      .grid, .hero-actions { grid-template-columns: 1fr; }
+      .cmd-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+      .cmd-desc { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="snB" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="52%" stop-color="#F1F8FF"/>
+        <stop offset="82%" stop-color="#CBE4FA"/>
+        <stop offset="100%" stop-color="#9BC5EC"/>
+      </linearGradient>
+      <filter id="snS" x="-10%" y="-20%" width="120%" height="180%">
+        <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#050814" flood-opacity="0.52"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Floating Top Navigation Bar -->
+  <header class="floating-nav" role="banner">
+    <a class="nav-brand" href="../" aria-label="ASAPs Home">
+      <img src="../asaps-favicon.svg?v=3" alt="" />
+      <span>ASAPs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="../">Download</a>
+      <a class="nav-link active" href="./">Bot</a>
+      <a class="nav-link" href="../#terms">Terms</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div class="bot-avatar">
+        <img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" />
+      </div>
+      <h1>ASAPs Discord Bot</h1>
+      <p class="subtitle">
+        Automatic Discord Phoenix release alerts, slash commands, welcome banners, button roles, and private support tickets — all in one lightweight bot.
+      </p>
+      <div class="pill">
+        <span class="dot"></span>
+        <span>Slash Commands · Auto-Update Notifier · Tickets</span>
+      </div>
+      <div class="hero-actions">
+        <a id="inviteBtn" class="btn btn-primary" href="#invite">
+          <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
+            <g filter="url(#snS)">
+              <path d="M2 16 C3 3.2, 18 0.8, 40 3 C56 4.6, 70 5.4, 78 10.6 C71 14, 62 11, 54 14.6 C46 18.2, 37 16.4, 31 12.8 C25 9.8, 19 11.8, 15 19.2 C11.5 24.4, 3.8 22.5, 2 16 Z" fill="url(#snB)"/>
+              <path d="M168 9.8 C175 5.2, 186 3.2, 195 5 C200 6.2, 202 9, 202 13 C199 16.5, 192 16, 188 12.6 Z" fill="url(#snB)"/>
+            </g>
+          </svg>
+          <span>Invite Bot</span>
+        </a>
+        <a class="btn btn-secondary" href="#commands">
+          <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
+            <g filter="url(#snS)">
+              <path d="M122 10.4 C132 4.6, 152 1.6, 174 2.8 C191 3.6, 200 6.2, 202 15.6 C199 22.8, 190 23.6, 185 18.0 C180 12.2, 172 10.8, 165 14.8 C158 18.8, 148 16.8, 141 13.0 Z" fill="url(#snB)"/>
+            </g>
+          </svg>
+          <span>View Commands</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Bot Features">
+      <div class="card">
+        <h2>Auto-Update Alerts</h2>
+        <p>Automatically posts a rich release card with direct download buttons whenever a new Discord Phoenix or Launcher build drops.</p>
+      </div>
+      <div class="card">
+        <h2>Instant Slash Commands</h2>
+        <p>Share official download links, check live version &amp; SHA-256 hashes, or inspect bot status in one command.</p>
+      </div>
+      <div class="card">
+        <h2>Welcome &amp; Button Roles</h2>
+        <p>Greet new members with a clean ASAPs embed and let them toggle notification or community roles with one click.</p>
+      </div>
+      <div class="card">
+        <h2>Private Support Tickets</h2>
+        <p>Create private support channels per user with staff permissions and a one-click Close Ticket button.</p>
+      </div>
+    </section>
+
+    <section id="commands" class="cmd-panel" aria-label="Slash Commands">
+      <div class="cmd-head">Slash Commands</div>
+      <div class="cmd-row"><span class="cmd-name">/download</span><span class="cmd-desc">Send latest Discord Phoenix installer buttons</span></div>
+      <div class="cmd-row"><span class="cmd-name">/version</span><span class="cmd-desc">Show current Discord Phoenix &amp; Launcher version + SHA-256</span></div>
+      <div class="cmd-row"><span class="cmd-name">/status</span><span class="cmd-desc">Check bot online status, latency, and uptime</span></div>
+      <div class="cmd-row"><span class="cmd-name">/help</span><span class="cmd-desc">List all available ASAPs Bot commands</span></div>
+      <div class="cmd-row"><span class="cmd-name">/setup-roles</span><span class="cmd-desc">Post an interactive Button Role panel (Admin)</span></div>
+      <div class="cmd-row"><span class="cmd-name">/setup-ticket</span><span class="cmd-desc">Post a Support Ticket creation panel (Admin)</span></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    ASAPs Bot · Independent companion bot for Discord Phoenix
+  </footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // Paste your Discord Application Client ID here to activate the Invite Bot button
+    const BOT_CLIENT_ID = '';
+
+    const inviteBtn = document.getElementById('inviteBtn');
+    const toast = document.getElementById('toast');
+    if (BOT_CLIENT_ID) {
+      inviteBtn.href = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(BOT_CLIENT_ID)}&permissions=268520464&scope=bot%20applications.commands`;
+      inviteBtn.target = '_blank';
+      inviteBtn.rel = 'noopener';
+    } else {
+      inviteBtn.addEventListener('click', e => {
+        e.preventDefault();
+        toast.textContent = 'Set BOT_CLIENT_ID in docs/bot/index.html to enable Invite';
+        toast.classList.add('show');
+        clearTimeout(window.__t);
+        window.__t = setTimeout(() => toast.classList.remove('show'), 3200);
+      });
+    }
+
+    // Matching lightweight snowfall
+    (function initSnow() {
+      const c = document.getElementById('snowCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      function resize() {
+        vw = window.innerWidth; vh = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      const count = Math.min(60, Math.max(28, Math.round(vw / 26)));
+      const flakes = Array.from({ length: count }, (_, i) => {
+        const l = i % 3;
+        return {
+          x: Math.random() * vw, y: Math.random() * vh,
+          r: l === 0 ? 1.1 : l === 1 ? 1.8 : 2.5,
+          speed: (l === 0 ? 14 : l === 1 ? 24 : 34) + Math.random() * 8,
+          drift: 10 + l * 7, phase: Math.random() * Math.PI * 2,
+          alpha: l === 0 ? 0.22 : l === 1 ? 0.45 : 0.72
+        };
+      });
+      const start = performance.now();
+      function frame(now) {
+        const t = reduced ? 1.2 : (now - start) / 1000;
+        ctx.clearRect(0, 0, vw, vh);
+        for (const f of flakes) {
+          const fy = (f.y + t * f.speed) % (vh + 12) - 6;
+          let fx = f.x + Math.sin(t * 0.85 + f.phase) * f.drift;
+          if (fx < -8) fx += vw + 16;
+          if (fx > vw + 8) fx -= vw + 16;
+          ctx.fillStyle = `rgba(235, 246, 255, ${f.alpha})`;
+          ctx.beginPath(); ctx.arc(fx, fy, f.r * 0.7, 0, Math.PI * 2); ctx.fill();
+        }
+        if (!reduced) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
