@@ -739,6 +739,11 @@
           <stop offset="82%" stop-color="#CBE4FA"/>
           <stop offset="100%" stop-color="#9BC5EC"/>
         </linearGradient>
+        <linearGradient id="btnIce3d" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+          <stop offset="45%" stop-color="#BAE6FD" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.65"/>
+        </linearGradient>
         <filter id="btnSnShadow" x="-10%" y="-20%" width="120%" height="180%">
           <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#050814" flood-opacity="0.52"/>
         </filter>
@@ -747,13 +752,17 @@
 
     <div class="actions reveal reveal-3">
       <a class="btn btn-primary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe" download>
-        <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
+        <svg class="btn-snow" viewBox="0 0 204 32" preserveAspectRatio="none" style="height:32px" aria-hidden="true">
           <g filter="url(#btnSnShadow)">
-            <!-- Download: Heavy plush 3D snow mound draped on top-left corner + tiny tuft on far right -->
-            <path d="M2 16 C3 3.2, 18 0.8, 40 3 C56 4.6, 70 5.4, 78 10.6 C71 14, 62 11, 54 14.6 C46 18.2, 37 16.4, 31 12.8 C25 9.8, 19 11.8, 15 19.2 C11.5 24.4, 3.8 22.5, 2 16 Z" fill="url(#btnSnBody)"/>
-            <path d="M10 6.2 C22 3.0, 38 3.8, 54 5.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M168 9.8 C175 5.2, 186 3.2, 195 5 C200 6.2, 202 9, 202 13 C199 16.5, 192 16, 188 12.6 C184 9.8, 175 13.4, 168 9.8 Z" fill="url(#btnSnBody)"/>
-            <path d="M177 6.8 C184 5.2, 192 5.8, 198 8.2" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Download (Style 2): Plush 3D dripping snow + glossy 3D crystal icicles -->
+            <path d="M17 16 C17 24, 19.5 29.5, 20.5 29.5 C21.5 29.5, 24 24, 24 16 Z" fill="url(#btnIce3d)"/>
+            <path d="M19.2 17 L19.8 25.5" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round" opacity="0.9"/>
+            <path d="M92 16 C92 22.5, 94 27, 95 27 C96 27, 98 22.5, 98 16 Z" fill="url(#btnIce3d)"/>
+            <path d="M94 17 L94.4 23.5" stroke="#FFFFFF" stroke-width="0.9" stroke-linecap="round" opacity="0.88"/>
+            <path d="M163 15 C163 24, 165.8 30.5, 167 30.5 C168.2 30.5, 171 24, 171 15 Z" fill="url(#btnIce3d)"/>
+            <path d="M165.4 16.5 L166.2 26.5" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round" opacity="0.9"/>
+            <path d="M2 13 C4 3, 18 1, 34 3.5 C46 5.5, 56 1, 74 2.5 C92 4, 106 0.8, 126 2.8 C144 4.5, 160 1.2, 178 3 C192 4.2, 200 5.5, 202 13 C200 17.5, 193 17, 189 13.5 C185 10, 179 10.5, 175 15.5 C171 20.5, 162 20, 159 14.5 C156 10.5, 148 10.5, 143 13 C136 16.5, 128 16, 123 12.5 C118 9.5, 110 10.5, 105 16.2 C100 21.5, 90 21, 87 15 C84 10.5, 74 10.5, 67 13.2 C58 16.5, 48 16, 43 13 C38 10.2, 31 11.5, 27 17 C23 22, 14 21, 11 15.2 C8.5 11.2, 4 15.5, 2 13 Z" fill="url(#btnSnBody)"/>
+            <path d="M12 6 C22 3.2, 34 4.2, 44 5.2 M66 4.2 C78 2.8, 92 4.5, 102 4.2 M122 4.2 C136 2.6, 150 4.5, 166 3.8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.92"/>
           </g>
         </svg>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
