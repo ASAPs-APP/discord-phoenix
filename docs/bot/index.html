@@ -1555,27 +1555,88 @@ Click the button below to open a private ticket with our staff team.</textarea>
       syncCustomSelect(el);
     }
 
+    const LOCAL_PREFS_KEY = 'asaps_panel_prefs_v1';
+    const LOCAL_BOTCFG_KEY = 'asaps_bot_cfg_v1';
+
+    function loadLocalJson(key) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
+    }
+    function saveLocalJson(key, obj) {
+      try { localStorage.setItem(key, JSON.stringify(obj)); } catch {}
+    }
+
+    const PERSIST_IDS = [
+      'dlChannel', 'dlTitle',
+      'annChannel', 'annTitle', 'annMessage', 'annColor', 'annEveryone',
+      'welEnabled', 'welChannel', 'welAutoRole', 'welTitle', 'welMessage', 'welColor',
+      'byeEnabled', 'byeChannel', 'byeTitle', 'byeMessage', 'byeColor',
+      'roleChannel', 'roleTitle', 'roleDesc',
+      'tkChannel', 'tkCategory', 'tkSupportRole', 'tkBtnLabel', 'tkTitle', 'tkDesc',
+      'cfgUpdateCh', 'cfgPresType', 'cfgPresStatus', 'cfgPresText'
+    ];
+
+    function saveLocalPrefs() {
+      const prefs = loadLocalJson(LOCAL_PREFS_KEY) || {};
+      for (const id of PERSIST_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        prefs[id] = el.type === 'checkbox' ? el.checked : el.value;
+      }
+      saveLocalJson(LOCAL_PREFS_KEY, prefs);
+    }
+
+    function saveLocalBotCfg(cfg) {
+      if (!cfg) return;
+      const slim = Object.assign({}, cfg);
+      // Avoid blowing localStorage quota with huge base64 uploads
+      if (slim.welcomeImageData && slim.welcomeImageData.length > 250000) { slim.welcomeImageData = ''; slim.welcomeImageName = ''; }
+      if (slim.goodbyeImageData && slim.goodbyeImageData.length > 250000) { slim.goodbyeImageData = ''; slim.goodbyeImageName = ''; }
+      saveLocalJson(LOCAL_BOTCFG_KEY, slim);
+    }
+
+    function applySelectIfOptionExists(id, val) {
+      if (!val) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (Array.from(el.options).some(o => o.value === val)) el.value = val;
+    }
+
     function populateGuildControls(guild) {
       if (!guild) return;
+      const prefs = loadLocalJson(LOCAL_PREFS_KEY) || {};
       const chItems = guild.channels.map(c => ({ id: c.id, label: '#' + c.name }));
       const catItems = guild.categories.map(c => ({ id: c.id, label: c.name }));
       const roleItems = guild.roles.map(r => ({ id: r.id, label: '@' + r.name }));
 
       document.querySelectorAll('.ch-select').forEach(el => fillSelect(el, chItems, false));
       document.querySelectorAll('.ch-select-opt').forEach(el => fillSelect(el, chItems, true));
-      document.querySelectorAll('.cat-select').forEach(el => fillSelect(el, catItems, true, currentConfig.ticketCategoryId));
+      document.querySelectorAll('.cat-select').forEach(el => fillSelect(el, catItems, true, currentConfig.ticketCategoryId || prefs.tkCategory));
       document.querySelectorAll('.role-select').forEach(el => fillSelect(el, roleItems, false));
-      document.querySelectorAll('.role-select-opt').forEach(el => fillSelect(el, roleItems, true, currentConfig.supportRoleId));
+      document.querySelectorAll('.role-select-opt').forEach(el => fillSelect(el, roleItems, true, currentConfig.supportRoleId || prefs.tkSupportRole));
 
-      document.getElementById('cfgUpdateCh').value = currentConfig.updateChannelId || '';
-      document.getElementById('cfgPresType').value = currentConfig.presenceType || 'Watching';
-      document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || 'online';
-      document.getElementById('cfgPresText').value = currentConfig.presenceText || '';
+      // Restore last picked channels & text across Announce, Roles, Tickets
+      applySelectIfOptionExists('dlChannel', prefs.dlChannel);
+      applySelectIfOptionExists('annChannel', prefs.annChannel);
+      applySelectIfOptionExists('roleChannel', prefs.roleChannel);
+      applySelectIfOptionExists('tkChannel', prefs.tkChannel);
+      if (prefs.dlTitle) document.getElementById('dlTitle').value = prefs.dlTitle;
+      if (prefs.annTitle) document.getElementById('annTitle').value = prefs.annTitle;
+      if (prefs.annMessage) document.getElementById('annMessage').value = prefs.annMessage;
+      if (prefs.roleTitle) document.getElementById('roleTitle').value = prefs.roleTitle;
+      if (prefs.roleDesc) document.getElementById('roleDesc').value = prefs.roleDesc;
+      if (prefs.tkTitle) document.getElementById('tkTitle').value = prefs.tkTitle;
+      if (prefs.tkDesc) document.getElementById('tkDesc').value = prefs.tkDesc;
+      if (prefs.tkBtnLabel) document.getElementById('tkBtnLabel').value = prefs.tkBtnLabel;
+
+      document.getElementById('cfgUpdateCh').value = currentConfig.updateChannelId || prefs.cfgUpdateCh || '';
+      document.getElementById('cfgPresType').value = currentConfig.presenceType || prefs.cfgPresType || 'Watching';
+      document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || prefs.cfgPresStatus || 'online';
+      document.getElementById('cfgPresText').value = currentConfig.presenceText || prefs.cfgPresText || '';
 
       // Populate Welcome Tab
       document.getElementById('welEnabled').checked = Boolean(currentConfig.welcomeEnabled);
-      document.getElementById('welChannel').value = currentConfig.welcomeChannelId || '';
-      document.getElementById('welAutoRole').value = currentConfig.welcomeAutoRoleId || '';
+      applySelectIfOptionExists('welChannel', currentConfig.welcomeChannelId || prefs.welChannel);
+      applySelectIfOptionExists('welAutoRole', currentConfig.welcomeAutoRoleId || prefs.welAutoRole);
       document.getElementById('welTitle').value = currentConfig.welcomeTitle || 'Welcome to {server}!';
       document.getElementById('welMessage').value = currentConfig.welcomeMessage || 'Hey {user}, welcome to **{server}**!\nYou are member **#{memberCount}** — glad to have you with us.';
       setWelColor(currentConfig.welcomeColor || '#5865F2');
@@ -1596,7 +1657,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
 
       // Populate Goodbye Section
       document.getElementById('byeEnabled').checked = Boolean(currentConfig.goodbyeEnabled);
-      document.getElementById('byeChannel').value = currentConfig.goodbyeChannelId || '';
+      applySelectIfOptionExists('byeChannel', currentConfig.goodbyeChannelId || prefs.byeChannel);
       document.getElementById('byeTitle').value = currentConfig.goodbyeTitle || 'Goodbye from {server}';
       document.getElementById('byeMessage').value = currentConfig.goodbyeMessage || '**{username}** has left **{server}**.\nThank you for being part of our community — we now have **{memberCount}** members.';
       setByeColor(currentConfig.goodbyeColor || '#94A3B8');
@@ -1618,6 +1679,10 @@ Click the button below to open a private ticket with our staff team.</textarea>
       document.querySelectorAll('select').forEach(syncCustomSelect);
     }
 
+    // Auto-save form selections locally whenever the user edits anything
+    dashboardBody.addEventListener('change', saveLocalPrefs);
+    dashboardBody.addEventListener('input', saveLocalPrefs);
+
     async function unlockDashboard(keyToTry, silent) {
       adminKey = keyToTry.trim();
       if (!adminKey) {
@@ -1629,6 +1694,21 @@ Click the button below to open a private ticket with our staff team.</textarea>
         const data = await apiFetch('/api/guilds');
         guildsData = data.guilds || [];
         currentConfig = data.config || {};
+
+        // Auto-restore saved bot config if Render restarted fresh with empty channels
+        const savedBotCfg = loadLocalJson(LOCAL_BOTCFG_KEY);
+        const serverEmpty = !currentConfig.welcomeChannelId && !currentConfig.goodbyeChannelId && !currentConfig.updateChannelId;
+        const localHasData = savedBotCfg && (savedBotCfg.welcomeChannelId || savedBotCfg.goodbyeChannelId || savedBotCfg.updateChannelId || savedBotCfg.welcomeEnabled || savedBotCfg.goodbyeEnabled);
+        if (serverEmpty && localHasData) {
+          try {
+            const restored = await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(savedBotCfg) });
+            if (restored && restored.config) currentConfig = restored.config;
+            showToast('Restored your saved bot settings automatically!', 'ok');
+          } catch {}
+        } else if (!serverEmpty) {
+          saveLocalBotCfg(currentConfig);
+        }
+
         document.getElementById('welcomeIntentAlert').hidden = Boolean(data.welcomeIntentActive);
         sessionStorage.setItem(KEY_STORAGE, adminKey);
         adminKeyInput.hidden = true;
@@ -2007,6 +2087,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
         })
       });
       currentConfig = res.config || currentConfig;
+      saveLocalBotCfg(currentConfig);
+      saveLocalPrefs();
       return res;
     }
 
@@ -2123,6 +2205,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
         })
       });
       currentConfig = res.config || currentConfig;
+      saveLocalBotCfg(currentConfig);
+      saveLocalPrefs();
       return res;
     }
 
@@ -2169,6 +2253,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
           })
         });
         currentConfig = res.config || currentConfig;
+        saveLocalBotCfg(currentConfig);
+        saveLocalPrefs();
         showToast('Bot settings saved & applied live!', 'ok');
       } catch (err) { showToast(err.message, 'err'); }
     });
