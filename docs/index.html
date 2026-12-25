@@ -874,10 +874,6 @@
               <span id="ddHeadHandle" class="user-dd-head-handle">@username</span>
             </div>
           </div>
-          <button id="ddProfileBtn" class="user-dd-item" type="button" role="menuitem">
-            <span class="user-dd-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-            <span>Profile</span>
-          </button>
           <button id="ddSettingsBtn" class="user-dd-item" type="button" role="menuitem">
             <span class="user-dd-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
             <span>Settings</span>
@@ -1227,17 +1223,6 @@
           }
         } catch {}
       })();
-      document.getElementById('ddProfileBtn').addEventListener('click', () => {
-        const s = getSession();
-        const u = s && s.user ? s.user : null;
-        if (!u) return;
-        document.getElementById('profileModalAvatar').src = u.avatarUrl;
-        document.getElementById('profileModalName').textContent = u.globalName || u.username;
-        document.getElementById('profileModalHandle').textContent = '@' + u.username;
-        document.getElementById('profileModalId').textContent = 'Discord ID: ' + u.id;
-        profileOverlay.classList.add('open');
-        profileOverlay.setAttribute('aria-hidden', 'false');
-      });
       document.getElementById('ddSettingsBtn').addEventListener('click', () => {
         window.location.href = 'bot/#settings';
       });
