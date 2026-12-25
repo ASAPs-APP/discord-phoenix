@@ -1034,7 +1034,7 @@
               </div>
               <div class="field">
                 <label for="dlTitle">Custom Title (optional)</label>
-                <input id="dlTitle" type="text" placeholder="Discord Phoenix — Official Download" />
+                <input id="dlTitle" type="text" value="Discord Phoenix — Official Download" placeholder="Discord Phoenix — Official Download" />
               </div>
             </div>
             <div class="row-actions">
@@ -1071,11 +1071,14 @@
             </div>
             <div class="field">
               <label for="annTitle">Title</label>
-              <input id="annTitle" type="text" placeholder="Announcement title..." />
+              <input id="annTitle" type="text" value="Server Announcement" placeholder="Announcement title..." />
             </div>
             <div class="field">
               <label for="annMessage">Message</label>
-              <textarea id="annMessage" placeholder="Write your message here (supports Discord markdown)..."></textarea>
+              <textarea id="annMessage" placeholder="Write your message here (supports Discord markdown)...">We have an important update for the community.
+
+• Stay tuned for new releases and improvements
+• Need help? Open a support ticket anytime!</textarea>
             </div>
             <div class="field">
               <label for="annImageUrl">Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
@@ -1267,7 +1270,7 @@
             <div id="roleChipList" class="role-chip-list"></div>
             <div class="field" style="margin-top:10px">
               <label for="roleDesc">Panel Description (optional)</label>
-              <input id="roleDesc" type="text" placeholder="Click a button below to add or remove a role." />
+              <input id="roleDesc" type="text" value="Click any button below to add or remove your roles and unlock server channels." placeholder="Click a button below to add or remove a role." />
             </div>
             <div class="field">
               <label for="roleImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP — blank = default ASAPs banner)</label>
@@ -1319,7 +1322,8 @@
             </div>
             <div class="field">
               <label for="tkDesc">Panel Description</label>
-              <textarea id="tkDesc">Need help with Discord Phoenix, ASAPs Launcher, or updates? Click below to open a private ticket channel.</textarea>
+              <textarea id="tkDesc">Need help with Discord Phoenix, ASAPs Launcher, or server questions?
+Click the button below to open a private ticket with our staff team.</textarea>
             </div>
             <div class="field">
               <label for="tkImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP — blank = default ASAPs banner)</label>
@@ -1573,7 +1577,7 @@
       document.getElementById('welChannel').value = currentConfig.welcomeChannelId || '';
       document.getElementById('welAutoRole').value = currentConfig.welcomeAutoRoleId || '';
       document.getElementById('welTitle').value = currentConfig.welcomeTitle || 'Welcome to {server}!';
-      document.getElementById('welMessage').value = currentConfig.welcomeMessage || 'Hey {user}, welcome! You are member **#{memberCount}**.';
+      document.getElementById('welMessage').value = currentConfig.welcomeMessage || 'Hey {user}, welcome to **{server}**!\nYou are member **#{memberCount}** — glad to have you with us.';
       setWelColor(currentConfig.welcomeColor || '#5865F2');
       welUploadedData = currentConfig.welcomeImageData || '';
       welUploadedName = currentConfig.welcomeImageName || '';
@@ -1594,7 +1598,7 @@
       document.getElementById('byeEnabled').checked = Boolean(currentConfig.goodbyeEnabled);
       document.getElementById('byeChannel').value = currentConfig.goodbyeChannelId || '';
       document.getElementById('byeTitle').value = currentConfig.goodbyeTitle || 'Goodbye from {server}';
-      document.getElementById('byeMessage').value = currentConfig.goodbyeMessage || '**{username}** has left the server. We now have **{memberCount}** members.';
+      document.getElementById('byeMessage').value = currentConfig.goodbyeMessage || '**{username}** has left **{server}**.\nThank you for being part of our community — we now have **{memberCount}** members.';
       setByeColor(currentConfig.goodbyeColor || '#94A3B8');
       byeUploadedData = currentConfig.goodbyeImageData || '';
       byeUploadedName = currentConfig.goodbyeImageName || '';
