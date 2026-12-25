@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -1014,11 +1015,11 @@
         </div>
 
         <div class="tabs" role="tablist">
-          <button class="tab active" data-tab="tab-announce" type="button">Announce &amp; Download</button>
-          <button class="tab" data-tab="tab-welcome" type="button">Welcome &amp; Goodbye</button>
+          <button class="tab active" data-tab="tab-announce" type="button">Announce</button>
+          <button class="tab" data-tab="tab-welcome" type="button">Welcome / Bye</button>
           <button class="tab" data-tab="tab-roles" type="button">Button Roles</button>
-          <button class="tab" data-tab="tab-ticket" type="button">Support Tickets</button>
-          <button class="tab" data-tab="tab-settings" type="button">Bot &amp; Auto-Update</button>
+          <button class="tab" data-tab="tab-ticket" type="button">Tickets</button>
+          <button class="tab" data-tab="tab-settings" type="button">Settings</button>
         </div>
 
         <!-- Tab 1: Announce & Download -->
@@ -1264,6 +1265,22 @@
               <button id="addRoleBtn" class="btn btn-secondary btn-sm" type="button">+ Add Role Button</button>
             </div>
             <div id="roleChipList" class="role-chip-list"></div>
+            <div class="field" style="margin-top:10px">
+              <label for="roleDesc">Panel Description (optional)</label>
+              <input id="roleDesc" type="text" placeholder="Click a button below to add or remove a role." />
+            </div>
+            <div class="field">
+              <label for="roleImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP — blank = default ASAPs banner)</label>
+              <div class="img-upload-row">
+                <input id="roleImageUrl" type="text" placeholder="https://... or click Upload Image" />
+                <input id="roleImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="roleUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="roleImgPreviewBox" class="img-preview-box" hidden>
+                <img id="roleImgPreview" alt="Role Panel Banner Preview" />
+                <button id="roleImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
+            </div>
             <div class="row-actions">
               <span></span>
               <button id="sendRolesBtn" class="btn btn-primary btn-sm" type="button">Post Role Panel</button>
@@ -1303,6 +1320,18 @@
             <div class="field">
               <label for="tkDesc">Panel Description</label>
               <textarea id="tkDesc">Need help with Discord Phoenix, ASAPs Launcher, or updates? Click below to open a private ticket channel.</textarea>
+            </div>
+            <div class="field">
+              <label for="tkImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP — blank = default ASAPs banner)</label>
+              <div class="img-upload-row">
+                <input id="tkImageUrl" type="text" placeholder="https://... or click Upload Image" />
+                <input id="tkImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="tkUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="tkImgPreviewBox" class="img-preview-box" hidden>
+                <img id="tkImgPreview" alt="Ticket Panel Banner Preview" />
+                <button id="tkImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
             </div>
             <div class="row-actions">
               <span></span>
@@ -1777,23 +1806,121 @@
       renderRoleChips();
     });
 
+    // Role Panel Image Upload
+    let roleUploadedData = '';
+    let roleUploadedName = '';
+    const roleImageUrl = document.getElementById('roleImageUrl');
+    const roleImageFile = document.getElementById('roleImageFile');
+    const roleImgPreviewBox = document.getElementById('roleImgPreviewBox');
+    const roleImgPreview = document.getElementById('roleImgPreview');
+    document.getElementById('roleUploadBtn').addEventListener('click', () => roleImageFile.click());
+    document.getElementById('roleImgClear').addEventListener('click', () => {
+      roleUploadedData = '';
+      roleUploadedName = '';
+      roleImageUrl.value = '';
+      roleImageFile.value = '';
+      roleImgPreview.src = '';
+      roleImgPreviewBox.hidden = true;
+    });
+    roleImageFile.addEventListener('change', () => {
+      const file = roleImageFile.files && roleImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        roleImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        roleUploadedData = String(reader.result || '');
+        roleUploadedName = file.name || 'roles.png';
+        roleImageUrl.value = `📎 ${roleUploadedName}`;
+        roleImgPreview.src = roleUploadedData;
+        roleImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+    roleImageUrl.addEventListener('input', () => {
+      const val = roleImageUrl.value.trim();
+      roleUploadedData = '';
+      roleUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        roleImgPreview.src = val;
+        roleImgPreviewBox.hidden = false;
+      } else {
+        roleImgPreviewBox.hidden = true;
+      }
+    });
+
     document.getElementById('sendRolesBtn').addEventListener('click', async () => {
       try {
+        const rawUrl = roleImageUrl.value.trim();
         await apiFetch('/api/actions/send-roles', {
           method: 'POST',
           body: JSON.stringify({
             channelId: document.getElementById('roleChannel').value,
             title: document.getElementById('roleTitle').value,
-            roles: selectedRoles
+            description: document.getElementById('roleDesc').value,
+            roles: selectedRoles,
+            imageUrl: roleUploadedData ? '' : rawUrl,
+            imageData: roleUploadedData,
+            imageName: roleUploadedName
           })
         });
         showToast('Button Role panel posted!', 'ok');
       } catch (err) { showToast(err.message, 'err'); }
     });
 
+    // Ticket Panel Image Upload
+    let tkUploadedData = '';
+    let tkUploadedName = '';
+    const tkImageUrl = document.getElementById('tkImageUrl');
+    const tkImageFile = document.getElementById('tkImageFile');
+    const tkImgPreviewBox = document.getElementById('tkImgPreviewBox');
+    const tkImgPreview = document.getElementById('tkImgPreview');
+    document.getElementById('tkUploadBtn').addEventListener('click', () => tkImageFile.click());
+    document.getElementById('tkImgClear').addEventListener('click', () => {
+      tkUploadedData = '';
+      tkUploadedName = '';
+      tkImageUrl.value = '';
+      tkImageFile.value = '';
+      tkImgPreview.src = '';
+      tkImgPreviewBox.hidden = true;
+    });
+    tkImageFile.addEventListener('change', () => {
+      const file = tkImageFile.files && tkImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        tkImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        tkUploadedData = String(reader.result || '');
+        tkUploadedName = file.name || 'ticket.png';
+        tkImageUrl.value = `📎 ${tkUploadedName}`;
+        tkImgPreview.src = tkUploadedData;
+        tkImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+    tkImageUrl.addEventListener('input', () => {
+      const val = tkImageUrl.value.trim();
+      tkUploadedData = '';
+      tkUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        tkImgPreview.src = val;
+        tkImgPreviewBox.hidden = false;
+      } else {
+        tkImgPreviewBox.hidden = true;
+      }
+    });
+
     // Action: Ticket Panel
     document.getElementById('sendTicketBtn').addEventListener('click', async () => {
       try {
+        const rawUrl = tkImageUrl.value.trim();
         await apiFetch('/api/actions/send-ticket', {
           method: 'POST',
           body: JSON.stringify({
@@ -1802,7 +1929,10 @@
             supportRoleId: document.getElementById('tkSupportRole').value,
             title: document.getElementById('tkTitle').value,
             description: document.getElementById('tkDesc').value,
-            buttonLabel: document.getElementById('tkBtnLabel').value
+            buttonLabel: document.getElementById('tkBtnLabel').value,
+            imageUrl: tkUploadedData ? '' : rawUrl,
+            imageData: tkUploadedData,
+            imageName: tkUploadedName
           })
         });
         showToast('Support Ticket panel posted!', 'ok');
