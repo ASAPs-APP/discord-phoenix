@@ -175,6 +175,27 @@
       color: #e5e7eb;
     }
     .auth-user-pill img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+    .bot-splash-root {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .bot-splash-backdrop {
+      position: absolute;
+      inset: 0;
+      background: #0b0d14;
+    }
+    .bot-splash-canvas {
+      position: relative;
+      z-index: 1;
+      width: 260px;
+      height: 172px;
+      display: block;
+    }
     [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1057,6 +1078,12 @@
   </style>
 </head>
 <body>
+  <!-- Real-time Procedural ASAPs Launch Splash -->
+  <div id="botSplashRoot" class="bot-splash-root" role="status" aria-label="Loading ASAPs">
+    <div id="botSplashBackdrop" class="bot-splash-backdrop" aria-hidden="true"></div>
+    <canvas id="botSplashCanvas" class="bot-splash-canvas" aria-hidden="true"></canvas>
+  </div>
+
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2867,5 +2894,6 @@ Click the button below to open a private ticket with our staff team.</textarea>
       requestAnimationFrame(frame);
     })();
   </script>
+  <script src="../asaps-splash.js?v=1"></script>
 </body>
 </html>
