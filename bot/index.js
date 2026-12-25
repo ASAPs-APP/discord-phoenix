@@ -25,6 +25,14 @@ const GUILD_ID = (process.env.GUILD_ID || '').trim();
 const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 
 const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
+const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
+const BANNERS = {
+  welcome: `${BANNER_BASE}/welcome-banner.png`,
+  download: `${BANNER_BASE}/download-banner.png`,
+  announce: `${BANNER_BASE}/announce-banner.png`,
+  roles: `${BANNER_BASE}/roles-banner.png`,
+  ticket: `${BANNER_BASE}/ticket-banner.png`
+};
 const VERSION_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/version.json';
 const SETUP1_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe';
 const SETUP2_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe';
@@ -52,7 +60,7 @@ let botConfig = {
   welcomeTitle: 'Welcome to {server}!',
   welcomeMessage: 'Hey {user}, welcome! You are member **#{memberCount}**.',
   welcomeColor: '#5865F2',
-  welcomeImageUrl: '',
+  welcomeImageUrl: BANNERS.welcome,
   welcomeImageData: '',
   welcomeImageName: '',
   welcomeAutoRoleId: '',
@@ -194,6 +202,7 @@ async function checkForReleaseUpdate(forceSend = false) {
           { name: 'Discord Phoenix', value: `\`v${info.version || 'latest'}\``, inline: true },
           { name: 'ASAPs Launcher', value: `\`v${info.launcher_version || 'latest'}\``, inline: true }
         )
+        .setImage(BANNERS.download)
         .setFooter({ text: 'ASAPs · Auto-Update Notifier' })
         .setTimestamp();
 
@@ -290,6 +299,7 @@ function attachClientListeners(c) {
           .setColor(BRAND_COLOR)
           .setTitle('Discord Phoenix — Official Download')
           .setDescription(`${verLine}\n\nClick a button below to download the installer or open the download page.`)
+          .setImage(BANNERS.download)
           .setFooter({ text: 'ASAPs · Independent Windows Build' })
           .setTimestamp();
 
@@ -364,6 +374,7 @@ function attachClientListeners(c) {
           .setColor(BRAND_COLOR)
           .setTitle('Select Your Roles')
           .setDescription('Click a button below to add or remove a role.')
+          .setImage(BANNERS.roles)
           .setFooter({ text: 'ASAPs · Role Manager' });
 
         await interaction.channel.send({ embeds: [embed], components: [row] });
@@ -378,6 +389,7 @@ function attachClientListeners(c) {
           .setColor(BRAND_COLOR)
           .setTitle('ASAPs Support')
           .setDescription('Need help with Discord Phoenix, ASAPs Launcher, or updates?\nClick the button below to open a private ticket channel.')
+          .setImage(BANNERS.ticket)
           .setFooter({ text: 'ASAPs · Support Ticket System' });
 
         await interaction.channel.send({ embeds: [embed], components: [row] });
@@ -617,6 +629,7 @@ http.createServer(async (req, res) => {
           .setColor(BRAND_COLOR)
           .setTitle(body.title ? String(body.title).slice(0, 200) : 'Discord Phoenix — Official Download')
           .setDescription(body.description ? String(body.description).slice(0, 2000) : `${verLine}\n\nClick a button below to download the installer or open the download page.`)
+          .setImage(BANNERS.download)
           .setFooter({ text: 'ASAPs · Official Download' })
           .setTimestamp();
         await ch.send({ embeds: [embed], components: buildDownloadComponents() });
@@ -654,6 +667,8 @@ http.createServer(async (req, res) => {
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
           embed.setImage(imageUrl);
+        } else {
+          embed.setImage(BANNERS.announce);
         }
 
         const mention = body.pingEveryone ? '@everyone' : undefined;
@@ -680,6 +695,7 @@ http.createServer(async (req, res) => {
           .setColor(BRAND_COLOR)
           .setTitle(String(body.title || 'Select Your Roles').slice(0, 200))
           .setDescription(String(body.description || 'Click a button below to add or remove a role.').slice(0, 1500))
+          .setImage(BANNERS.roles)
           .setFooter({ text: 'ASAPs · Role Manager' });
         await ch.send({ embeds: [embed], components: [row] });
         return sendJson(req, res, 200, { ok: true });
@@ -703,6 +719,7 @@ http.createServer(async (req, res) => {
           .setColor(BRAND_COLOR)
           .setTitle(String(body.title || 'ASAPs Support').slice(0, 200))
           .setDescription(String(body.description || 'Need help with Discord Phoenix, ASAPs Launcher, or updates?\nClick the button below to open a private ticket channel.').slice(0, 1500))
+          .setImage(BANNERS.ticket)
           .setFooter({ text: 'ASAPs · Support Ticket System' });
         await ch.send({ embeds: [embed], components: [row] });
         return sendJson(req, res, 200, { ok: true });
