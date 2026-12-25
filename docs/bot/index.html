@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASAPs Bot — ASAPsAPP</title>
+  <title>ASAPs Bot — Control Panel</title>
   <link rel="icon" type="image/svg+xml" href="../asaps-favicon.svg?v=3" />
   <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,7 +17,8 @@
       --accent: #5865f2;
       --surface: rgba(255, 255, 255, 0.055);
       --surface-hover: rgba(255, 255, 255, 0.095);
-      --border: rgba(255, 255, 255, 0.08);
+      --card: rgba(16, 19, 30, 0.84);
+      --border: rgba(255, 255, 255, 0.085);
       --text: #f3f4f6;
       --muted: #8b92a5;
     }
@@ -26,14 +27,14 @@
       font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(640px circle at 50% 18%, rgba(88, 101, 242, 0.16), transparent 70%),
+        radial-gradient(640px circle at 50% 14%, rgba(88, 101, 242, 0.16), transparent 70%),
         radial-gradient(900px circle at 50% 100%, rgba(88, 101, 242, 0.06), transparent 60%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 92px 20px 44px;
+      padding: 88px 20px 48px;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -62,10 +63,8 @@
       justify-content: space-between;
       gap: 12px;
       background: rgba(15, 18, 28, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      box-shadow:
-        0 12px 32px -10px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
@@ -78,20 +77,11 @@
       text-decoration: none;
       font-size: 13.5px;
       font-weight: 600;
-      letter-spacing: -0.01em;
     }
 
-    .nav-brand img {
-      width: 22px;
-      height: 22px;
-      display: block;
-    }
+    .nav-brand img { width: 22px; height: 22px; display: block; }
 
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
 
     .nav-link {
       display: inline-flex;
@@ -106,27 +96,19 @@
       transition: color 0.16s ease, background 0.16s ease;
     }
 
-    .nav-link:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.07);
-    }
+    .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
+    .nav-link.active { color: #ffffff; background: rgba(255, 255, 255, 0.09); }
 
-    .nav-link.active {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.09);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    }
-
-    /* Main Content */
+    /* Main Container */
     .page {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 28px;
+      gap: 22px;
     }
 
     .hero {
@@ -134,74 +116,62 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      max-width: 480px;
+      max-width: 500px;
       width: 100%;
     }
 
     .bot-avatar {
-      position: relative;
-      width: 84px;
-      height: 84px;
-      border-radius: 22px;
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
       background: linear-gradient(145deg, #151926 0%, #0d1019 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow:
-        0 14px 36px -10px rgba(88, 101, 242, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 36px -10px rgba(88, 101, 242, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
+      overflow: hidden;
     }
 
-    .bot-avatar img {
-      width: 54px;
-      height: 54px;
-      display: block;
-    }
+    .bot-avatar img { width: 52px; height: 52px; display: block; border-radius: 12px; object-fit: cover; }
 
     h1 {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
       letter-spacing: -0.025em;
       color: #ffffff;
       margin-bottom: 8px;
     }
 
-    .subtitle {
-      font-size: 13.5px;
-      line-height: 1.55;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 12px;
+      padding: 5px 13px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       color: var(--muted);
       font-size: 12px;
       font-weight: 500;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+      background: #94a3b8;
     }
+    .dot.online { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.75); }
+    .dot.offline { background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.7); }
 
     .hero-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      width: 100%;
-      max-width: 380px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .btn {
@@ -209,31 +179,29 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      height: 46px;
+      gap: 7px;
+      height: 40px;
       padding: 0 18px;
-      border-radius: 12px;
+      border-radius: 11px;
       border: none;
       cursor: pointer;
       font-family: inherit;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
-      transition: background 0.18s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+      transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
     }
+
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
 
     .btn-primary {
       background: linear-gradient(180deg, #6270f5 0%, #5260eb 100%);
       color: #ffffff;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.2),
-        0 8px 24px -6px rgba(88, 101, 242, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 22px -6px rgba(88, 101, 242, 0.5);
     }
 
-    .btn-primary:hover {
-      background: linear-gradient(180deg, #6d7af7 0%, #5b69f0 100%);
-      transform: translateY(-1.5px);
-    }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #6d7af7 0%, #5b69f0 100%); }
 
     .btn-secondary {
       background: var(--surface);
@@ -241,97 +209,205 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
-    .btn-secondary:hover {
-      background: var(--surface-hover);
-      color: #ffffff;
-      transform: translateY(-1.5px);
-    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); color: #ffffff; }
 
-    .btn-snow {
-      position: absolute;
-      top: -9px;
-      left: -2px;
-      width: calc(100% + 4px);
-      height: 28px;
-      pointer-events: none;
-      overflow: visible;
-    }
+    .btn-sm { height: 34px; padding: 0 13px; font-size: 12.5px; border-radius: 9px; }
 
-    /* Feature Grid */
-    .grid {
+    /* Control Panel Card */
+    .panel {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .card {
-      padding: 16px 18px;
-      border-radius: 16px;
-      background: rgba(16, 19, 30, 0.72);
+      border-radius: 18px;
+      background: var(--card);
       border: 1px solid var(--border);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow: hidden;
+      box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.72);
     }
 
-    .card h2 {
-      font-size: 14px;
+    .panel-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .panel-title {
+      font-size: 14.5px;
       font-weight: 600;
       color: #ffffff;
-      margin-bottom: 5px;
     }
 
-    .card p {
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--muted);
+    .auth-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    /* Commands Panel */
-    .cmd-panel {
-      width: 100%;
-      border-radius: 16px;
-      background: rgba(16, 19, 30, 0.72);
-      border: 1px solid var(--border);
-      overflow: hidden;
+    input[type="text"],
+    input[type="password"],
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 13px;
+      color: #f3f4f6;
+      background: rgba(9, 11, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      padding: 8px 11px;
+      outline: none;
+      transition: border-color 0.16s ease;
     }
 
-    .cmd-head {
-      padding: 13px 18px;
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+
+    textarea { resize: vertical; min-height: 76px; width: 100%; line-height: 1.5; }
+    select, input[type="text"] { width: 100%; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      overflow-x: auto;
+    }
+
+    .tab {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
+    .tab.active { color: #ffffff; background: rgba(88, 101, 242, 0.28); box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.35); }
+
+    .tab-pane { display: none; padding: 18px; }
+    .tab-pane.active { display: block; }
+
+    .section {
+      padding: 15px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 14px;
+    }
+    .section:last-child { margin-bottom: 0; }
+
+    .section h3 {
       font-size: 13.5px;
       font-weight: 600;
       color: #ffffff;
+      margin-bottom: 4px;
     }
 
-    .cmd-row {
+    .section .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { font-size: 11.5px; font-weight: 500; color: #b4bccf; }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .row-actions {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 11px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.045);
-      font-size: 12.5px;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
     }
 
-    .cmd-row:last-child { border-bottom: none; }
-
-    .cmd-name {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: #a5b4fc;
-      font-weight: 600;
-      white-space: nowrap;
+    .role-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
     }
 
-    .cmd-desc {
+    .role-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      font-size: 12px;
+      color: #e0e7ff;
+    }
+
+    .role-chip button {
+      border: none;
+      background: none;
+      color: #fca5a5;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .locked-box {
+      padding: 28px 20px;
+      text-align: center;
       color: var(--muted);
-      text-align: right;
+      font-size: 13px;
+      line-height: 1.6;
     }
+
+    .locked-box strong { color: #ffffff; }
+
+    .server-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      flex-wrap: wrap;
+    }
+
+    .server-bar label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .server-bar select { width: auto; min-width: 210px; }
 
     .site-footer {
       position: relative;
       z-index: 5;
-      margin-top: 32px;
+      margin-top: 28px;
       text-align: center;
       font-size: 11.5px;
       color: #4b5264;
@@ -342,46 +418,30 @@
       bottom: 24px;
       left: 50%;
       transform: translate(-50%, 16px);
-      z-index: 80;
-      padding: 10px 16px;
+      z-index: 90;
+      padding: 10px 18px;
       border-radius: 999px;
-      background: rgba(18, 22, 36, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(18, 22, 36, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       color: #f3f4f6;
       font-size: 12.5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    .toast.ok { border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
 
     @media (max-width: 560px) {
-      .grid, .hero-actions { grid-template-columns: 1fr; }
-      .cmd-row { flex-direction: column; align-items: flex-start; gap: 4px; }
-      .cmd-desc { text-align: left; }
+      .form-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
-
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <linearGradient id="snB" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#FFFFFF"/>
-        <stop offset="52%" stop-color="#F1F8FF"/>
-        <stop offset="82%" stop-color="#CBE4FA"/>
-        <stop offset="100%" stop-color="#9BC5EC"/>
-      </linearGradient>
-      <filter id="snS" x="-10%" y="-20%" width="120%" height="180%">
-        <feDropShadow dx="0" dy="2.2" stdDeviation="1.6" flood-color="#050814" flood-opacity="0.52"/>
-      </filter>
-    </defs>
-  </svg>
 
   <!-- Floating Top Navigation Bar -->
   <header class="floating-nav" role="banner">
@@ -399,94 +459,531 @@
   <main class="page">
     <section class="hero">
       <div class="bot-avatar">
-        <img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" />
+        <img id="botAvatarImg" src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" />
       </div>
-      <h1>ASAPs Discord Bot</h1>
-      <p class="subtitle">
-        Automatic Discord Phoenix release alerts, slash commands, welcome banners, button roles, and private support tickets — all in one lightweight bot.
-      </p>
+      <h1 id="botNameTitle">ASAPs Bot</h1>
       <div class="pill">
-        <span class="dot"></span>
-        <span>Slash Commands · Auto-Update Notifier · Tickets</span>
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Connecting to ASAPs Bot...</span>
       </div>
       <div class="hero-actions">
-        <a id="inviteBtn" class="btn btn-primary" href="#invite">
-          <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#snS)">
-              <path d="M2 16 C3 3.2, 18 0.8, 40 3 C56 4.6, 70 5.4, 78 10.6 C71 14, 62 11, 54 14.6 C46 18.2, 37 16.4, 31 12.8 C25 9.8, 19 11.8, 15 19.2 C11.5 24.4, 3.8 22.5, 2 16 Z" fill="url(#snB)"/>
-              <path d="M168 9.8 C175 5.2, 186 3.2, 195 5 C200 6.2, 202 9, 202 13 C199 16.5, 192 16, 188 12.6 Z" fill="url(#snB)"/>
-            </g>
-          </svg>
-          <span>Invite Bot</span>
+        <a id="inviteBtn" class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1585831192035590246&permissions=268520464&scope=bot%20applications.commands" target="_blank" rel="noopener">
+          Invite Bot
         </a>
-        <a class="btn btn-secondary" href="#commands">
-          <svg class="btn-snow" viewBox="0 0 204 28" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#snS)">
-              <path d="M122 10.4 C132 4.6, 152 1.6, 174 2.8 C191 3.6, 200 6.2, 202 15.6 C199 22.8, 190 23.6, 185 18.0 C180 12.2, 172 10.8, 165 14.8 C158 18.8, 148 16.8, 141 13.0 Z" fill="url(#snB)"/>
-            </g>
-          </svg>
-          <span>View Commands</span>
-        </a>
+        <button id="refreshStatusBtn" class="btn btn-secondary" type="button">Refresh Status</button>
       </div>
     </section>
 
-    <section class="grid" aria-label="Bot Features">
-      <div class="card">
-        <h2>Auto-Update Alerts</h2>
-        <p>Automatically posts a rich release card with direct download buttons whenever a new Discord Phoenix or Launcher build drops.</p>
+    <!-- Full Web Control Panel -->
+    <section class="panel" aria-label="Web Control Panel">
+      <div class="panel-top">
+        <span class="panel-title">Web Control Panel</span>
+        <div class="auth-row" id="authRow">
+          <input id="adminKeyInput" type="password" placeholder="Dashboard Password" style="width:185px" />
+          <button id="unlockBtn" class="btn btn-primary btn-sm" type="button">Unlock</button>
+          <button id="lockBtn" class="btn btn-secondary btn-sm" type="button" hidden>Lock</button>
+        </div>
       </div>
-      <div class="card">
-        <h2>Instant Slash Commands</h2>
-        <p>Share official download links, check live version &amp; SHA-256 hashes, or inspect bot status in one command.</p>
-      </div>
-      <div class="card">
-        <h2>Welcome &amp; Button Roles</h2>
-        <p>Greet new members with a clean ASAPs embed and let them toggle notification or community roles with one click.</p>
-      </div>
-      <div class="card">
-        <h2>Private Support Tickets</h2>
-        <p>Create private support channels per user with staff permissions and a one-click Close Ticket button.</p>
-      </div>
-    </section>
 
-    <section id="commands" class="cmd-panel" aria-label="Slash Commands">
-      <div class="cmd-head">Slash Commands</div>
-      <div class="cmd-row"><span class="cmd-name">/download</span><span class="cmd-desc">Send latest Discord Phoenix installer buttons</span></div>
-      <div class="cmd-row"><span class="cmd-name">/version</span><span class="cmd-desc">Show current Discord Phoenix &amp; Launcher version + SHA-256</span></div>
-      <div class="cmd-row"><span class="cmd-name">/status</span><span class="cmd-desc">Check bot online status, latency, and uptime</span></div>
-      <div class="cmd-row"><span class="cmd-name">/help</span><span class="cmd-desc">List all available ASAPs Bot commands</span></div>
-      <div class="cmd-row"><span class="cmd-name">/setup-roles</span><span class="cmd-desc">Post an interactive Button Role panel (Admin)</span></div>
-      <div class="cmd-row"><span class="cmd-name">/setup-ticket</span><span class="cmd-desc">Post a Support Ticket creation panel (Admin)</span></div>
+      <!-- Locked Notice -->
+      <div id="lockedBox" class="locked-box">
+        <p>Enter your <strong>DASHBOARD_KEY</strong> above to control everything from the web — no Discord commands needed.</p>
+        <p style="margin-top:6px;font-size:12px">Set <code>DASHBOARD_KEY</code> in your Render Environment Variables to activate full web control.</p>
+      </div>
+
+      <!-- Unlocked Dashboard -->
+      <div id="dashboardBody" hidden>
+        <div class="server-bar">
+          <label for="guildSelect">Active Discord Server</label>
+          <select id="guildSelect"></select>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="tab-announce" type="button">Announce &amp; Download</button>
+          <button class="tab" data-tab="tab-roles" type="button">Button Roles</button>
+          <button class="tab" data-tab="tab-ticket" type="button">Support Tickets</button>
+          <button class="tab" data-tab="tab-settings" type="button">Bot &amp; Auto-Update</button>
+        </div>
+
+        <!-- Tab 1: Announce & Download -->
+        <div id="tab-announce" class="tab-pane active">
+          <div class="section">
+            <h3>Send Official Download Panel</h3>
+            <p class="hint">Post the Discord Phoenix download card with Download, Download 2, and Website buttons into any channel.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="dlChannel">Channel</label>
+                <select id="dlChannel" class="ch-select"></select>
+              </div>
+              <div class="field">
+                <label for="dlTitle">Custom Title (optional)</label>
+                <input id="dlTitle" type="text" placeholder="Discord Phoenix — Official Download" />
+              </div>
+            </div>
+            <div class="row-actions">
+              <span></span>
+              <button id="sendDlBtn" class="btn btn-primary btn-sm" type="button">Send Download Panel</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Custom Announcement</h3>
+            <p class="hint">Send a clean embedded announcement directly as ASAPs Bot.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="annChannel">Channel</label>
+                <select id="annChannel" class="ch-select"></select>
+              </div>
+              <div class="field">
+                <label for="annColor">Accent Color</label>
+                <input id="annColor" type="text" value="#5865F2" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="annTitle">Title</label>
+              <input id="annTitle" type="text" placeholder="Announcement title..." />
+            </div>
+            <div class="field">
+              <label for="annMessage">Message</label>
+              <textarea id="annMessage" placeholder="Write your message here (supports Discord markdown)..."></textarea>
+            </div>
+            <div class="row-actions">
+              <label class="inline-check">
+                <input id="annEveryone" type="checkbox" />
+                <span>Mention @everyone</span>
+              </label>
+              <button id="sendAnnBtn" class="btn btn-primary btn-sm" type="button">Send Announcement</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Button Roles -->
+        <div id="tab-roles" class="tab-pane">
+          <div class="section">
+            <h3>Post Button Role Panel</h3>
+            <p class="hint">Pick up to 5 roles from your server and post a self-assign button panel.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="roleChannel">Channel</label>
+                <select id="roleChannel" class="ch-select"></select>
+              </div>
+              <div class="field">
+                <label for="roleTitle">Panel Title</label>
+                <input id="roleTitle" type="text" value="Select Your Roles" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="rolePicker">Pick Role</label>
+                <select id="rolePicker" class="role-select"></select>
+              </div>
+              <div class="field">
+                <label for="roleEmoji">Emoji (optional)</label>
+                <input id="roleEmoji" type="text" placeholder="🔔" />
+              </div>
+            </div>
+            <div class="row-actions" style="margin-top:4px;margin-bottom:8px">
+              <button id="addRoleBtn" class="btn btn-secondary btn-sm" type="button">+ Add Role Button</button>
+            </div>
+            <div id="roleChipList" class="role-chip-list"></div>
+            <div class="row-actions">
+              <span></span>
+              <button id="sendRolesBtn" class="btn btn-primary btn-sm" type="button">Post Role Panel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Support Tickets -->
+        <div id="tab-ticket" class="tab-pane">
+          <div class="section">
+            <h3>Support Ticket System</h3>
+            <p class="hint">Configure where private tickets are created and post the Open Ticket panel.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="tkChannel">Panel Channel</label>
+                <select id="tkChannel" class="ch-select"></select>
+              </div>
+              <div class="field">
+                <label for="tkCategory">Ticket Category</label>
+                <select id="tkCategory" class="cat-select"></select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="tkSupportRole">Staff / Support Role</label>
+                <select id="tkSupportRole" class="role-select-opt"></select>
+              </div>
+              <div class="field">
+                <label for="tkBtnLabel">Button Label</label>
+                <input id="tkBtnLabel" type="text" value="Open Support Ticket" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="tkTitle">Panel Title</label>
+              <input id="tkTitle" type="text" value="ASAPs Support" />
+            </div>
+            <div class="field">
+              <label for="tkDesc">Panel Description</label>
+              <textarea id="tkDesc">Need help with Discord Phoenix, ASAPs Launcher, or updates? Click below to open a private ticket channel.</textarea>
+            </div>
+            <div class="row-actions">
+              <span></span>
+              <button id="sendTicketBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Post Ticket Panel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Bot Settings & Auto-Update -->
+        <div id="tab-settings" class="tab-pane">
+          <div class="section">
+            <h3>Bot Status &amp; Presence</h3>
+            <p class="hint">Change the bot's live activity text and online state instantly.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cfgPresType">Activity Type</label>
+                <select id="cfgPresType">
+                  <option value="Watching">Watching</option>
+                  <option value="Playing">Playing</option>
+                  <option value="Listening">Listening</option>
+                  <option value="Competing">Competing</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfgPresStatus">Online State</label>
+                <select id="cfgPresStatus">
+                  <option value="online">Online</option>
+                  <option value="idle">Idle</option>
+                  <option value="dnd">Do Not Disturb</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cfgPresText">Status Text</label>
+              <input id="cfgPresText" type="text" placeholder="Discord Phoenix · /download" />
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>Auto-Update &amp; Welcome Channels</h3>
+            <p class="hint">Automatically announce new Discord Phoenix releases and greet new members.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cfgUpdateCh">Auto-Update Channel</label>
+                <select id="cfgUpdateCh" class="ch-select-opt"></select>
+              </div>
+              <div class="field">
+                <label for="cfgWelcomeCh">Welcome Channel</label>
+                <select id="cfgWelcomeCh" class="ch-select-opt"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="cfgWelcomeMsg">Welcome Message (use {user} to mention)</label>
+              <input id="cfgWelcomeMsg" type="text" />
+            </div>
+            <div class="row-actions">
+              <button id="forceUpdateBtn" class="btn btn-secondary btn-sm" type="button">Broadcast Latest Update Now</button>
+              <button id="saveCfgBtn" class="btn btn-primary btn-sm" type="button">Save All Settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    ASAPs Bot · Independent companion bot for Discord Phoenix
+    ASAPs Bot · Full Web Control Panel
   </footer>
 
   <div id="toast" class="toast" role="status"></div>
 
   <script>
-    // Paste your Discord Application Client ID here to activate the Invite Bot button
-    const BOT_CLIENT_ID = '1585831192035590246';
+    const API_BASE = 'https://discord-phoenix.onrender.com';
+    const KEY_STORAGE = 'asaps_bot_admin_key';
 
-    const inviteBtn = document.getElementById('inviteBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const botAvatarImg = document.getElementById('botAvatarImg');
+    const botNameTitle = document.getElementById('botNameTitle');
+    const adminKeyInput = document.getElementById('adminKeyInput');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const lockBtn = document.getElementById('lockBtn');
+    const lockedBox = document.getElementById('lockedBox');
+    const dashboardBody = document.getElementById('dashboardBody');
+    const guildSelect = document.getElementById('guildSelect');
     const toast = document.getElementById('toast');
-    if (BOT_CLIENT_ID) {
-      inviteBtn.href = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(BOT_CLIENT_ID)}&permissions=268520464&scope=bot%20applications.commands`;
-      inviteBtn.target = '_blank';
-      inviteBtn.rel = 'noopener';
-    } else {
-      inviteBtn.addEventListener('click', e => {
-        e.preventDefault();
-        toast.textContent = 'Set BOT_CLIENT_ID in docs/bot/index.html to enable Invite';
-        toast.classList.add('show');
-        clearTimeout(window.__t);
-        window.__t = setTimeout(() => toast.classList.remove('show'), 3200);
+
+    let adminKey = sessionStorage.getItem(KEY_STORAGE) || '';
+    let guildsData = [];
+    let currentConfig = {};
+    let selectedRoles = [];
+
+    function showToast(msg, type) {
+      toast.textContent = msg;
+      toast.className = 'toast show' + (type ? ' ' + type : '');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+      if (adminKey) headers['X-Admin-Key'] = adminKey;
+      const res = await fetch(API_BASE + path, Object.assign({}, options, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
+      return data;
+    }
+
+    async function loadPublicStatus() {
+      try {
+        const s = await apiFetch('/api/public/status');
+        if (s.online) {
+          statusDot.className = 'dot online';
+          const ver = s.release ? ` · v${s.release.version}` : '';
+          statusText.textContent = `Online · ${s.ping} ms · ${s.guildCount} Server${s.guildCount === 1 ? '' : 's'}${ver}`;
+          if (s.tag) botNameTitle.textContent = s.tag.split('#')[0];
+          if (s.avatar) botAvatarImg.src = s.avatar;
+        } else {
+          statusDot.className = 'dot offline';
+          statusText.textContent = 'Bot is starting up...';
+        }
+      } catch {
+        statusDot.className = 'dot offline';
+        statusText.textContent = 'Bot offline or waking up (click Refresh)';
+      }
+    }
+
+    function fillSelect(el, items, includeNone, selectedVal) {
+      el.innerHTML = '';
+      if (includeNone) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '— None —';
+        el.appendChild(opt);
+      }
+      for (const item of items) {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label;
+        el.appendChild(opt);
+      }
+      if (selectedVal) el.value = selectedVal;
+    }
+
+    function populateGuildControls(guild) {
+      if (!guild) return;
+      const chItems = guild.channels.map(c => ({ id: c.id, label: '#' + c.name }));
+      const catItems = guild.categories.map(c => ({ id: c.id, label: c.name }));
+      const roleItems = guild.roles.map(r => ({ id: r.id, label: '@' + r.name }));
+
+      document.querySelectorAll('.ch-select').forEach(el => fillSelect(el, chItems, false));
+      document.querySelectorAll('.ch-select-opt').forEach(el => fillSelect(el, chItems, true));
+      document.querySelectorAll('.cat-select').forEach(el => fillSelect(el, catItems, true, currentConfig.ticketCategoryId));
+      document.querySelectorAll('.role-select').forEach(el => fillSelect(el, roleItems, false));
+      document.querySelectorAll('.role-select-opt').forEach(el => fillSelect(el, roleItems, true, currentConfig.supportRoleId));
+
+      document.getElementById('cfgUpdateCh').value = currentConfig.updateChannelId || '';
+      document.getElementById('cfgWelcomeCh').value = currentConfig.welcomeChannelId || '';
+      document.getElementById('cfgWelcomeMsg').value = currentConfig.welcomeMessage || '';
+      document.getElementById('cfgPresType').value = currentConfig.presenceType || 'Watching';
+      document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || 'online';
+      document.getElementById('cfgPresText').value = currentConfig.presenceText || '';
+    }
+
+    async function unlockDashboard(keyToTry, silent) {
+      adminKey = keyToTry.trim();
+      if (!adminKey) {
+        if (!silent) showToast('Enter Dashboard Password first', 'err');
+        return;
+      }
+      unlockBtn.disabled = true;
+      try {
+        const data = await apiFetch('/api/guilds');
+        guildsData = data.guilds || [];
+        currentConfig = data.config || {};
+        sessionStorage.setItem(KEY_STORAGE, adminKey);
+        adminKeyInput.hidden = true;
+        unlockBtn.hidden = true;
+        lockBtn.hidden = false;
+        lockedBox.hidden = true;
+        dashboardBody.hidden = false;
+
+        fillSelect(guildSelect, guildsData.map(g => ({ id: g.id, label: `${g.name} (${g.memberCount})` })), false);
+        if (guildsData.length > 0) {
+          populateGuildControls(guildsData[0]);
+        } else {
+          showToast('Bot is not in any server yet — click Invite Bot first!', 'err');
+        }
+        if (!silent) showToast('Dashboard unlocked!', 'ok');
+      } catch (err) {
+        adminKey = '';
+        sessionStorage.removeItem(KEY_STORAGE);
+        if (!silent) showToast(err.message, 'err');
+      } finally {
+        unlockBtn.disabled = false;
+      }
+    }
+
+    unlockBtn.addEventListener('click', () => unlockDashboard(adminKeyInput.value, false));
+    adminKeyInput.addEventListener('keydown', e => { if (e.key === 'Enter') unlockDashboard(adminKeyInput.value, false); });
+    lockBtn.addEventListener('click', () => {
+      adminKey = '';
+      sessionStorage.removeItem(KEY_STORAGE);
+      adminKeyInput.value = '';
+      adminKeyInput.hidden = false;
+      unlockBtn.hidden = false;
+      lockBtn.hidden = true;
+      lockedBox.hidden = false;
+      dashboardBody.hidden = true;
+    });
+
+    guildSelect.addEventListener('change', () => {
+      const g = guildsData.find(x => x.id === guildSelect.value);
+      selectedRoles = [];
+      renderRoleChips();
+      populateGuildControls(g);
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Action: Send Download Panel
+    document.getElementById('sendDlBtn').addEventListener('click', async () => {
+      try {
+        await apiFetch('/api/actions/send-download', {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('dlChannel').value,
+            title: document.getElementById('dlTitle').value
+          })
+        });
+        showToast('Download panel sent to Discord!', 'ok');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Action: Send Announcement
+    document.getElementById('sendAnnBtn').addEventListener('click', async () => {
+      try {
+        await apiFetch('/api/actions/send-announce', {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('annChannel').value,
+            title: document.getElementById('annTitle').value,
+            message: document.getElementById('annMessage').value,
+            color: document.getElementById('annColor').value,
+            pingEveryone: document.getElementById('annEveryone').checked
+          })
+        });
+        document.getElementById('annTitle').value = '';
+        document.getElementById('annMessage').value = '';
+        showToast('Announcement posted!', 'ok');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Role Chips Builder
+    function renderRoleChips() {
+      const list = document.getElementById('roleChipList');
+      list.innerHTML = '';
+      selectedRoles.forEach((r, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'role-chip';
+        chip.innerHTML = `<span>${r.emoji ? r.emoji + ' ' : ''}${r.label}</span><button type="button" aria-label="Remove">&times;</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+          selectedRoles.splice(idx, 1);
+          renderRoleChips();
+        });
+        list.appendChild(chip);
       });
     }
 
-    // Matching lightweight snowfall
+    document.getElementById('addRoleBtn').addEventListener('click', () => {
+      if (selectedRoles.length >= 5) return showToast('Maximum 5 role buttons per panel', 'err');
+      const sel = document.getElementById('rolePicker');
+      if (!sel.value) return;
+      if (selectedRoles.some(r => r.roleId === sel.value)) return showToast('Role already added', 'err');
+      selectedRoles.push({
+        roleId: sel.value,
+        label: sel.options[sel.selectedIndex].textContent.replace(/^@/, ''),
+        emoji: document.getElementById('roleEmoji').value.trim()
+      });
+      document.getElementById('roleEmoji').value = '';
+      renderRoleChips();
+    });
+
+    document.getElementById('sendRolesBtn').addEventListener('click', async () => {
+      try {
+        await apiFetch('/api/actions/send-roles', {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('roleChannel').value,
+            title: document.getElementById('roleTitle').value,
+            roles: selectedRoles
+          })
+        });
+        showToast('Button Role panel posted!', 'ok');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Action: Ticket Panel
+    document.getElementById('sendTicketBtn').addEventListener('click', async () => {
+      try {
+        await apiFetch('/api/actions/send-ticket', {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('tkChannel').value,
+            ticketCategoryId: document.getElementById('tkCategory').value,
+            supportRoleId: document.getElementById('tkSupportRole').value,
+            title: document.getElementById('tkTitle').value,
+            description: document.getElementById('tkDesc').value,
+            buttonLabel: document.getElementById('tkBtnLabel').value
+          })
+        });
+        showToast('Support Ticket panel posted!', 'ok');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Action: Save Settings
+    document.getElementById('saveCfgBtn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/api/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            presenceType: document.getElementById('cfgPresType').value,
+            presenceStatus: document.getElementById('cfgPresStatus').value,
+            presenceText: document.getElementById('cfgPresText').value,
+            updateChannelId: document.getElementById('cfgUpdateCh').value,
+            welcomeChannelId: document.getElementById('cfgWelcomeCh').value,
+            welcomeMessage: document.getElementById('cfgWelcomeMsg').value
+          })
+        });
+        currentConfig = res.config || currentConfig;
+        showToast('Bot settings saved & applied live!', 'ok');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Action: Force Broadcast Update
+    document.getElementById('forceUpdateBtn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/api/actions/check-update', {
+          method: 'POST',
+          body: JSON.stringify({ updateChannelId: document.getElementById('cfgUpdateCh').value })
+        });
+        if (res.sent) showToast('Release update broadcasted!', 'ok');
+        else showToast(res.reason || 'Nothing sent', 'err');
+      } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    document.getElementById('refreshStatusBtn').addEventListener('click', loadPublicStatus);
+    loadPublicStatus();
+    if (adminKey) unlockDashboard(adminKey, true);
+
+    // Lightweight Christmas snowfall
     (function initSnow() {
       const c = document.getElementById('snowCanvas');
       if (!c) return;
@@ -501,15 +998,15 @@
       }
       resize();
       window.addEventListener('resize', resize);
-      const count = Math.min(60, Math.max(28, Math.round(vw / 26)));
+      const count = Math.min(54, Math.max(24, Math.round(vw / 28)));
       const flakes = Array.from({ length: count }, (_, i) => {
         const l = i % 3;
         return {
           x: Math.random() * vw, y: Math.random() * vh,
-          r: l === 0 ? 1.1 : l === 1 ? 1.8 : 2.5,
-          speed: (l === 0 ? 14 : l === 1 ? 24 : 34) + Math.random() * 8,
-          drift: 10 + l * 7, phase: Math.random() * Math.PI * 2,
-          alpha: l === 0 ? 0.22 : l === 1 ? 0.45 : 0.72
+          r: l === 0 ? 1.0 : l === 1 ? 1.7 : 2.3,
+          speed: (l === 0 ? 14 : l === 1 ? 23 : 33) + Math.random() * 8,
+          drift: 10 + l * 6, phase: Math.random() * Math.PI * 2,
+          alpha: l === 0 ? 0.2 : l === 1 ? 0.42 : 0.68
         };
       });
       const start = performance.now();
