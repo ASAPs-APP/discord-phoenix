@@ -773,9 +773,21 @@ http.createServer(async (req, res) => {
           .setColor(BRAND_COLOR)
           .setTitle(String(body.title || 'Select Your Roles').slice(0, 200))
           .setDescription(String(body.description || 'Click a button below to add or remove a role.').slice(0, 1500))
-          .setImage(BANNERS.roles)
           .setFooter({ text: 'ASAPs · Role Manager' });
-        await ch.send({ embeds: [embed], components: [row] });
+        const files = [];
+        const imageData = String(body.imageData || '').trim();
+        const imageUrl = String(body.imageUrl || '').trim();
+        const imageName = String(body.imageName || 'roles.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'roles.png';
+        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
+          const buf = Buffer.from(imageData.split(',')[1], 'base64');
+          files.push(new AttachmentBuilder(buf, { name: imageName }));
+          embed.setImage(`attachment://${imageName}`);
+        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+          embed.setImage(imageUrl);
+        } else {
+          embed.setImage(BANNERS.roles);
+        }
+        await ch.send({ embeds: [embed], components: [row], files });
         return sendJson(req, res, 200, { ok: true });
       }
 
@@ -797,9 +809,21 @@ http.createServer(async (req, res) => {
           .setColor(BRAND_COLOR)
           .setTitle(String(body.title || 'ASAPs Support').slice(0, 200))
           .setDescription(String(body.description || 'Need help with Discord Phoenix, ASAPs Launcher, or updates?\nClick the button below to open a private ticket channel.').slice(0, 1500))
-          .setImage(BANNERS.ticket)
           .setFooter({ text: 'ASAPs · Support Ticket System' });
-        await ch.send({ embeds: [embed], components: [row] });
+        const files = [];
+        const imageData = String(body.imageData || '').trim();
+        const imageUrl = String(body.imageUrl || '').trim();
+        const imageName = String(body.imageName || 'ticket.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'ticket.png';
+        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
+          const buf = Buffer.from(imageData.split(',')[1], 'base64');
+          files.push(new AttachmentBuilder(buf, { name: imageName }));
+          embed.setImage(`attachment://${imageName}`);
+        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+          embed.setImage(imageUrl);
+        } else {
+          embed.setImage(BANNERS.ticket);
+        }
+        await ch.send({ embeds: [embed], components: [row], files });
         return sendJson(req, res, 200, { ok: true });
       }
 
