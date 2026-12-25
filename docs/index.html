@@ -1202,10 +1202,31 @@
         }
       }
       loginBtn.addEventListener('click', () => {
-        const basePath = window.location.pathname.endsWith('/') ? window.location.pathname : window.location.pathname.replace(/[^/]*$/, '');
-        const redirectUri = window.location.origin + basePath + 'bot/';
+        const redirectUri = window.location.origin + window.location.pathname;
         window.location.href = `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds`;
       });
+
+      // Handle Discord OAuth2 Implicit Callback right on this page
+      (async function handleMainAuthCallback() {
+        const hash = window.location.hash || '';
+        if (!hash.includes('access_token=')) return;
+        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const accessToken = params.get('access_token');
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (!accessToken) return;
+        try {
+          const res = await fetch('https://discord-phoenix.onrender.com/api/auth/discord-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accessToken })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.token && data.user) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ token: data.token, user: data.user }));
+            renderAuth();
+          }
+        } catch {}
+      })();
       document.getElementById('ddProfileBtn').addEventListener('click', () => {
         const s = getSession();
         const u = s && s.user ? s.user : null;
