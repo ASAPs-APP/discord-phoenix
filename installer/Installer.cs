@@ -3164,7 +3164,21 @@ static class Program {
             }
         }
 
+        static bool IsTrustedDownloadUrl(string rawUrl) {
+            Uri uri;
+            if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out uri)) return false;
+            if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
+            string host = (uri.Host ?? "").ToLowerInvariant();
+            return host == "github.com"
+                || host.EndsWith(".github.com")
+                || host == "githubusercontent.com"
+                || host.EndsWith(".githubusercontent.com");
+        }
+
         void DownloadFile(string url, string dest, CancellationToken ct) {
+            if (!IsTrustedDownloadUrl(url)) {
+                throw new Exception("Blocked untrusted download URL: " + url);
+            }
             // 1. Resolve final CDN URL & file size (supports HTTP Range)
             string finalUrl = url;
             long total = -1;
