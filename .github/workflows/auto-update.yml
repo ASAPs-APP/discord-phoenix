@@ -4,6 +4,16 @@ on:
   schedule:
     - cron: '0 */12 * * *'
   workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: 'Force rebuild installers even if Discord Phoenix version is unchanged'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: auto-update-discord-phoenix
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -23,50 +33,76 @@ jobs:
         run: |
           $manifest = Invoke-RestMethod -Uri "https://updates.discord.com/distributions/phoenix/manifests/latest?platform=win&arch=x64&channel=development"
           $latest = ($manifest.full.host_version -join ".")
+          if ([string]::IsNullOrWhiteSpace($latest) -or ($latest -notmatch '^\d+(\.\d+)+$')) {
+            Write-Error "Invalid or empty Discord Phoenix version from manifest: '$latest'"
+            exit 1
+          }
           Write-Host "Latest Discord Phoenix version: $latest"
           $currentTag = ""
           $currentTag = (gh release view --json tagName -q .tagName 2>$null)
           $global:LASTEXITCODE = 0
           Write-Host "Current GitHub Release tag: $currentTag"
           $tag = "v$latest"
-          if ($currentTag -eq $tag) {
+          $forceRebuild = "${{ github.event.inputs.force_rebuild }}" -eq "true"
+          if ($currentTag -eq $tag -and -not $forceRebuild) {
             Write-Output "needs_update=false" >> $env:GITHUB_OUTPUT
           } else {
             Write-Output "needs_update=true" >> $env:GITHUB_OUTPUT
+            Write-Output "is_asset_update=$(if ($currentTag -eq $tag) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
             Write-Output "version=$latest" >> $env:GITHUB_OUTPUT
             Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
           }
 
       - name: Setup Node.js 24
-        if: steps.check.outputs.needs_update == 'true'
+        if: steps.check.outputs.needs_update == 'true' && steps.check.outputs.is_asset_update != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
       - name: Build patched Discord Phoenix ZIP
-        if: steps.check.outputs.needs_update == 'true'
+        if: steps.check.outputs.needs_update == 'true' && steps.check.outputs.is_asset_update != 'true'
         shell: pwsh
         run: |
           git clone --depth 1 https://github.com/Vendicated/DiscordPhoenixPatcher.git patcher
           Set-Location patcher
           node scripts/patchDesktop.ts --platform win --architecture x64 --output ../discord-phoenix.zip --force
 
-      - name: Build Setup 1 & Setup 2 installers
+      - name: Download existing Discord Phoenix ZIP for installer rebuild
+        if: steps.check.outputs.needs_update == 'true' && steps.check.outputs.is_asset_update == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.check.outputs.tag }}"
+          gh release download $tag --pattern "discord-phoenix.zip" --clobber
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build Setup 1, Setup 2 & ASAPs Shield installers
         if: steps.check.outputs.needs_update == 'true'
         shell: pwsh
         run: |
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           $ico = "docs\icon.ico"
-          & $csc /target:winexe /optimize+ /win32icon:$ico /out:"DiscordPhoenixSetup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
+          & $csc /warn:4 /warnaserror /target:winexe /optimize+ /win32icon:$ico /out:"DiscordPhoenixSetup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          & $csc /target:winexe /optimize+ /define:INSTANCE2 /win32icon:$ico /out:"DiscordPhoenix2Setup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
+          & $csc /warn:4 /warnaserror /target:winexe /optimize+ /define:INSTANCE2 /win32icon:$ico /out:"DiscordPhoenix2Setup.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $asapsIco = "docs\asaps.ico"
-          & $csc /target:winexe /optimize+ /define:SHIELD_AGENT /win32icon:$asapsIco /out:"ASAPsShield.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
+          & $csc /warn:4 /warnaserror /target:winexe /optimize+ /define:SHIELD_AGENT /win32icon:$asapsIco /out:"ASAPsShield.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll "installer\Installer.cs"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          $installerSrc = Get-Content -Path "installer\Installer.cs" -Raw -Encoding UTF8
+          if ($installerSrc -match 'const\s+string\s+LAUNCHER_VERSION\s*=\s*"([^"]+)"') {
+            $launcherVer = $Matches[1]
+          } else {
+            Write-Error "Could not extract LAUNCHER_VERSION from installer\Installer.cs"
+            exit 1
+          }
+          Write-Host "Extracted LAUNCHER_VERSION: $launcherVer"
+
           $ver = "${{ steps.check.outputs.version }}"
           $zipSha = (Get-FileHash "discord-phoenix.zip" -Algorithm SHA256).Hash.ToLower()
-          @{ version = $ver; launcher_version = "7.3"; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
+          @{ version = $ver; launcher_version = $launcherVer; sha256 = $zipSha; download = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/discord-phoenix.zip" } | ConvertTo-Json -Compress | Set-Content -Path "version.json" -Encoding UTF8
 
       - name: Publish GitHub Release
         if: steps.check.outputs.needs_update == 'true'
@@ -76,4 +112,8 @@ jobs:
         run: |
           $tag = "${{ steps.check.outputs.tag }}"
           $ver = "${{ steps.check.outputs.version }}"
-          gh release create $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --title "Discord Phoenix $ver" --notes "Automated patched Discord Phoenix build $ver (Windows x64)." --latest
+          if ("${{ steps.check.outputs.is_asset_update }}" -eq "true") {
+            gh release upload $tag version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --clobber
+          } else {
+            gh release create $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --title "Discord Phoenix $ver" --notes "Automated patched Discord Phoenix build $ver (Windows x64)." --latest
+          }

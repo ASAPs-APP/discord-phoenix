@@ -36,6 +36,9 @@
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    body:not(.splash-done) {
       overflow: hidden;
     }
 
@@ -253,6 +256,13 @@
       .actions { grid-template-columns: 1fr; }
     }
   </style>
+  <noscript>
+    <style>
+      .splash-root { display: none !important; }
+      body { overflow: auto !important; }
+      .logo, .logo-glow, .reveal { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
 </head>
 <body>
   <!-- Infinity Flow Splash (ASAPs Logo) -->
@@ -310,7 +320,7 @@
 
   <!-- Main Content -->
   <main class="container">
-    <div class="logo-wrap" data-app-hero-logo>
+    <div class="logo-wrap">
       <div class="logo-glow"></div>
       <img class="logo" src="icon.ico" alt="Discord Phoenix" draggable="false" />
     </div>
@@ -323,22 +333,22 @@
     </div>
 
     <div class="actions reveal reveal-3">
-      <button type="button" class="btn btn-primary" onclick="location.href='https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe'">
+      <a class="btn btn-primary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
           <line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
         <span>Download</span>
-      </button>
-      <button type="button" class="btn btn-secondary" onclick="location.href='https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe'">
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe" download>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
           <line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
         <span>Download 2</span>
-      </button>
+      </a>
     </div>
 
     <div class="footer reveal reveal-4">
@@ -351,15 +361,31 @@
   <script>
     document.addEventListener('dragstart', e => e.preventDefault());
 
-    // Fetch live version tag
-    fetch('https://api.github.com/repos/ASAPs-APP/discord-phoenix/releases/latest')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d && d.tag_name) {
-          document.getElementById('ver').textContent = 'Windows x64 · ' + d.tag_name;
+    // Fetch live version tag (cached 5 min in sessionStorage)
+    (function loadLatestVersion() {
+      const CACHE_KEY = 'dp_latest_ver_cache';
+      const TTL_MS = 5 * 60 * 1000;
+      const verEl = document.getElementById('ver');
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+        if (cached && cached.tag && Date.now() - cached.ts < TTL_MS) {
+          verEl.textContent = 'Windows x64 · ' + cached.tag;
+          return;
         }
-      })
-      .catch(() => {});
+      } catch {}
+
+      fetch('https://api.github.com/repos/ASAPs-APP/discord-phoenix/releases/latest')
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.tag_name) {
+            verEl.textContent = 'Windows x64 · ' + d.tag_name;
+            try {
+              sessionStorage.setItem(CACHE_KEY, JSON.stringify({ tag: d.tag_name, ts: Date.now() }));
+            } catch {}
+          }
+        })
+        .catch(() => {});
+    })();
 
     // Infinity Flow Splash Engine
     (function runInfinityFlowSplash() {
@@ -418,9 +444,7 @@
       let phaseStart = mountTime;
       let skipRequested = false;
       let done = false;
-
-      let hasTarget = false;
-      let morphDx = 0, morphDy = 0, morphScale = 1, exitDuration = FADE_MS;
+      let exitDuration = FADE_MS;
 
       root.addEventListener('click', () => {
         if (performance.now() - mountTime >= 220) skipRequested = true;
@@ -432,7 +456,6 @@
         applyFull();
         root.style.pointerEvents = 'none';
         root.style.cursor = 'default';
-        hasTarget = false;
         exitDuration = reduced ? 140 : FADE_MS;
       }
 
@@ -470,19 +493,12 @@
             document.body.classList.add('splash-done');
           }
 
-          if (hasTarget) {
-            const s = 1 + e * (morphScale - 1);
-            svg.style.transform = `translate3d(${(e * morphDx).toFixed(2)}px, ${(e * morphDy).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
-            svg.style.opacity = String(1 - Math.max(0, (u - 0.55) / 0.45));
-          } else {
-            svg.style.transform = `scale(${(1 + 0.03 * e).toFixed(4)})`;
-            svg.style.opacity = String(1 - e);
-          }
+          svg.style.transform = `scale(${(1 + 0.03 * e).toFixed(4)})`;
+          svg.style.opacity = String(1 - e);
 
           if (u >= 1) {
             done = true;
             document.body.classList.add('splash-done');
-            document.body.style.overflow = '';
             root.remove();
             return;
           }

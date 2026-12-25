@@ -31,26 +31,26 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.3.0.0")]
-[assembly: AssemblyFileVersion("7.3.0.0")]
+[assembly: AssemblyVersion("7.4.0.0")]
+[assembly: AssemblyFileVersion("7.4.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.3";
+    const string LAUNCHER_VERSION = "7.4";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
 #if INSTANCE2
-    const bool IS_SECOND = true;
+    static readonly bool IS_SECOND = true;
     const string APP_NAME = "Discord Phoenix 2";
     const string SETUP_TITLE = "Discord Phoenix 2";
     const string UNINSTALL_KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DiscordPhoenix2";
     const string RUN_VALUE = "DiscordPhoenix2";
     const string LAUNCHER_URL = BASE_URL + "/DiscordPhoenix2Setup.exe";
 #else
-    const bool IS_SECOND = false;
+    static readonly bool IS_SECOND = false;
     const string APP_NAME = "Discord Phoenix";
     const string SETUP_TITLE = "Discord Phoenix";
     const string UNINSTALL_KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DiscordPhoenix";
@@ -190,18 +190,6 @@ static class Program {
             Application.Run(new InstallerForm(false, null, false, true));
             return;
         }
-        if (args.Length >= 1 && string.Equals(args[0], "--uninstall", StringComparison.OrdinalIgnoreCase)) {
-            RunUninstall();
-            return;
-        }
-        if (args.Length >= 1 && string.Equals(args[0], "--finish-self-update", StringComparison.OrdinalIgnoreCase)) {
-            FinishSelfUpdate();
-            return;
-        }
-        if (args.Length >= 1 && string.Equals(args[0], "--fivem-guard", StringComparison.OrdinalIgnoreCase)) {
-            RunFiveMGuard();
-            return;
-        }
         if (args.Length >= 1 && string.Equals(args[0], "--test-shield", StringComparison.OrdinalIgnoreCase)) {
             string customDir = args.Length >= 2 ? args[1] : null;
             var procs = FindSuspiciousProcesses();
@@ -213,6 +201,22 @@ static class Program {
             lines.Add("FILES=" + files.Count);
             foreach (var f in files) lines.Add("FILE:" + f);
             File.WriteAllLines(outPath, lines.ToArray(), Encoding.UTF8);
+            return;
+        }
+#if SHIELD_AGENT
+        RunFiveMGuard();
+        return;
+#else
+        if (args.Length >= 1 && string.Equals(args[0], "--uninstall", StringComparison.OrdinalIgnoreCase)) {
+            RunUninstall();
+            return;
+        }
+        if (args.Length >= 1 && string.Equals(args[0], "--finish-self-update", StringComparison.OrdinalIgnoreCase)) {
+            FinishSelfUpdate();
+            return;
+        }
+        if (args.Length >= 1 && string.Equals(args[0], "--fivem-guard", StringComparison.OrdinalIgnoreCase)) {
+            RunFiveMGuard();
             return;
         }
         bool isLaunchMode = args.Length > 0 && string.Equals(args[0], "--launch", StringComparison.OrdinalIgnoreCase);
@@ -247,6 +251,7 @@ static class Program {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new InstallerForm(false, null));
+#endif
     }
 
     static void CleanupTempLauncher() {
@@ -286,13 +291,24 @@ static class Program {
         string installDir = InstallDir;
         string launcherPath = Path.Combine(installDir, "Launcher.exe");
         string selfPath = Application.ExecutablePath;
+        bool copied = false;
         for (int i = 0; i < 15; i++) {
             try {
                 File.Copy(selfPath, launcherPath, true);
+                copied = true;
                 break;
             } catch {
-                Thread.Sleep(200);
+                Thread.Sleep(250);
             }
+        }
+        if (!copied) {
+            MessageBox.Show(
+                "ไม่สามารถอัปเดต Launcher.exe ได้ (ไฟล์กำลังถูกใช้งานอยู่)\nกรุณาปิดโปรแกรมแล้วลองใหม่อีกครั้ง",
+                SETUP_TITLE,
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+            return;
         }
         try {
             string ver = File.Exists(VersionFile) ? File.ReadAllText(VersionFile).Trim() : "latest";
@@ -318,13 +334,33 @@ static class Program {
         } catch { }
     }
 
+    static bool IsNewerVersion(string remote, string local) {
+        if (string.IsNullOrEmpty(remote) || string.IsNullOrEmpty(local)) return false;
+        string rn = remote.Trim().TrimStart('v', 'V');
+        string ln = local.Trim().TrimStart('v', 'V');
+        if (rn.IndexOf('.') < 0) rn += ".0";
+        if (ln.IndexOf('.') < 0) ln += ".0";
+        Version rv, lv;
+        if (Version.TryParse(rn, out rv) && Version.TryParse(ln, out lv)) {
+            return rv > lv;
+        }
+        return false;
+    }
+
     static void KillProcessesByName(List<string> names) {
         foreach (var name in names) {
+            Process[] procs = null;
             try {
-                foreach (var p in Process.GetProcessesByName(name)) {
-                    try { p.Kill(); } catch { }
+                procs = Process.GetProcessesByName(name);
+                for (int i = 0; i < procs.Length; i++) {
+                    try { procs[i].Kill(); } catch { }
                 }
             } catch { }
+            finally {
+                if (procs != null) {
+                    for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+                }
+            }
         }
     }
 
@@ -340,8 +376,11 @@ static class Program {
         var hits = new List<string>();
         string fivemPlugins = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app", "plugins");
         string fivemMods = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiveM", "FiveM.app", "mods");
+        Process[] procs = null;
         try {
-            foreach (var p in Process.GetProcesses()) {
+            procs = Process.GetProcesses();
+            for (int i = 0; i < procs.Length; i++) {
+                var p = procs[i];
                 try {
                     string name = (p.ProcessName ?? "").ToLowerInvariant();
                     string title = "";
@@ -380,6 +419,11 @@ static class Program {
                 } catch { }
             }
         } catch { }
+        finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
         return hits;
     }
 
@@ -392,15 +436,111 @@ static class Program {
                buf[offset + peOff + 2] == 0x00 && buf[offset + peOff + 3] == 0x00; // "PE\0\0"
     }
 
+    static byte[] ReadAllBytesShared(string path) {
+        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+            long len = fs.Length;
+            byte[] buf = new byte[len];
+            int offset = 0;
+            while (offset < len) {
+                int n = fs.Read(buf, offset, (int)(len - offset));
+                if (n <= 0) break;
+                offset += n;
+            }
+            if (offset == len) return buf;
+            byte[] trimmed = new byte[offset];
+            Array.Copy(buf, 0, trimmed, 0, offset);
+            return trimmed;
+        }
+    }
+
     static bool ContainsAsciiMarker(byte[] data, int start, int length, string[] markers) {
-        if (data == null || length <= 0) return false;
-        int len = Math.Min(length, data.Length - start);
-        if (len <= 0) return false;
-        string text = Encoding.ASCII.GetString(data, start, len);
-        foreach (var marker in markers) {
-            if (text.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (data == null || length <= 0 || start < 0 || start >= data.Length) return false;
+        int end = Math.Min(data.Length, start + length);
+        for (int m = 0; m < markers.Length; m++) {
+            string marker = markers[m];
+            int mLen = marker.Length;
+            if (mLen == 0 || end - start < mLen) continue;
+            byte firstLower = (byte)char.ToLowerInvariant(marker[0]);
+            int lastStart = end - mLen;
+            for (int i = start; i <= lastStart; i++) {
+                byte b = data[i];
+                if (b >= 65 && b <= 90) b = (byte)(b + 32);
+                if (b != firstLower) continue;
+                bool ok = true;
+                for (int j = 1; j < mLen; j++) {
+                    byte bj = data[i + j];
+                    if (bj >= 65 && bj <= 90) bj = (byte)(bj + 32);
+                    byte mj = (byte)char.ToLowerInvariant(marker[j]);
+                    if (bj != mj) { ok = false; break; }
+                }
+                if (ok) return true;
+            }
         }
         return false;
+    }
+
+    static int FindPngEndOffset(byte[] data) {
+        if (data == null || data.Length < 8 + 12) return -1;
+        // Verify PNG signature: 89 50 4E 47 0D 0A 1A 0A
+        if (data[0] != 0x89 || data[1] != 0x50 || data[2] != 0x4E || data[3] != 0x47 ||
+            data[4] != 0x0D || data[5] != 0x0A || data[6] != 0x1A || data[7] != 0x0A) {
+            return -1;
+        }
+        int pos = 8;
+        while (pos <= data.Length - 12) {
+            uint chunkLen = ((uint)data[pos] << 24) | ((uint)data[pos + 1] << 16) |
+                            ((uint)data[pos + 2] << 8) | data[pos + 3];
+            bool isIend = data[pos + 4] == 0x49 && data[pos + 5] == 0x45 &&
+                          data[pos + 6] == 0x4E && data[pos + 7] == 0x44;
+            long nextPos = (long)pos + 12L + chunkLen;
+            if (nextPos > data.Length) return -1;
+            if (isIend) return (int)nextPos;
+            pos = (int)nextPos;
+        }
+        return -1;
+    }
+
+    static int FindJpegEndOffset(byte[] data) {
+        if (data == null || data.Length < 4) return -1;
+        if (data[0] != 0xFF || data[1] != 0xD8) return -1; // SOI
+        int pos = 2;
+        while (pos < data.Length - 1) {
+            if (data[pos] != 0xFF) return -1;
+            // Skip fill 0xFF bytes
+            while (pos < data.Length && data[pos] == 0xFF) pos++;
+            if (pos >= data.Length) return -1;
+            byte marker = data[pos++];
+            if (marker == 0xD9) return pos; // EOI
+            if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+                continue; // Standalone markers with no length field
+            }
+            if (pos + 2 > data.Length) return -1;
+            int segLen = (data[pos] << 8) | data[pos + 1];
+            if (segLen < 2 || pos + segLen > data.Length) return -1;
+            pos += segLen;
+            if (marker == 0xDA) {
+                // Start of Scan: walk entropy-coded data forward to unescaped marker
+                while (pos < data.Length - 1) {
+                    if (data[pos] == 0xFF) {
+                        int mPos = pos;
+                        while (mPos < data.Length && data[mPos] == 0xFF) mPos++;
+                        if (mPos >= data.Length) return -1;
+                        byte nextM = data[mPos];
+                        if (nextM == 0x00 || (nextM >= 0xD0 && nextM <= 0xD7)) {
+                            pos = mPos + 1; // Byte-stuffed 0xFF or restart marker
+                            continue;
+                        }
+                        if (nextM == 0xD9) {
+                            return mPos + 1; // First real EOI after SOS
+                        }
+                        pos = mPos - 1; // Let outer loop parse the next segment
+                        break;
+                    }
+                    pos++;
+                }
+            }
+        }
+        return -1;
     }
 
     static bool IsDisguisedOrPolyglotFile(string file, string ext) {
@@ -409,53 +549,22 @@ static class Program {
             if (!fi.Exists || fi.Length < 64) return false;
 
             // 1. Disguised PE executable/DLL masquerading as image/text/shader
-            if (NON_EXEC_DISGUISE_EXTS.Contains(ext)) {
-                byte[] head = new byte[Math.Min(4096, (int)fi.Length)];
-                using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
-                    int n = fs.Read(head, 0, head.Length);
-                    if (HasValidPeHeader(head, 0, n)) return true;
+            if (!NON_EXEC_DISGUISE_EXTS.Contains(ext)) return false;
 
-                    // Fast-path for normal PNG/JPEG: check EOF marker at end of file without reading whole file
-                    if ((ext == ".png" || ext == ".jpg" || ext == ".jpeg") && fi.Length > 1024 && fi.Length <= 20 * 1024 * 1024) {
-                        byte[] tail = new byte[16];
-                        fs.Seek(-16, SeekOrigin.End);
-                        int tn = fs.Read(tail, 0, 16);
-                        if (ext == ".png" && tn >= 8 &&
-                            tail[tn - 8] == 0x49 && tail[tn - 7] == 0x45 && tail[tn - 6] == 0x4E && tail[tn - 5] == 0x44 &&
-                            tail[tn - 4] == 0xAE && tail[tn - 3] == 0x42 && tail[tn - 2] == 0x60 && tail[tn - 1] == 0x82) {
-                            return false; // Clean PNG ending exactly at IEND
-                        }
-                        if ((ext == ".jpg" || ext == ".jpeg") && tn >= 2 &&
-                            tail[tn - 2] == 0xFF && tail[tn - 1] == 0xD9) {
-                            return false; // Clean JPEG ending exactly at EOI
-                        }
-                    } else {
-                        return false;
-                    }
-                }
-            } else {
+            byte[] head = new byte[Math.Min(4096, (int)fi.Length)];
+            using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+                int n = fs.Read(head, 0, head.Length);
+                if (HasValidPeHeader(head, 0, n)) return true;
+            }
+
+            if ((ext != ".png" && ext != ".jpg" && ext != ".jpeg") || fi.Length > 20 * 1024 * 1024) {
                 return false;
             }
 
-            // 2. Slow-path only for PNG/JPEG that actually has trailing data after EOF
-            byte[] all = File.ReadAllBytes(file);
-            int trailStart = -1;
-            if (ext == ".png") {
-                for (int i = all.Length - 8; i >= 8; i--) {
-                    if (all[i] == 0x49 && all[i + 1] == 0x45 && all[i + 2] == 0x4E && all[i + 3] == 0x44 &&
-                        all[i + 4] == 0xAE && all[i + 5] == 0x42 && all[i + 6] == 0x60 && all[i + 7] == 0x82) {
-                        trailStart = i + 8;
-                        break;
-                    }
-                }
-            } else {
-                for (int i = all.Length - 2; i >= 2; i--) {
-                    if (all[i] == 0xFF && all[i + 1] == 0xD9) {
-                        trailStart = i + 2;
-                        break;
-                    }
-                }
-            }
+            // 2. Forward-parse PNG chunks / JPEG segments to find true EOF (cannot be bypassed by trailing FF D9 / IEND bytes)
+            byte[] all = ReadAllBytesShared(file);
+            int trailStart = ext == ".png" ? FindPngEndOffset(all) : FindJpegEndOffset(all);
+
             if (trailStart > 0 && all.Length - trailStart > 256) {
                 int trailLen = all.Length - trailStart;
                 for (int i = trailStart; i <= all.Length - 0x44; i++) {
@@ -477,7 +586,7 @@ static class Program {
             if (ext == ".addon" || ext == ".addon64" || ext == ".addon32") {
                 var fi = new FileInfo(file);
                 if (fi.Exists && fi.Length <= 25 * 1024 * 1024) {
-                    byte[] data = File.ReadAllBytes(file);
+                    byte[] data = ReadAllBytesShared(file);
                     if (ContainsAsciiMarker(data, 0, data.Length, CHEAT_BINARY_MARKERS) ||
                         ContainsAsciiMarker(data, 0, data.Length, ADDON_INJECT_MARKERS)) {
                         return true;
@@ -497,7 +606,6 @@ static class Program {
             FileVersionInfo vi = FileVersionInfo.GetVersionInfo(file);
             string prod = (vi.ProductName ?? "").ToLowerInvariant();
             string comp = (vi.CompanyName ?? "").ToLowerInvariant();
-            string desc = (vi.FileDescription ?? "").ToLowerInvariant();
 
             bool isGenuineReShade = prod.Contains("reshade") && comp.Contains("crosire") && info.Length >= 500000;
             bool isLegitGraphicsMod = comp.Contains("vorontsov") || prod.Contains("enb") || prod.Contains("dxvk");
@@ -509,7 +617,7 @@ static class Program {
 
             // Even if metadata claims ReShade/crosire, verify binary has no FiveM cheat/executor markers
             if (info.Length <= 30 * 1024 * 1024) {
-                byte[] data = File.ReadAllBytes(file);
+                byte[] data = ReadAllBytesShared(file);
                 if (ContainsAsciiMarker(data, 0, data.Length, CHEAT_BINARY_MARKERS)) {
                     return true;
                 }
@@ -630,13 +738,14 @@ static class Program {
                 Arguments = "-Scan -ScanType 3 -File \"" + targetPath + "\" -DisableRemediation",
                 WindowStyle = ProcessWindowStyle.Hidden,
                 CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                UseShellExecute = false
             };
             using (var proc = Process.Start(psi)) {
-                string output = proc.StandardOutput.ReadToEnd();
-                proc.WaitForExit(120000);
+                if (proc == null) return null;
+                if (!proc.WaitForExit(120000)) {
+                    try { proc.Kill(); } catch { }
+                    return null;
+                }
                 if (proc.ExitCode == 2) {
                     return "Microsoft Defender ตรวจพบไวรัสหรือไฟล์อันตรายในไฟล์ติดตั้ง!";
                 }
@@ -690,7 +799,12 @@ static class Program {
                 if (!expected.TryGetValue(rel, out expHash)) {
                     return "พบไฟล์แปลกปลอมถูกฝังเพิ่มเข้ามา: " + rel;
                 }
-                string actualHash = ComputeSha256(file);
+                string actualHash;
+                try {
+                    actualHash = ComputeSha256(file);
+                } catch {
+                    return "ไม่สามารถตรวจสอบไฟล์ได้: " + rel;
+                }
                 if (!string.Equals(actualHash, expHash, StringComparison.OrdinalIgnoreCase)) {
                     return "ไฟล์ถูกแก้ไขดัดแปลง (SHA-256 ไม่ตรง): " + rel;
                 }
@@ -700,7 +814,9 @@ static class Program {
                     return "ไฟล์สำคัญหายไป: " + kv.Key;
                 }
             }
-        } catch { }
+        } catch {
+            return "ไม่สามารถตรวจสอบความสมบูรณ์ของไฟล์ได้";
+        }
         return null;
     }
 
@@ -733,6 +849,34 @@ static class Program {
         return appVer;
     }
 
+    static void KillAllInDir(string dir) {
+        string dirPrefix = dir.TrimEnd('\\') + "\\";
+        int selfPid = 0;
+        try {
+            using (var cur = Process.GetCurrentProcess()) { selfPid = cur.Id; }
+        } catch { }
+        Process[] procs = null;
+        try {
+            procs = Process.GetProcesses();
+            for (int i = 0; i < procs.Length; i++) {
+                var proc = procs[i];
+                try {
+                    if (proc.Id == selfPid) continue;
+                    string path = proc.MainModule != null ? proc.MainModule.FileName : null;
+                    if (!string.IsNullOrEmpty(path) && path.StartsWith(dirPrefix, StringComparison.OrdinalIgnoreCase)) {
+                        proc.Kill();
+                        proc.WaitForExit(3000);
+                    }
+                } catch { }
+            }
+        } catch { }
+        finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
+    }
+
     static void RunUninstall() {
         var res = MessageBox.Show(
             "ต้องการถอนการติดตั้ง " + APP_NAME + " ออกจากเครื่องหรือไม่?",
@@ -743,14 +887,7 @@ static class Program {
         if (res != DialogResult.Yes) return;
 
         string installDir = InstallDir;
-        foreach (var proc in Process.GetProcessesByName(IS_SECOND ? "DiscordDevelopment2" : "DiscordDevelopment")) {
-            try {
-                if (proc.MainModule != null && proc.MainModule.FileName.StartsWith(installDir, StringComparison.OrdinalIgnoreCase)) {
-                    proc.Kill();
-                    proc.WaitForExit(3000);
-                }
-            } catch { }
-        }
+        KillAllInDir(installDir);
 
         try {
             string desktopLnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), APP_NAME + ".lnk");
@@ -769,17 +906,17 @@ static class Program {
             }
         } catch { }
 
+        MessageBox.Show("ถอนการติดตั้ง " + APP_NAME + " เรียบร้อยแล้ว", APP_NAME + " Uninstall", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
         try {
             Process.Start(new ProcessStartInfo {
                 FileName = "cmd.exe",
-                Arguments = "/c ping 127.0.0.1 -n 2 >nul & rmdir /s /q \"" + installDir + "\"",
+                Arguments = "/c ping 127.0.0.1 -n 4 >nul & rmdir /s /q \"" + installDir + "\"",
                 WindowStyle = ProcessWindowStyle.Hidden,
                 CreateNoWindow = true,
                 UseShellExecute = false
             });
         } catch { }
-
-        MessageBox.Show("ถอนการติดตั้ง " + APP_NAME + " เรียบร้อยแล้ว", APP_NAME + " Uninstall", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     static void RegisterStartupEntry(string launcherPath) {
@@ -815,53 +952,73 @@ static class Program {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
 
     static bool TryFocusExistingInstance() {
         string procName = IS_SECOND ? "DiscordDevelopment2" : "DiscordDevelopment";
-        string installDir = InstallDir;
+        string installDirPrefix = InstallDir.TrimEnd('\\') + "\\";
         var pids = new HashSet<uint>();
+        Process[] procs = null;
         try {
-            foreach (var p in Process.GetProcessesByName(procName)) {
+            procs = Process.GetProcessesByName(procName);
+            for (int i = 0; i < procs.Length; i++) {
                 try {
-                    string path = p.MainModule != null ? p.MainModule.FileName : null;
-                    if (!string.IsNullOrEmpty(path) && path.StartsWith(installDir, StringComparison.OrdinalIgnoreCase)) {
-                        pids.Add((uint)p.Id);
+                    string path = procs[i].MainModule != null ? procs[i].MainModule.FileName : null;
+                    if (!string.IsNullOrEmpty(path) && path.StartsWith(installDirPrefix, StringComparison.OrdinalIgnoreCase)) {
+                        pids.Add((uint)procs[i].Id);
                     }
-                } catch {
-                    pids.Add((uint)p.Id);
-                }
+                } catch { }
             }
         } catch { }
+        finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
         if (pids.Count == 0) return false;
 
-        IntPtr targetHwnd = IntPtr.Zero;
+        const uint GW_OWNER = 4;
+        const int GWL_STYLE = -16;
+        const int WS_CAPTION = 0x00C00000;
+
+        IntPtr visibleHwnd = IntPtr.Zero;
+        IntPtr hiddenHwnd = IntPtr.Zero;
         try {
             EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
                 uint pid;
                 GetWindowThreadProcessId(hWnd, out pid);
                 if (!pids.Contains(pid)) return true;
+                if (GetWindow(hWnd, GW_OWNER) != IntPtr.Zero) return true;
                 var sb = new StringBuilder(256);
                 int len = GetWindowText(hWnd, sb, sb.Capacity);
                 if (len > 0) {
                     string title = sb.ToString();
                     if (title.IndexOf("Discord", StringComparison.OrdinalIgnoreCase) >= 0 &&
                         title.IndexOf("couldn't start", StringComparison.OrdinalIgnoreCase) < 0) {
-                        targetHwnd = hWnd;
-                        return false;
+                        if (IsWindowVisible(hWnd)) {
+                            visibleHwnd = hWnd;
+                            return false;
+                        }
+                        if (hiddenHwnd == IntPtr.Zero && (GetWindowLong(hWnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) {
+                            hiddenHwnd = hWnd;
+                        }
                     }
                 }
                 return true;
             }, IntPtr.Zero);
         } catch { }
 
-        if (targetHwnd != IntPtr.Zero) {
-            try {
-                ShowWindow(targetHwnd, 5); // SW_SHOW (restores if hidden in tray)
-                if (IsIconic(targetHwnd)) ShowWindow(targetHwnd, 9); // SW_RESTORE
-                SetForegroundWindow(targetHwnd);
-            } catch { }
-        }
+        IntPtr targetHwnd = visibleHwnd != IntPtr.Zero ? visibleHwnd : hiddenHwnd;
+        if (targetHwnd == IntPtr.Zero) return false;
+
+        try {
+            ShowWindow(targetHwnd, 5); // SW_SHOW (restores if hidden in tray)
+            if (IsIconic(targetHwnd)) ShowWindow(targetHwnd, 9); // SW_RESTORE
+            SetForegroundWindow(targetHwnd);
+        } catch { }
         return true;
     }
 
@@ -894,13 +1051,13 @@ static class Program {
     }
 
     static void EnsureShieldBinary(bool forceUpdate) {
+        string shieldPath = ShieldExePath;
+        string tmp = shieldPath + ".new";
         try {
-            string shieldPath = ShieldExePath;
             if (!forceUpdate && File.Exists(shieldPath) && new FileInfo(shieldPath).Length > 40000) return;
             Directory.CreateDirectory(Path.GetDirectoryName(shieldPath));
-            string tmp = shieldPath + ".new";
             var req = (HttpWebRequest)WebRequest.Create(SHIELD_URL);
-            req.UserAgent = "DiscordPhoenixUpdater/7.1";
+            req.UserAgent = "DiscordPhoenixUpdater/7.4";
             req.Timeout = 8000;
             req.ReadWriteTimeout = 10000;
             req.AllowAutoRedirect = true;
@@ -911,15 +1068,52 @@ static class Program {
             }
             if (new FileInfo(tmp).Length > 40000) {
                 if (forceUpdate) {
-                    foreach (var p in Process.GetProcessesByName("ASAPsShield")) {
-                        try { p.Kill(); } catch { }
+                    Process[] procs = null;
+                    try {
+                        procs = Process.GetProcessesByName("ASAPsShield");
+                        for (int i = 0; i < procs.Length; i++) {
+                            try {
+                                procs[i].Kill();
+                                procs[i].WaitForExit(3000);
+                            } catch { }
+                        }
+                    } catch { }
+                    finally {
+                        if (procs != null) {
+                            for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+                        }
                     }
-                    Thread.Sleep(200);
                 }
-                File.Copy(tmp, shieldPath, true);
-                try { File.Delete(tmp); } catch { }
+                for (int i = 0; i < 5; i++) {
+                    try {
+                        File.Copy(tmp, shieldPath, true);
+                        break;
+                    } catch {
+                        Thread.Sleep(200);
+                    }
+                }
             }
         } catch { }
+        finally {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+        }
+    }
+
+    static void StartFiveMGuardProcess() {
+        string shieldPath = ShieldExePath;
+        string target = (File.Exists(shieldPath) && new FileInfo(shieldPath).Length > 40000)
+            ? shieldPath
+            : Path.Combine(InstallDir, "Launcher.exe");
+        if (File.Exists(target)) {
+            Process.Start(new ProcessStartInfo {
+                FileName = target,
+                Arguments = "--fivem-guard",
+                WorkingDirectory = Path.GetDirectoryName(target),
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                UseShellExecute = false
+            });
+        }
     }
 
     static void EnsureFiveMGuardRunning() {
@@ -928,22 +1122,20 @@ static class Program {
             using (var m = new Mutex(false, "Local\\ASAPs_FiveM_Shield_Guard", out createdNew)) {
                 if (!createdNew) return; // Already running
             }
-            Task.Run(() => {
+            string shieldPath = ShieldExePath;
+            if (File.Exists(shieldPath) && new FileInfo(shieldPath).Length > 40000) {
+                StartFiveMGuardProcess();
+                return;
+            }
+            // Use a foreground thread so CLR waits for download & launch even if Main exits
+            var th = new Thread(() => {
                 try {
                     EnsureShieldBinary(false);
-                    string target = File.Exists(ShieldExePath) ? ShieldExePath : Path.Combine(InstallDir, "Launcher.exe");
-                    if (File.Exists(target)) {
-                        Process.Start(new ProcessStartInfo {
-                            FileName = target,
-                            Arguments = "--fivem-guard",
-                            WorkingDirectory = Path.GetDirectoryName(target),
-                            WindowStyle = ProcessWindowStyle.Hidden,
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        });
-                    }
+                    StartFiveMGuardProcess();
                 } catch { }
             });
+            th.IsBackground = false;
+            th.Start();
         } catch { }
     }
 
@@ -995,16 +1187,23 @@ static class Program {
     }
 
     static void KillFiveMProcesses() {
+        Process[] procs = null;
         try {
-            foreach (var p in Process.GetProcesses()) {
+            procs = Process.GetProcesses();
+            for (int i = 0; i < procs.Length; i++) {
                 try {
-                    string n = (p.ProcessName ?? "").ToLowerInvariant();
+                    string n = (procs[i].ProcessName ?? "").ToLowerInvariant();
                     if (n == "fivem" || n.StartsWith("fivem_")) {
-                        p.Kill();
+                        procs[i].Kill();
                     }
                 } catch { }
             }
         } catch { }
+        finally {
+            if (procs != null) {
+                for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+            }
+        }
     }
 
     static void RunFiveMGuard() {
@@ -1012,16 +1211,27 @@ static class Program {
         using (var mutex = new Mutex(true, "Local\\ASAPs_FiveM_Shield_Guard", out createdNew)) {
             if (!createdNew) return;
 
+            try {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+            } catch { }
+
             DateTime? fivemDetectedAt = null;
             bool checkedThisSession = false;
+            DateTime graceUntil = DateTime.UtcNow.AddSeconds(30);
+            int idleTicks = 0;
 
             while (true) {
                 try {
-                    // Exit guard cleanly if no Discord Phoenix instance is running anymore
+                    // Exit guard cleanly if no Discord Phoenix instance is running anymore (after grace period)
                     bool discordAlive = HasProcessNamed("DiscordDevelopment") || HasProcessNamed("DiscordDevelopment2");
                     bool fivemAlive = IsFiveMRunning();
                     if (!discordAlive && !fivemAlive) {
-                        return;
+                        if (DateTime.UtcNow >= graceUntil && ++idleTicks >= 2) {
+                            return;
+                        }
+                    } else {
+                        idleTicks = 0;
                     }
 
                     if (fivemAlive) {
@@ -1037,8 +1247,6 @@ static class Program {
                                 var allItems = new List<string>();
                                 foreach (var p in badProcs) allItems.Add("[Process] " + p);
                                 foreach (var f in badFiles) allItems.Add(f);
-                                Application.EnableVisualStyles();
-                                Application.SetCompatibleTextRenderingDefault(false);
                                 string actionLabel = badFiles.Count > 0 ? "ลบไฟล์ & ปิดโปร" : "ปิดโปรแกรม";
                                 using (var dlg = new ShieldAlertForm("ASAPs Shield ปิด FiveM (ตรวจพบสิ่งผิดปกติ)", allItems, actionLabel, "ปิด")) {
                                     if (dlg.ShowDialog() == DialogResult.Yes) {
@@ -1075,6 +1283,12 @@ static class Program {
         readonly List<string> items;
         readonly string primaryBtnText;
         readonly string secondaryBtnText;
+        readonly Font fBrand;
+        readonly Font fTitle;
+        readonly Font fItem;
+        readonly Font fBtn;
+        readonly StringFormat sfLeft;
+        readonly StringFormat sfCenter;
 
         Rectangle primaryRect;
         Rectangle secondaryRect;
@@ -1085,6 +1299,13 @@ static class Program {
             this.items = items ?? new List<string>();
             this.primaryBtnText = primaryBtnText;
             this.secondaryBtnText = secondaryBtnText;
+
+            fBrand = new Font("Segoe UI", 7.8f, FontStyle.Bold);
+            fTitle = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+            fItem = new Font("Segoe UI", 8.2f, FontStyle.Regular);
+            fBtn = new Font("Segoe UI", 8.8f, FontStyle.Bold);
+            sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath, FormatFlags = StringFormatFlags.NoWrap };
+            sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
             Text = "ASAPs Shield";
             FormBorderStyle = FormBorderStyle.None;
@@ -1152,7 +1373,9 @@ static class Program {
             try { DwmSetWindowAttribute(Handle, 33, ref pref, sizeof(int)); } catch { }
             try { DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int)); } catch { }
             using (var rgn = InstallerForm.RoundedRectPublic(new RectangleF(0, 0, Width, Height), 12f)) {
+                var old = Region;
                 Region = new Region(rgn);
+                if (old != null) old.Dispose();
             }
         }
 
@@ -1160,6 +1383,13 @@ static class Program {
             animTimer.Stop();
             animTimer.Dispose();
             logoPath.Dispose();
+            fBrand.Dispose();
+            fTitle.Dispose();
+            fItem.Dispose();
+            fBtn.Dispose();
+            sfLeft.Dispose();
+            sfCenter.Dispose();
+            if (Region != null) { Region.Dispose(); Region = null; }
             base.OnFormClosed(e);
         }
 
@@ -1197,16 +1427,11 @@ static class Program {
             }
             g.Restore(state);
 
-            var sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath, FormatFlags = StringFormatFlags.NoWrap };
-            var sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-
-            using (var fBrand = new Font("Segoe UI", 7.8f, FontStyle.Bold))
             using (var bBrand = new SolidBrush(Color.FromArgb(248, 165, 165))) {
                 g.DrawString("ASAPs Shield", fBrand, bBrand, new RectangleF(38f, 9f, 180f, 16f), sfLeft);
             }
 
             // 3. Title
-            using (var fTitle = new Font("Segoe UI", 10.5f, FontStyle.Bold))
             using (var bTitle = new SolidBrush(Color.FromArgb(245, 246, 250))) {
                 g.DrawString(titleText, fTitle, bTitle, new RectangleF(16f, 34f, w - 32f, 22f), sfLeft);
             }
@@ -1217,7 +1442,6 @@ static class Program {
             using (var boxBrush = new SolidBrush(Color.FromArgb(24, 27, 38))) {
                 g.FillPath(boxBrush, boxPath);
             }
-            using (var fItem = new Font("Segoe UI", 8.2f, FontStyle.Regular))
             using (var bItem = new SolidBrush(Color.FromArgb(205, 212, 226))) {
                 int maxShow = Math.Min(2, items.Count);
                 for (int i = 0; i < maxShow; i++) {
@@ -1236,7 +1460,6 @@ static class Program {
             using (var sBrush = new SolidBrush(hoverBtn == 2 ? Color.FromArgb(48, 52, 68) : Color.FromArgb(34, 37, 50))) {
                 g.FillPath(sBrush, sPath);
             }
-            using (var fBtn = new Font("Segoe UI", 8.8f, FontStyle.Bold))
             using (var bBtn1 = new SolidBrush(Color.White))
             using (var bBtn2 = new SolidBrush(Color.FromArgb(200, 206, 220))) {
                 g.DrawString(primaryBtnText, fBtn, bBtn1, primaryRect, sfCenter);
@@ -1248,9 +1471,6 @@ static class Program {
                 Color.FromArgb(239, 68, 68), Color.FromArgb(245, 158, 11), 0f)) {
                 g.FillRectangle(accent, 0, h - 3.5f, w, 3.5f);
             }
-
-            sfLeft.Dispose();
-            sfCenter.Dispose();
         }
     }
 
@@ -1266,6 +1486,12 @@ static class Program {
         readonly GraphicsPath discordPath;
         readonly System.Windows.Forms.Timer animTimer;
         readonly Stopwatch clock = Stopwatch.StartNew();
+        readonly CancellationTokenSource formCts = new CancellationTokenSource();
+        readonly Font fBrand;
+        readonly Font fTitle;
+        readonly Font fStatus;
+        readonly Font fDetail;
+        readonly StringFormat sfLeft;
 
         string statusText;
         string detailText = "";
@@ -1285,6 +1511,12 @@ static class Program {
             this.previewMode = previewMode;
             this.liveDemo = liveDemo;
             this.launchMode = launchMode;
+
+            fBrand = new Font("Segoe UI", 7.6f, FontStyle.Bold);
+            fTitle = new Font("Segoe UI", 10.8f, FontStyle.Bold);
+            fStatus = new Font("Segoe UI", 8.2f, FontStyle.Regular);
+            fDetail = new Font("Segoe UI", 7.3f, FontStyle.Regular);
+            sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
             this.statusText = previewMode ? "Downloading..." : (launchMode ? "ASAPs Shield..." : (isUpdate ? ("Updating to " + targetVersion + "...") : "Starting setup..."));
             if (previewMode) {
                 this.detailText = "248.4 MB / 713.8 MB · 35%";
@@ -1357,6 +1589,7 @@ static class Program {
         }
 
         async Task RunLaunchSequence() {
+            bool blockedOrTampered = false;
             try {
                 // 1. ASAPs Shield: Processes & FiveM
                 SetUI("ASAPs Shield...", "Scanning system & FiveM", 0.22f, false);
@@ -1369,12 +1602,14 @@ static class Program {
                 });
 
                 if (badProcs != null && badProcs.Count > 0) {
+                    blockedOrTampered = true;
                     Hide();
                     using (var dlg = new ShieldAlertForm("ตรวจพบโปรแกรมช่วยเล่น / Executor", badProcs, "ปิดโปรแกรม", "ปิด")) {
                         if (dlg.ShowDialog() == DialogResult.Yes) {
                             KillProcessesByName(badProcs);
                             await Task.Delay(500);
                             if (await Task.Run(() => FindSuspiciousProcesses().Count > 0)) { Close(); return; }
+                            blockedOrTampered = false;
                             Show();
                         } else {
                             Close();
@@ -1383,11 +1618,13 @@ static class Program {
                     }
                 }
                 if (badFiveM != null && badFiveM.Count > 0) {
+                    blockedOrTampered = true;
                     Hide();
                     using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์ต้องสงสัยใน FiveM", badFiveM, "ลบไฟล์ทั้งหมด", "ปิด")) {
                         if (dlg.ShowDialog() == DialogResult.Yes) {
                             DeleteFilesSafe(badFiveM);
                             if (await Task.Run(() => FindSuspiciousFiveMFiles().Count > 0)) { Close(); return; }
+                            blockedOrTampered = false;
                             Show();
                         } else {
                             Close();
@@ -1403,7 +1640,7 @@ static class Program {
                 await Task.Run(() => FetchRemoteInfo(3500, out remoteVer, out remoteLauncherVer, out remoteSha256));
 
                 if (!string.IsNullOrEmpty(remoteLauncherVer) &&
-                    !string.Equals(remoteLauncherVer, LAUNCHER_VERSION, StringComparison.OrdinalIgnoreCase)) {
+                    IsNewerVersion(remoteLauncherVer, LAUNCHER_VERSION)) {
                     SetUI("Updating ASAPs Launcher...", "v" + remoteLauncherVer, 0.70f, true);
                     bool swapped = await Task.Run(() => TryDownloadAndSwapLauncher());
                     if (swapped) {
@@ -1416,13 +1653,14 @@ static class Program {
                 SetUI("Verifying integrity...", "ASAPs Shield · SHA-256", 0.78f, false);
                 string integrityIssue = await Task.Run(() => VerifyInstallIntegrity(InstallDir));
                 if (integrityIssue != null) {
+                    blockedOrTampered = true;
                     Hide();
                     using (var dlg = new ShieldAlertForm("ตรวจพบไฟล์แอปถูกดัดแปลง", new List<string> { integrityIssue }, "ซ่อมแซมทันที", "ปิด")) {
                         if (dlg.ShowDialog() == DialogResult.Yes) {
                             Show();
                             this.isUpdate = true;
                             this.targetVersion = remoteVer ?? localVer;
-                            await RunInstall();
+                            await RunInstall(true);
                             return;
                         }
                     }
@@ -1434,7 +1672,7 @@ static class Program {
                 if (!string.IsNullOrEmpty(remoteVer) && !string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase)) {
                     this.isUpdate = true;
                     this.targetVersion = remoteVer;
-                    await RunInstall();
+                    await RunInstall(false);
                     return;
                 }
 
@@ -1447,7 +1685,9 @@ static class Program {
                 await Task.Delay(220);
                 Close();
             } catch {
-                try { LaunchApp(); } catch { }
+                if (!blockedOrTampered && File.Exists(ExePath)) {
+                    try { LaunchApp(); } catch { }
+                }
                 Close();
             }
         }
@@ -1496,15 +1736,25 @@ static class Program {
             try { DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int)); } catch { }
             // Fallback rounded region for Windows 10
             using (var rgnPath = RoundedRect(new RectangleF(0, 0, Width, Height), 12f)) {
+                var old = Region;
                 Region = new Region(rgnPath);
+                if (old != null) old.Dispose();
             }
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e) {
+            try { formCts.Cancel(); } catch { }
             animTimer.Stop();
             animTimer.Dispose();
             logoPath.Dispose();
             discordPath.Dispose();
+            fBrand.Dispose();
+            fTitle.Dispose();
+            fStatus.Dispose();
+            fDetail.Dispose();
+            sfLeft.Dispose();
+            if (Region != null) { Region.Dispose(); Region = null; }
+            formCts.Dispose();
             base.OnFormClosed(e);
         }
 
@@ -1624,8 +1874,6 @@ static class Program {
             }
             g.Restore(state);
 
-            var sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-            using (var fBrand = new Font("Segoe UI", 7.6f, FontStyle.Bold))
             using (var bBrand = new SolidBrush(Color.FromArgb(172, 180, 200))) {
                 g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(38f, 9f, 180f, 16f), sfLeft);
             }
@@ -1652,19 +1900,15 @@ static class Program {
             // 4. Right side: App info (48px tall stack matched 1:1 with the 48x48 badge)
             float infoX = 76f;
             float infoW = w - infoX - 14f;
-            using (var fTitle = new Font("Segoe UI", 10.8f, FontStyle.Bold))
             using (var bTitle = new SolidBrush(Color.FromArgb(245, 246, 250))) {
                 g.DrawString(APP_NAME, fTitle, bTitle, new RectangleF(infoX, 38f, infoW, 19f), sfLeft);
             }
-            using (var fStatus = new Font("Segoe UI", 8.2f, FontStyle.Regular))
             using (var bStatus = new SolidBrush(Color.FromArgb(182, 190, 208))) {
                 g.DrawString(statusText, fStatus, bStatus, new RectangleF(infoX, 58f, infoW, 15f), sfLeft);
             }
-            using (var fDetail = new Font("Segoe UI", 7.3f, FontStyle.Regular))
             using (var bDetail = new SolidBrush(Color.FromArgb(124, 132, 154))) {
                 g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 74f, infoW, 14f), sfLeft);
             }
-            sfLeft.Dispose();
 
             // 5. Bottom: Edge-to-edge full-bleed progress bar flush along the bottom edge
             RectangleF barRect = new RectangleF(0f, h - 4f, w, 4f);
@@ -1714,8 +1958,13 @@ static class Program {
         }
 
         void SetUI(string status, string detail, float? pct, bool isIndet) {
+            if (IsDisposed || Disposing || !IsHandleCreated) return;
             if (InvokeRequired) {
-                BeginInvoke((Action)(() => SetUI(status, detail, pct, isIndet)));
+                try {
+                    BeginInvoke((Action)(() => SetUI(status, detail, pct, isIndet)));
+                } catch (ObjectDisposedException) {
+                } catch (InvalidOperationException) {
+                }
                 return;
             }
             if (status != null) statusText = status;
@@ -1725,13 +1974,23 @@ static class Program {
         }
 
         static void KillInDir(string processName, string dir) {
-            foreach (var proc in Process.GetProcessesByName(processName)) {
-                try {
-                    if (proc.MainModule != null && proc.MainModule.FileName.StartsWith(dir, StringComparison.OrdinalIgnoreCase)) {
-                        proc.Kill();
-                        proc.WaitForExit(3000);
-                    }
-                } catch { }
+            string dirPrefix = dir.TrimEnd('\\') + "\\";
+            Process[] procs = null;
+            try {
+                procs = Process.GetProcessesByName(processName);
+                for (int i = 0; i < procs.Length; i++) {
+                    try {
+                        if (procs[i].MainModule != null && procs[i].MainModule.FileName.StartsWith(dirPrefix, StringComparison.OrdinalIgnoreCase)) {
+                            procs[i].Kill();
+                            procs[i].WaitForExit(3000);
+                        }
+                    } catch { }
+                }
+            } catch { }
+            finally {
+                if (procs != null) {
+                    for (int i = 0; i < procs.Length; i++) { try { procs[i].Dispose(); } catch { } }
+                }
             }
         }
 
@@ -1799,62 +2058,94 @@ static class Program {
             return modified;
         }
 
-        async Task RunInstall() {
+        async Task RunInstall(bool isRepair = false) {
+            CancellationToken ct = formCts.Token;
             string tempZip = Path.Combine(Path.GetTempPath(), "discord-phoenix-setup-" + Guid.NewGuid().ToString("N") + ".zip");
             string installDir = InstallDir;
+            string stagingDir = installDir + "_staging_" + Guid.NewGuid().ToString("N");
             string launcherPath = Path.Combine(installDir, "Launcher.exe");
+            bool dirModified = false;
 
             try {
                 SetUI(isUpdate ? "Checking for updates..." : "Checking latest version...", "", 0f, true);
                 string remoteVer = null, remoteLVer = null, expectedSha256 = null;
-                await Task.Run(() => FetchRemoteInfo(6000, out remoteVer, out remoteLVer, out expectedSha256));
-                string ver = targetVersion ?? remoteVer ?? "latest";
+                await Task.Run(() => FetchRemoteInfo(6000, out remoteVer, out remoteLVer, out expectedSha256), ct);
+                if (string.IsNullOrEmpty(expectedSha256)) {
+                    await Task.Run(() => FetchRemoteInfo(10000, out remoteVer, out remoteLVer, out expectedSha256), ct);
+                }
+                if (string.IsNullOrEmpty(expectedSha256)) {
+                    throw new Exception("ASAPs Shield: ไม่สามารถดึงข้อมูล SHA-256 เพื่อตรวจสอบความปลอดภัยของไฟล์ได้");
+                }
+                ct.ThrowIfCancellationRequested();
+
+                string ver = !string.IsNullOrEmpty(remoteVer) ? remoteVer : (targetVersion ?? "latest");
+                string downloadUrl = !string.IsNullOrEmpty(remoteVer)
+                    ? ("https://github.com/ASAPs-APP/discord-phoenix/releases/download/v" + remoteVer + "/discord-phoenix.zip")
+                    : DOWNLOAD_URL;
 
                 SetUI(isUpdate ? "Downloading update..." : "Downloading...", "Connecting...", 0f, true);
-                await Task.Run(() => DownloadFile(DOWNLOAD_URL, tempZip));
+                await Task.Run(() => DownloadFile(downloadUrl, tempZip, ct), ct);
+                ct.ThrowIfCancellationRequested();
 
-                // ASAPs Shield: SHA-256 verification
-                if (!string.IsNullOrEmpty(expectedSha256)) {
-                    SetUI("Verifying file integrity...", "SHA-256 check", 0f, true);
-                    string actualSha = await Task.Run(() => ComputeSha256(tempZip));
-                    if (!string.Equals(actualSha, expectedSha256, StringComparison.OrdinalIgnoreCase)) {
-                        throw new Exception("ASAPs Shield: ค่า SHA-256 ของไฟล์ไม่ตรงกัน (ไฟล์อาจถูกดัดแปลงระหว่างดาวน์โหลด)");
-                    }
+                // ASAPs Shield: Mandatory SHA-256 verification
+                SetUI("Verifying file integrity...", "SHA-256 check", 0f, true);
+                string actualSha = await Task.Run(() => ComputeSha256(tempZip), ct);
+                if (!string.Equals(actualSha, expectedSha256, StringComparison.OrdinalIgnoreCase)) {
+                    throw new Exception("ASAPs Shield: ค่า SHA-256 ของไฟล์ไม่ตรงกัน (ไฟล์อาจถูกดัดแปลงระหว่างดาวน์โหลด)");
                 }
+                ct.ThrowIfCancellationRequested();
 
                 // ASAPs Shield: Real Windows Defender virus scan
                 SetUI("Scanning for viruses...", "Windows Defender", 0f, true);
-                string threat = await Task.Run(() => ScanWithWindowsDefender(tempZip));
+                string threat = await Task.Run(() => ScanWithWindowsDefender(tempZip), ct);
                 if (threat != null) {
                     throw new Exception("ASAPs Shield: " + threat);
                 }
+                ct.ThrowIfCancellationRequested();
 
-                SetUI("Preparing installation...", "", 0f, true);
+                // Extract & patch into sibling staging directory first so failed extraction never breaks existing install
+                SetUI(isUpdate ? "Installing update..." : "Installing...", "Extracting files...", 0f, false);
                 await Task.Run(() => {
-                    KillInDir(IS_SECOND ? "DiscordDevelopment2" : "DiscordDevelopment", installDir);
+                    Directory.CreateDirectory(stagingDir);
+                    ExtractZipWithProgress(tempZip, stagingDir, ct);
+                    ct.ThrowIfCancellationRequested();
+                    if (IS_SECOND) {
+                        string exeOld = Path.Combine(stagingDir, "DiscordDevelopment.exe");
+                        string exeNew = Path.Combine(stagingDir, "DiscordDevelopment2.exe");
+                        if (!File.Exists(exeOld)) {
+                            throw new Exception("ไม่พบไฟล์ DiscordDevelopment.exe ในแพ็กเกจติดตั้ง");
+                        }
+                        if (File.Exists(exeNew)) File.Delete(exeNew);
+                        File.Move(exeOld, exeNew);
+                        PatchTrayGuidDynamic(exeNew);
+                    }
+                }, ct);
+                ct.ThrowIfCancellationRequested();
+
+                SetUI("Preparing installation...", "", 0.95f, true);
+                await Task.Run(() => {
+                    KillAllInDir(installDir);
                     Directory.CreateDirectory(installDir);
                     if (IS_SECOND) {
                         Directory.CreateDirectory(DataDirLocal);
                         Directory.CreateDirectory(DataDirRoaming);
                     }
+                    dirModified = true;
                     foreach (var dir in Directory.GetDirectories(installDir)) {
-                        try { Directory.Delete(dir, true); } catch { }
+                        Directory.Delete(dir, true);
                     }
                     foreach (var file in Directory.GetFiles(installDir)) {
                         if (string.Equals(Path.GetFileName(file), "Launcher.exe", StringComparison.OrdinalIgnoreCase)) continue;
-                        try { File.Delete(file); } catch { }
+                        File.Delete(file);
                     }
-                });
-
-                SetUI(isUpdate ? "Installing update..." : "Installing...", "Extracting files...", 0f, false);
-                await Task.Run(() => {
-                    ExtractZipWithProgress(tempZip, installDir);
-                    if (IS_SECOND) {
-                        string exeOld = Path.Combine(installDir, "DiscordDevelopment.exe");
-                        string exeNew = ExePath;
-                        if (File.Exists(exeNew)) File.Delete(exeNew);
-                        File.Move(exeOld, exeNew);
-                        PatchTrayGuidDynamic(exeNew);
+                    foreach (var dir in Directory.GetDirectories(stagingDir)) {
+                        string dest = Path.Combine(installDir, Path.GetFileName(dir));
+                        Directory.Move(dir, dest);
+                    }
+                    foreach (var file in Directory.GetFiles(stagingDir)) {
+                        string dest = Path.Combine(installDir, Path.GetFileName(file));
+                        if (File.Exists(dest)) File.Delete(dest);
+                        File.Move(file, dest);
                     }
                     File.WriteAllText(VersionFile, ver);
                     WriteInstallIntegrityManifest(installDir);
@@ -1863,7 +2154,7 @@ static class Program {
                     if (!string.Equals(Path.GetFullPath(selfPath), Path.GetFullPath(launcherPath), StringComparison.OrdinalIgnoreCase)) {
                         File.Copy(selfPath, launcherPath, true);
                     }
-                });
+                }, ct);
 
                 SetUI("Creating shortcuts...", "Desktop & Start Menu", 1f, false);
                 string icoPath = Path.Combine(installDir, "app.ico");
@@ -1874,25 +2165,28 @@ static class Program {
                     CreateShortcut(Path.Combine(programs, APP_NAME + ".lnk"), launcherPath, "--launch", installDir, icoPath);
                     RegisterUninstallEntry(installDir, launcherPath, icoPath, ver);
                     RegisterStartupEntry(launcherPath);
-                });
+                }, ct);
 
                 SetUI("Starting " + APP_NAME + "...", "v" + ver, 1f, false);
                 LaunchApp();
                 await Task.Delay(900);
                 Close();
+            } catch (OperationCanceledException) {
+                if (!IsDisposed && !Disposing) Close();
             } catch (Exception ex) {
-                if (isUpdate && File.Exists(ExePath)) {
+                if (isUpdate && !isRepair && !dirModified && File.Exists(ExePath)) {
                     LaunchApp();
-                } else {
+                } else if (!IsDisposed && !Disposing) {
                     MessageBox.Show("Installation failed:\n" + ex.Message, SETUP_TITLE, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-                Close();
+                if (!IsDisposed && !Disposing) Close();
             } finally {
                 try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true); } catch { }
             }
         }
 
-        void DownloadFile(string url, string dest) {
+        void DownloadFile(string url, string dest, CancellationToken ct) {
             // 1. Resolve final CDN URL & file size (supports HTTP Range)
             string finalUrl = url;
             long total = -1;
@@ -1900,7 +2194,7 @@ static class Program {
             try {
                 var head = (HttpWebRequest)WebRequest.Create(url);
                 head.Method = "HEAD";
-                head.UserAgent = "DiscordPhoenixSetup/5.0";
+                head.UserAgent = "DiscordPhoenixSetup/7.4";
                 head.Timeout = 20000;
                 head.AllowAutoRedirect = true;
                 using (var resp = (HttpWebResponse)head.GetResponse()) {
@@ -1913,8 +2207,9 @@ static class Program {
                 supportsRanges = false;
             }
 
+            ct.ThrowIfCancellationRequested();
             if (!supportsRanges || total <= 0) {
-                DownloadSingleStream(finalUrl, dest);
+                DownloadSingleStream(url, dest, ct);
                 return;
             }
 
@@ -1925,6 +2220,7 @@ static class Program {
             }
 
             long downloaded = 0;
+            int fallbackSingle = 0;
             var swTotal = Stopwatch.StartNew();
             var lastUiTick = Stopwatch.StartNew();
             object uiLock = new object();
@@ -1932,72 +2228,105 @@ static class Program {
 
             long chunkSize = total / THREADS;
             var tasks = new Task[THREADS];
+            using (var rangeCts = CancellationTokenSource.CreateLinkedTokenSource(ct)) {
+                CancellationToken rct = rangeCts.Token;
+                for (int tIdx = 0; tIdx < THREADS; tIdx++) {
+                    long start = tIdx * chunkSize;
+                    long end = (tIdx == THREADS - 1) ? (total - 1) : (start + chunkSize - 1);
+                    tasks[tIdx] = Task.Run(() => {
+                        long cursor = start;
+                        int attempts = 0;
+                        string chunkUrl = finalUrl;
+                        byte[] buf = new byte[262144];
+                        while (cursor <= end) {
+                            rct.ThrowIfCancellationRequested();
+                            try {
+                                var req = (HttpWebRequest)WebRequest.Create(chunkUrl);
+                                req.UserAgent = "DiscordPhoenixSetup/7.4";
+                                req.Timeout = 30000;
+                                req.ReadWriteTimeout = 60000;
+                                req.AllowAutoRedirect = true;
+                                req.AddRange(cursor, end);
 
-            for (int tIdx = 0; tIdx < THREADS; tIdx++) {
-                long start = tIdx * chunkSize;
-                long end = (tIdx == THREADS - 1) ? (total - 1) : (start + chunkSize - 1);
-                tasks[tIdx] = Task.Run(() => {
-                    long cursor = start;
-                    int attempts = 0;
-                    byte[] buf = new byte[262144];
-                    while (cursor <= end) {
-                        try {
-                            var req = (HttpWebRequest)WebRequest.Create(finalUrl);
-                            req.UserAgent = "DiscordPhoenixSetup/5.0";
-                            req.Timeout = 30000;
-                            req.ReadWriteTimeout = 60000;
-                            req.AllowAutoRedirect = true;
-                            req.AddRange(cursor, end);
+                                using (var resp = (HttpWebResponse)req.GetResponse()) {
+                                    if (resp.StatusCode != HttpStatusCode.PartialContent) {
+                                        Interlocked.Exchange(ref fallbackSingle, 1);
+                                        try { rangeCts.Cancel(); } catch { }
+                                        return;
+                                    }
+                                    using (var stream = resp.GetResponseStream())
+                                    using (var fs = new FileStream(dest, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 262144)) {
+                                        fs.Seek(cursor, SeekOrigin.Begin);
+                                        int n;
+                                        while ((n = stream.Read(buf, 0, buf.Length)) > 0) {
+                                            rct.ThrowIfCancellationRequested();
+                                            long remain = end - cursor + 1;
+                                            int toWrite = n > remain ? (int)remain : n;
+                                            fs.Write(buf, 0, toWrite);
+                                            cursor += toWrite;
+                                            long curTotal = Interlocked.Add(ref downloaded, toWrite);
 
-                            using (var resp = (HttpWebResponse)req.GetResponse())
-                            using (var stream = resp.GetResponseStream())
-                            using (var fs = new FileStream(dest, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 262144)) {
-                                fs.Seek(cursor, SeekOrigin.Begin);
-                                int n;
-                                while ((n = stream.Read(buf, 0, buf.Length)) > 0) {
-                                    long remain = end - cursor + 1;
-                                    int toWrite = n > remain ? (int)remain : n;
-                                    fs.Write(buf, 0, toWrite);
-                                    cursor += toWrite;
-                                    long curTotal = Interlocked.Add(ref downloaded, toWrite);
-
-                                    bool shouldUpdate = false;
-                                    lock (uiLock) {
-                                        if (lastUiTick.ElapsedMilliseconds >= 120 || curTotal >= total) {
-                                            lastUiTick.Restart();
-                                            shouldUpdate = true;
+                                            bool shouldUpdate = false;
+                                            lock (uiLock) {
+                                                if (lastUiTick.ElapsedMilliseconds >= 120 || curTotal >= total) {
+                                                    lastUiTick.Restart();
+                                                    shouldUpdate = true;
+                                                }
+                                            }
+                                            if (shouldUpdate) {
+                                                double mb = curTotal / (1024.0 * 1024.0);
+                                                double secs = Math.Max(0.1, swTotal.Elapsed.TotalSeconds);
+                                                double speed = mb / secs;
+                                                float p = (float)curTotal / total;
+                                                int pct = (int)(p * 100f);
+                                                SetUI(null, string.Format("{0:F1} / {1:F1} MB · {2}% · {3:F1} MB/s", mb, totalMb, pct, speed), p, false);
+                                            }
+                                            if (cursor > end) break;
                                         }
                                     }
-                                    if (shouldUpdate) {
-                                        double mb = curTotal / (1024.0 * 1024.0);
-                                        double secs = Math.Max(0.1, swTotal.Elapsed.TotalSeconds);
-                                        double speed = mb / secs;
-                                        float p = (float)curTotal / total;
-                                        int pct = (int)(p * 100f);
-                                        SetUI(null, string.Format("{0:F1} / {1:F1} MB · {2}% · {3:F1} MB/s", mb, totalMb, pct, speed), p, false);
-                                    }
-                                    if (cursor > end) break;
                                 }
+
+                                // Server closed stream prematurely before finishing the byte range
+                                if (cursor <= end) {
+                                    attempts++;
+                                    if (attempts >= 6) throw new IOException("Server closed connection repeatedly before completing range.");
+                                    chunkUrl = url;
+                                    if (rct.WaitHandle.WaitOne(400 * attempts)) rct.ThrowIfCancellationRequested();
+                                }
+                            } catch (OperationCanceledException) {
+                                throw;
+                            } catch {
+                                if (rct.IsCancellationRequested) return;
+                                attempts++;
+                                if (attempts >= 6) throw;
+                                chunkUrl = url;
+                                if (rct.WaitHandle.WaitOne(500 * attempts)) rct.ThrowIfCancellationRequested();
                             }
-                        } catch {
-                            attempts++;
-                            if (attempts >= 4) throw;
-                            Thread.Sleep(500 * attempts);
                         }
+                    }, rct);
+                }
+
+                try {
+                    Task.WaitAll(tasks);
+                } catch (AggregateException ae) {
+                    if (Volatile.Read(ref fallbackSingle) == 1 && !ct.IsCancellationRequested) {
+                        DownloadSingleStream(url, dest, ct);
+                        return;
                     }
-                });
+                    ct.ThrowIfCancellationRequested();
+                    throw ae.Flatten().InnerException ?? ae;
+                }
             }
 
-            try {
-                Task.WaitAll(tasks);
-            } catch (AggregateException ae) {
-                throw ae.Flatten().InnerException ?? ae;
+            if (Volatile.Read(ref fallbackSingle) == 1) {
+                ct.ThrowIfCancellationRequested();
+                DownloadSingleStream(url, dest, ct);
             }
         }
 
-        void DownloadSingleStream(string url, string dest) {
+        void DownloadSingleStream(string url, string dest, CancellationToken ct) {
             var req = (HttpWebRequest)WebRequest.Create(url);
-            req.UserAgent = "DiscordPhoenixSetup/5.0";
+            req.UserAgent = "DiscordPhoenixSetup/7.4";
             req.Timeout = 30000;
             req.ReadWriteTimeout = 60000;
             req.AllowAutoRedirect = true;
@@ -2011,6 +2340,7 @@ static class Program {
                 var swTotal = Stopwatch.StartNew();
                 var sw = Stopwatch.StartNew();
                 while ((n = stream.Read(buf, 0, buf.Length)) > 0) {
+                    ct.ThrowIfCancellationRequested();
                     fs.Write(buf, 0, n);
                     readTotal += n;
                     if (sw.ElapsedMilliseconds >= 120 || readTotal == total) {
@@ -2030,20 +2360,30 @@ static class Program {
             }
         }
 
-        void ExtractZipWithProgress(string zipPath, string destDir) {
+        void ExtractZipWithProgress(string zipPath, string destDir, CancellationToken ct) {
+            string fullDest = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                              + Path.DirectorySeparatorChar;
             using (var archive = ZipFile.OpenRead(zipPath)) {
                 int total = archive.Entries.Count;
                 int done = 0;
+                var uiSw = Stopwatch.StartNew();
                 foreach (var entry in archive.Entries) {
-                    string target = Path.Combine(destDir, entry.FullName);
+                    ct.ThrowIfCancellationRequested();
+                    string target = Path.GetFullPath(Path.Combine(fullDest, entry.FullName));
+                    if (!target.StartsWith(fullDest, StringComparison.OrdinalIgnoreCase)) {
+                        throw new InvalidDataException("พบพาธไฟล์ที่ไม่ปลอดภัยในแพ็กเกจ (Zip Slip): " + entry.FullName);
+                    }
                     string dir = Path.GetDirectoryName(target);
                     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                     if (!string.IsNullOrEmpty(entry.Name)) {
                         entry.ExtractToFile(target, true);
                     }
                     done++;
-                    float p = total > 0 ? (float)done / total : 1f;
-                    SetUI(null, string.Format("{0}/{1} · {2}%", done, total, (int)(p * 100f)), p, false);
+                    if (uiSw.ElapsedMilliseconds >= 80 || done == total) {
+                        uiSw.Restart();
+                        float p = total > 0 ? (float)done / total : 1f;
+                        SetUI(null, string.Format("{0}/{1} · {2}%", done, total, (int)(p * 100f)), p, false);
+                    }
                 }
             }
         }
