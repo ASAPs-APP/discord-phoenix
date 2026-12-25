@@ -857,8 +857,6 @@ http.createServer(async (req, res) => {
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
           embed.setImage(imageUrl);
-        } else {
-          embed.setImage(BANNERS.announce);
         }
 
         const mention = body.pingEveryone ? '@everyone' : undefined;
@@ -896,8 +894,6 @@ http.createServer(async (req, res) => {
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
           embed.setImage(imageUrl);
-        } else {
-          embed.setImage(BANNERS.roles);
         }
         await ch.send({ embeds: [embed], components: [row], files });
         return sendJson(req, res, 200, { ok: true });
@@ -942,8 +938,6 @@ http.createServer(async (req, res) => {
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
           embed.setImage(imageUrl);
-        } else {
-          embed.setImage(BANNERS.verify);
         }
 
         await ch.send({ embeds: [embed], components: [row], files });
@@ -979,8 +973,6 @@ http.createServer(async (req, res) => {
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
           embed.setImage(imageUrl);
-        } else {
-          embed.setImage(BANNERS.ticket);
         }
         await ch.send({ embeds: [embed], components: [row], files });
         return sendJson(req, res, 200, { ok: true });
