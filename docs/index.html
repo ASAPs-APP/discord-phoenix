@@ -33,10 +33,94 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 32px 20px 22px;
+      padding: 84px 20px 22px;
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    /* Floating Top Navigation Bar */
+    .floating-nav {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      z-index: 40;
+      width: min(520px, calc(100vw - 28px));
+      height: 48px;
+      padding: 0 8px 0 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(15, 18, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow:
+        0 12px 32px -10px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      opacity: 0;
+      transform: translate(-50%, -10px);
+      transition:
+        opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.splash-done .floating-nav {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #f3f4f6;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color 0.16s ease, background 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .nav-link.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .nav-link svg {
+      width: 13px;
+      height: 13px;
+      opacity: 0.85;
+      flex-shrink: 0;
     }
 
     body:not(.splash-done) {
@@ -290,6 +374,18 @@
 
     @media (max-width: 420px) {
       .actions { grid-template-columns: 1fr; }
+      .floating-nav {
+        top: 12px;
+        height: 44px;
+        padding: 0 6px 0 12px;
+        gap: 8px;
+      }
+      .nav-brand span { font-size: 12.5px; }
+      .nav-link {
+        height: 30px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
     }
   </style>
   <noscript>
@@ -297,6 +393,7 @@
       .splash-root { display: none !important; }
       body { overflow: auto !important; }
       .logo, .logo-glow, .reveal { opacity: 1 !important; transform: none !important; }
+      .floating-nav { opacity: 1 !important; transform: translate(-50%, 0) !important; }
     </style>
   </noscript>
 </head>
@@ -307,8 +404,26 @@
     <canvas id="splashCanvas" class="splash-canvas" aria-hidden="true"></canvas>
   </div>
 
+  <!-- Floating Top Navigation Bar -->
+  <header class="floating-nav" role="banner">
+    <a class="nav-brand" href="#download" aria-label="ASAPs Home">
+      <canvas id="navCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
+      <span>ASAPs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link active" href="#download">Download</a>
+      <a class="nav-link" href="https://github.com/ASAPs-APP/discord-phoenix/releases" target="_blank" rel="noopener">Releases</a>
+      <a class="nav-link" href="https://github.com/ASAPs-APP/discord-phoenix" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </header>
+
   <!-- Main Content -->
-  <main class="container">
+  <main id="download" class="container">
     <div class="logo-wrap">
       <div class="logo-glow"></div>
       <img class="logo" src="icon.ico" alt="Discord Phoenix" draggable="false" />
@@ -620,9 +735,24 @@
       const backdrop = document.getElementById('splashBackdrop');
       const splashCanvas = document.getElementById('splashCanvas');
       const miniCanvas = document.getElementById('miniCanvas');
+      const navCanvas = document.getElementById('navCanvas');
 
       const renderSplash = splashCanvas ? createFlowRenderer(splashCanvas, 260, 172, 1.5) : null;
-      const renderMini = miniCanvas ? createFlowRenderer(miniCanvas, 24, 16, 2) : null;
+      const renderMiniBase = miniCanvas ? createFlowRenderer(miniCanvas, 24, 16, 2) : null;
+      let navCtx = null;
+      if (navCanvas && miniCanvas) {
+        navCanvas.width = miniCanvas.width;
+        navCanvas.height = miniCanvas.height;
+        navCtx = navCanvas.getContext('2d');
+      }
+      function renderMini(headDist) {
+        if (!renderMiniBase) return;
+        renderMiniBase(headDist);
+        if (navCtx) {
+          navCtx.clearRect(0, 0, navCanvas.width, navCanvas.height);
+          navCtx.drawImage(miniCanvas, 0, 0);
+        }
+      }
 
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const MIN_SPLASH_MS = reduced ? 240 : 1150;
