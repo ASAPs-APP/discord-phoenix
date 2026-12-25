@@ -1697,8 +1697,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
 
         // Auto-restore saved bot config if Render restarted fresh with empty channels
         const savedBotCfg = loadLocalJson(LOCAL_BOTCFG_KEY);
-        const serverEmpty = !currentConfig.welcomeChannelId && !currentConfig.goodbyeChannelId && !currentConfig.updateChannelId;
-        const localHasData = savedBotCfg && (savedBotCfg.welcomeChannelId || savedBotCfg.goodbyeChannelId || savedBotCfg.updateChannelId || savedBotCfg.welcomeEnabled || savedBotCfg.goodbyeEnabled);
+        const serverEmpty = !currentConfig.welcomeChannelId && !currentConfig.goodbyeChannelId && !currentConfig.updateChannelId && !currentConfig.downloadPanelMessageId;
+        const localHasData = savedBotCfg && (savedBotCfg.welcomeChannelId || savedBotCfg.goodbyeChannelId || savedBotCfg.updateChannelId || savedBotCfg.downloadPanelMessageId || savedBotCfg.welcomeEnabled || savedBotCfg.goodbyeEnabled);
         if (serverEmpty && localHasData) {
           try {
             const restored = await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(savedBotCfg) });
@@ -1853,9 +1853,6 @@ Click the button below to open a private ticket with our staff team.</textarea>
             imageName: annUploadedName
           })
         });
-        document.getElementById('annTitle').value = '';
-        document.getElementById('annMessage').value = '';
-        clearAnnImage();
         showToast('Announcement posted!', 'ok');
       } catch (err) {
         showToast(err.message, 'err');
