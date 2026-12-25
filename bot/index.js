@@ -15,7 +15,8 @@ const {
   ButtonStyle,
   PermissionFlagsBits,
   ChannelType,
-  ActivityType
+  ActivityType,
+  AttachmentBuilder
 } = require('discord.js');
 
 const TOKEN = process.env.DISCORD_TOKEN;
@@ -418,14 +419,16 @@ client.on('interactionCreate', async interaction => {
 // ============================================================
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let total = 0;
     req.on('data', chunk => {
-      raw += chunk;
-      if (raw.length > 65536) { reject(new Error('Body too large')); req.destroy(); }
+      total += chunk.length;
+      if (total > 10 * 1024 * 1024) { reject(new Error('File too large (max 7 MB image)')); req.destroy(); return; }
+      chunks.push(chunk);
     });
     req.on('end', () => {
-      if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { reject(new Error('Invalid JSON')); }
+      if (total === 0) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new Error('Invalid JSON')); }
     });
     req.on('error', reject);
   });
@@ -565,7 +568,14 @@ http.createServer(async (req, res) => {
         if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
         const title = String(body.title || '').trim().slice(0, 250);
         const message = String(body.message || '').trim().slice(0, 3500);
-        if (!title && !message) return sendJson(req, res, 400, { error: 'Title or message is required' });
+        const imageUrl = String(body.imageUrl || '').trim();
+        const thumbnailUrl = String(body.thumbnailUrl || '').trim();
+        const imageData = String(body.imageData || '').trim();
+        const imageName = String(body.imageName || 'image.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'image.png';
+
+        if (!title && !message && !imageUrl && !imageData) {
+          return sendJson(req, res, 400, { error: 'Title, message, or image is required' });
+        }
         let color = BRAND_COLOR;
         if (typeof body.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.color.trim())) {
           color = parseInt(body.color.trim().replace('#', ''), 16);
@@ -573,8 +583,20 @@ http.createServer(async (req, res) => {
         const embed = new EmbedBuilder().setColor(color).setFooter({ text: 'ASAPs · Announcement' }).setTimestamp();
         if (title) embed.setTitle(title);
         if (message) embed.setDescription(message);
+        if (thumbnailUrl && /^https?:\/\//i.test(thumbnailUrl)) embed.setThumbnail(thumbnailUrl);
+
+        const files = [];
+        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
+          const b64 = imageData.split(',')[1];
+          const buf = Buffer.from(b64, 'base64');
+          files.push(new AttachmentBuilder(buf, { name: imageName }));
+          embed.setImage(`attachment://${imageName}`);
+        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+          embed.setImage(imageUrl);
+        }
+
         const mention = body.pingEveryone ? '@everyone' : undefined;
-        await ch.send({ content: mention, embeds: [embed] });
+        await ch.send({ content: mention, embeds: [embed], files });
         return sendJson(req, res, 200, { ok: true });
       }
 
