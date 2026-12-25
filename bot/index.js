@@ -21,32 +21,63 @@ const {
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = (process.env.GUILD_ID || '').trim();
-const UPDATE_CHANNEL_ID = (process.env.UPDATE_CHANNEL_ID || '').trim();
-const WELCOME_CHANNEL_ID = (process.env.WELCOME_CHANNEL_ID || '').trim();
-const TICKET_CATEGORY_ID = (process.env.TICKET_CATEGORY_ID || '').trim();
-const SUPPORT_ROLE_ID = (process.env.SUPPORT_ROLE_ID || '').trim();
+const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 
 const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
 const VERSION_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/version.json';
 const SETUP1_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenixSetup.exe';
 const SETUP2_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe';
 const STATE_FILE = path.join(__dirname, '.last-release.json');
+const CONFIG_FILE = path.join(__dirname, '.bot-config.json');
 const BRAND_COLOR = 0x5865f2;
 
+const ALLOWED_ORIGINS = new Set([
+  'https://asaps-app.github.io',
+  'https://asaps.is-a.dev',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+]);
+
 if (!TOKEN || !CLIENT_ID) {
-  console.error('[ASAPs Bot] Missing DISCORD_TOKEN or CLIENT_ID in .env');
+  console.error('[ASAPs Bot] Missing DISCORD_TOKEN or CLIENT_ID in environment');
   process.exit(1);
 }
 
+// Live mutable config (seeded from env, persisted to .bot-config.json)
+let botConfig = {
+  updateChannelId: (process.env.UPDATE_CHANNEL_ID || '').trim(),
+  welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '').trim(),
+  welcomeMessage: 'Hey {user}, welcome! Use the Download page anytime to grab the latest **Discord Phoenix** installer.',
+  ticketCategoryId: (process.env.TICKET_CATEGORY_ID || '').trim(),
+  supportRoleId: (process.env.SUPPORT_ROLE_ID || '').trim(),
+  presenceText: 'Discord Phoenix · /download',
+  presenceType: 'Watching',
+  presenceStatus: 'online'
+};
+
+try {
+  if (fs.existsSync(CONFIG_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+    botConfig = Object.assign(botConfig, saved);
+  }
+} catch {}
+
+function saveConfig() {
+  try {
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(botConfig, null, 2));
+  } catch {}
+}
+
 const intents = [GatewayIntentBits.Guilds];
-if (WELCOME_CHANNEL_ID) intents.push(GatewayIntentBits.GuildMembers);
+if (botConfig.welcomeChannelId) intents.push(GatewayIntentBits.GuildMembers);
 
 const client = new Client({
   intents,
   partials: [Partials.Channel]
 });
 
-// Parse BUTTON_ROLES env: "Label|Emoji|RoleID,..."
+let cachedRelease = null;
+
 function parseButtonRoles() {
   const raw = (process.env.BUTTON_ROLES || '').trim();
   if (!raw) return [];
@@ -58,9 +89,11 @@ function parseButtonRoles() {
 }
 
 async function fetchReleaseInfo() {
-  const res = await fetch(VERSION_URL, { headers: { 'User-Agent': 'ASAPs-Discord-Bot/1.0' } });
+  const res = await fetch(VERSION_URL, { headers: { 'User-Agent': 'ASAPs-Discord-Bot/1.1' } });
   if (!res.ok) throw new Error('HTTP ' + res.status);
-  return await res.json();
+  const data = await res.json();
+  cachedRelease = data;
+  return data;
 }
 
 function buildDownloadComponents() {
@@ -73,20 +106,30 @@ function buildDownloadComponents() {
   ];
 }
 
-// Slash Command Definitions
+function applyPresence() {
+  if (!client.user) return;
+  const typeMap = {
+    Playing: ActivityType.Playing,
+    Watching: ActivityType.Watching,
+    Listening: ActivityType.Listening,
+    Competing: ActivityType.Competing
+  };
+  const actType = typeMap[botConfig.presenceType] ?? ActivityType.Watching;
+  const status = ['online', 'idle', 'dnd', 'invisible'].includes(botConfig.presenceStatus)
+    ? botConfig.presenceStatus
+    : 'online';
+  client.user.setPresence({
+    activities: botConfig.presenceText ? [{ name: botConfig.presenceText, type: actType }] : [],
+    status
+  });
+}
+
+// Slash Command Definitions (still supported alongside the Web Dashboard)
 const commands = [
-  new SlashCommandBuilder()
-    .setName('download')
-    .setDescription('Get the latest Discord Phoenix & ASAPs Launcher download links'),
-  new SlashCommandBuilder()
-    .setName('version')
-    .setDescription('Check the latest Discord Phoenix and ASAPs Launcher versions'),
-  new SlashCommandBuilder()
-    .setName('status')
-    .setDescription('Check ASAPs Bot & Cloud release status'),
-  new SlashCommandBuilder()
-    .setName('help')
-    .setDescription('Show all available ASAPs Bot commands'),
+  new SlashCommandBuilder().setName('download').setDescription('Get the latest Discord Phoenix & ASAPs Launcher download links'),
+  new SlashCommandBuilder().setName('version').setDescription('Check the latest Discord Phoenix and ASAPs Launcher versions'),
+  new SlashCommandBuilder().setName('status').setDescription('Check ASAPs Bot & Cloud release status'),
+  new SlashCommandBuilder().setName('help').setDescription('Show all available ASAPs Bot commands'),
   new SlashCommandBuilder()
     .setName('setup-roles')
     .setDescription('Post an interactive self-assign Button Role panel (Admin only)')
@@ -108,9 +151,8 @@ async function registerCommands() {
   }
 }
 
-// Automatic Release Notifier (polls every 5 minutes)
-async function checkForReleaseUpdate() {
-  if (!UPDATE_CHANNEL_ID) return;
+async function checkForReleaseUpdate(forceSend = false) {
+  if (!botConfig.updateChannelId) return { sent: false, reason: 'No update channel set' };
   try {
     const info = await fetchReleaseInfo();
     const key = `${info.version || ''}|${info.launcher_version || ''}`;
@@ -121,15 +163,15 @@ async function checkForReleaseUpdate() {
       }
     } catch {}
 
-    if (!prevKey) {
+    if (!forceSend && !prevKey) {
       fs.writeFileSync(STATE_FILE, JSON.stringify({ key, updatedAt: new Date().toISOString() }, null, 2));
-      return;
+      return { sent: false, reason: 'Baseline saved' };
     }
 
-    if (key !== prevKey) {
+    if (forceSend || key !== prevKey) {
       fs.writeFileSync(STATE_FILE, JSON.stringify({ key, updatedAt: new Date().toISOString() }, null, 2));
-      const channel = await client.channels.fetch(UPDATE_CHANNEL_ID).catch(() => null);
-      if (!channel || !channel.isTextBased()) return;
+      const channel = await client.channels.fetch(botConfig.updateChannelId).catch(() => null);
+      if (!channel || !channel.isTextBased()) return { sent: false, reason: 'Channel not found' };
 
       const embed = new EmbedBuilder()
         .setColor(BRAND_COLOR)
@@ -144,40 +186,40 @@ async function checkForReleaseUpdate() {
 
       await channel.send({ embeds: [embed], components: buildDownloadComponents() });
       console.log('[ASAPs Bot] Posted release update:', key);
+      return { sent: true, info };
     }
+    return { sent: false, reason: 'Already up to date' };
   } catch (err) {
     console.warn('[ASAPs Bot] Release check skipped:', err.message);
+    return { sent: false, reason: err.message };
   }
 }
 
 client.once('ready', async () => {
   console.log(`[ASAPs Bot] Logged in as ${client.user.tag}`);
-  client.user.setPresence({
-    activities: [{ name: 'Discord Phoenix · /download', type: ActivityType.Watching }],
-    status: 'online'
-  });
-
+  applyPresence();
   try {
     await registerCommands();
   } catch (err) {
     console.error('[ASAPs Bot] Failed to register commands:', err);
   }
-
-  checkForReleaseUpdate();
-  setInterval(checkForReleaseUpdate, 5 * 60 * 1000);
+  fetchReleaseInfo().catch(() => {});
+  checkForReleaseUpdate(false);
+  setInterval(() => checkForReleaseUpdate(false), 5 * 60 * 1000);
 });
 
 // Welcome New Members
 client.on('guildMemberAdd', async member => {
-  if (!WELCOME_CHANNEL_ID) return;
+  if (!botConfig.welcomeChannelId) return;
   try {
-    const channel = await member.guild.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
+    const channel = await member.guild.channels.fetch(botConfig.welcomeChannelId).catch(() => null);
     if (!channel || !channel.isTextBased()) return;
 
+    const msg = (botConfig.welcomeMessage || 'Welcome {user}!').replace(/\{user\}/g, `${member}`);
     const embed = new EmbedBuilder()
       .setColor(BRAND_COLOR)
       .setTitle(`Welcome to ${member.guild.name}`)
-      .setDescription(`Hey ${member}, welcome! Use \`/download\` anytime to grab the latest **Discord Phoenix** installer.`)
+      .setDescription(msg)
       .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
       .setFooter({ text: `Member #${member.guild.memberCount} · ASAPs` })
       .setTimestamp();
@@ -268,17 +310,11 @@ client.on('interactionCreate', async interaction => {
       if (commandName === 'setup-roles') {
         const roles = parseButtonRoles();
         if (roles.length === 0) {
-          return interaction.reply({
-            content: 'No `BUTTON_ROLES` configured in `.env`. Format: `Label|Emoji|RoleID`',
-            ephemeral: true
-          });
+          return interaction.reply({ content: 'Use the ASAPs Web Dashboard to post custom Button Roles without editing .env!', ephemeral: true });
         }
         const row = new ActionRowBuilder();
         for (const r of roles) {
-          const btn = new ButtonBuilder()
-            .setCustomId(`role:${r.roleId}`)
-            .setLabel(r.label)
-            .setStyle(ButtonStyle.Secondary);
+          const btn = new ButtonBuilder().setCustomId(`role:${r.roleId}`).setLabel(r.label).setStyle(ButtonStyle.Secondary);
           if (r.emoji) btn.setEmoji(r.emoji);
           row.addComponents(btn);
         }
@@ -294,11 +330,7 @@ client.on('interactionCreate', async interaction => {
 
       if (commandName === 'setup-ticket') {
         const row = new ActionRowBuilder().addComponents(
-          new ButtonBuilder()
-            .setCustomId('ticket:open')
-            .setLabel('Open Support Ticket')
-            .setEmoji('🎫')
-            .setStyle(ButtonStyle.Primary)
+          new ButtonBuilder().setCustomId('ticket:open').setLabel('Open Support Ticket').setEmoji('🎫').setStyle(ButtonStyle.Primary)
         );
         const embed = new EmbedBuilder()
           .setColor(BRAND_COLOR)
@@ -338,14 +370,11 @@ client.on('interactionCreate', async interaction => {
 
         const perms = [
           { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-          {
-            id: interaction.user.id,
-            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
-          }
+          { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
         ];
-        if (SUPPORT_ROLE_ID) {
+        if (botConfig.supportRoleId) {
           perms.push({
-            id: SUPPORT_ROLE_ID,
+            id: botConfig.supportRoleId,
             allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory]
           });
         }
@@ -353,16 +382,12 @@ client.on('interactionCreate', async interaction => {
         const ch = await interaction.guild.channels.create({
           name: safeName,
           type: ChannelType.GuildText,
-          parent: TICKET_CATEGORY_ID || undefined,
+          parent: botConfig.ticketCategoryId || undefined,
           permissionOverwrites: perms
         });
 
         const closeRow = new ActionRowBuilder().addComponents(
-          new ButtonBuilder()
-            .setCustomId('ticket:close')
-            .setLabel('Close Ticket')
-            .setEmoji('🔒')
-            .setStyle(ButtonStyle.Danger)
+          new ButtonBuilder().setCustomId('ticket:close').setLabel('Close Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger)
         );
         const embed = new EmbedBuilder()
           .setColor(BRAND_COLOR)
@@ -371,15 +396,13 @@ client.on('interactionCreate', async interaction => {
           .setFooter({ text: 'ASAPs · Support' })
           .setTimestamp();
 
-        await ch.send({ content: SUPPORT_ROLE_ID ? `<@&${SUPPORT_ROLE_ID}>` : undefined, embeds: [embed], components: [closeRow] });
+        await ch.send({ content: botConfig.supportRoleId ? `<@&${botConfig.supportRoleId}>` : undefined, embeds: [embed], components: [closeRow] });
         return interaction.reply({ content: `Ticket created: ${ch}`, ephemeral: true });
       }
 
       if (id === 'ticket:close') {
         await interaction.reply({ content: 'Closing ticket in 3 seconds...' });
-        setTimeout(() => {
-          interaction.channel.delete().catch(() => {});
-        }, 3000);
+        setTimeout(() => { interaction.channel.delete().catch(() => {}); }, 3000);
       }
     }
   } catch (err) {
@@ -390,14 +413,238 @@ client.on('interactionCreate', async interaction => {
   }
 });
 
-// Optional lightweight HTTP healthcheck for cloud hosts (Render / Koyeb / Railway / Fly.io)
-if (process.env.PORT) {
-  http.createServer((req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('ASAPs Discord Bot is online');
-  }).listen(Number(process.env.PORT), () => {
-    console.log('[ASAPs Bot] Healthcheck listening on port ' + process.env.PORT);
+// ============================================================
+// Web Dashboard REST API + Healthcheck HTTP Server
+// ============================================================
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', chunk => {
+      raw += chunk;
+      if (raw.length > 65536) { reject(new Error('Body too large')); req.destroy(); }
+    });
+    req.on('end', () => {
+      if (!raw) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch { reject(new Error('Invalid JSON')); }
+    });
+    req.on('error', reject);
   });
 }
+
+function sendJson(req, res, status, data) {
+  const origin = req.headers.origin || '';
+  const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+  }
+  res.writeHead(status, headers);
+  res.end(JSON.stringify(data));
+}
+
+function isAuthorized(req) {
+  if (!DASHBOARD_KEY) return false;
+  const provided = String(req.headers['x-admin-key'] || '').trim();
+  return provided.length > 0 && provided === DASHBOARD_KEY;
+}
+
+const PORT = Number(process.env.PORT || 3000);
+http.createServer(async (req, res) => {
+  const origin = req.headers.origin || '';
+  if (req.method === 'OPTIONS') {
+    const h = {};
+    if (ALLOWED_ORIGINS.has(origin)) {
+      h['Access-Control-Allow-Origin'] = origin;
+      h['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Key';
+      h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    }
+    res.writeHead(204, h);
+    return res.end();
+  }
+
+  const url = (req.url || '/').split('?')[0];
+
+  // Healthcheck root
+  if (req.method === 'GET' && url === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    return res.end('ASAPs Discord Bot is online');
+  }
+
+  // Public read-only live status
+  if (req.method === 'GET' && url === '/api/public/status') {
+    return sendJson(req, res, 200, {
+      online: client.isReady(),
+      tag: client.user ? client.user.tag : null,
+      avatar: client.user ? client.user.displayAvatarURL({ size: 128 }) : null,
+      ping: client.isReady() ? client.ws.ping : null,
+      uptimeSec: Math.floor(process.uptime()),
+      guildCount: client.isReady() ? client.guilds.cache.size : 0,
+      dashboardConfigured: Boolean(DASHBOARD_KEY),
+      release: cachedRelease ? { version: cachedRelease.version, launcher_version: cachedRelease.launcher_version } : null
+    });
+  }
+
+  // Protected Dashboard API
+  if (url.startsWith('/api/')) {
+    if (!DASHBOARD_KEY) {
+      return sendJson(req, res, 503, { error: 'DASHBOARD_KEY is not set in Render Environment Variables yet.' });
+    }
+    if (!isAuthorized(req)) {
+      return sendJson(req, res, 401, { error: 'Invalid Dashboard Password' });
+    }
+    if (!client.isReady()) {
+      return sendJson(req, res, 503, { error: 'Bot is still connecting to Discord' });
+    }
+
+    try {
+      if (req.method === 'GET' && url === '/api/guilds') {
+        const guilds = [];
+        for (const g of client.guilds.cache.values()) {
+          const textChannels = g.channels.cache
+            .filter(c => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
+            .sort((a, b) => a.rawPosition - b.rawPosition)
+            .map(c => ({ id: c.id, name: c.name }));
+          const categories = g.channels.cache
+            .filter(c => c.type === ChannelType.GuildCategory)
+            .sort((a, b) => a.rawPosition - b.rawPosition)
+            .map(c => ({ id: c.id, name: c.name }));
+          const roles = g.roles.cache
+            .filter(r => !r.managed && r.id !== g.id)
+            .sort((a, b) => b.position - a.position)
+            .map(r => ({ id: r.id, name: r.name, color: r.hexColor }));
+          guilds.push({
+            id: g.id,
+            name: g.name,
+            memberCount: g.memberCount,
+            channels: textChannels,
+            categories,
+            roles
+          });
+        }
+        return sendJson(req, res, 200, { guilds, config: botConfig });
+      }
+
+      if (req.method === 'POST' && url === '/api/config') {
+        const body = await readJsonBody(req);
+        if (typeof body.updateChannelId === 'string') botConfig.updateChannelId = body.updateChannelId.trim();
+        if (typeof body.welcomeChannelId === 'string') botConfig.welcomeChannelId = body.welcomeChannelId.trim();
+        if (typeof body.welcomeMessage === 'string' && body.welcomeMessage.trim()) botConfig.welcomeMessage = body.welcomeMessage.trim().slice(0, 1000);
+        if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
+        if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
+        if (typeof body.presenceText === 'string') botConfig.presenceText = body.presenceText.trim().slice(0, 120);
+        if (typeof body.presenceType === 'string') botConfig.presenceType = body.presenceType.trim();
+        if (typeof body.presenceStatus === 'string') botConfig.presenceStatus = body.presenceStatus.trim();
+        saveConfig();
+        applyPresence();
+        return sendJson(req, res, 200, { ok: true, config: botConfig });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/send-download') {
+        const body = await readJsonBody(req);
+        const ch = await client.channels.fetch(body.channelId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        let verLine = 'Windows 10 / 11 (x64) · Auto-Update';
+        try {
+          const info = await fetchReleaseInfo();
+          verLine = `Discord Phoenix \`v${info.version}\` · Launcher \`v${info.launcher_version}\``;
+        } catch {}
+        const embed = new EmbedBuilder()
+          .setColor(BRAND_COLOR)
+          .setTitle(body.title ? String(body.title).slice(0, 200) : 'Discord Phoenix — Official Download')
+          .setDescription(body.description ? String(body.description).slice(0, 2000) : `${verLine}\n\nClick a button below to download the installer or open the download page.`)
+          .setFooter({ text: 'ASAPs · Official Download' })
+          .setTimestamp();
+        await ch.send({ embeds: [embed], components: buildDownloadComponents() });
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/send-announce') {
+        const body = await readJsonBody(req);
+        const ch = await client.channels.fetch(body.channelId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const title = String(body.title || '').trim().slice(0, 250);
+        const message = String(body.message || '').trim().slice(0, 3500);
+        if (!title && !message) return sendJson(req, res, 400, { error: 'Title or message is required' });
+        let color = BRAND_COLOR;
+        if (typeof body.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.color.trim())) {
+          color = parseInt(body.color.trim().replace('#', ''), 16);
+        }
+        const embed = new EmbedBuilder().setColor(color).setFooter({ text: 'ASAPs · Announcement' }).setTimestamp();
+        if (title) embed.setTitle(title);
+        if (message) embed.setDescription(message);
+        const mention = body.pingEveryone ? '@everyone' : undefined;
+        await ch.send({ content: mention, embeds: [embed] });
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/send-roles') {
+        const body = await readJsonBody(req);
+        const ch = await client.channels.fetch(body.channelId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const roles = Array.isArray(body.roles) ? body.roles.slice(0, 5) : [];
+        if (roles.length === 0) return sendJson(req, res, 400, { error: 'Select at least 1 role' });
+        const row = new ActionRowBuilder();
+        for (const r of roles) {
+          const btn = new ButtonBuilder()
+            .setCustomId(`role:${String(r.roleId)}`)
+            .setLabel(String(r.label || 'Role').slice(0, 80))
+            .setStyle(ButtonStyle.Secondary);
+          if (r.emoji) btn.setEmoji(String(r.emoji).trim());
+          row.addComponents(btn);
+        }
+        const embed = new EmbedBuilder()
+          .setColor(BRAND_COLOR)
+          .setTitle(String(body.title || 'Select Your Roles').slice(0, 200))
+          .setDescription(String(body.description || 'Click a button below to add or remove a role.').slice(0, 1500))
+          .setFooter({ text: 'ASAPs · Role Manager' });
+        await ch.send({ embeds: [embed], components: [row] });
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/send-ticket') {
+        const body = await readJsonBody(req);
+        const ch = await client.channels.fetch(body.channelId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
+        if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
+        saveConfig();
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId('ticket:open')
+            .setLabel(String(body.buttonLabel || 'Open Support Ticket').slice(0, 80))
+            .setEmoji('🎫')
+            .setStyle(ButtonStyle.Primary)
+        );
+        const embed = new EmbedBuilder()
+          .setColor(BRAND_COLOR)
+          .setTitle(String(body.title || 'ASAPs Support').slice(0, 200))
+          .setDescription(String(body.description || 'Need help with Discord Phoenix, ASAPs Launcher, or updates?\nClick the button below to open a private ticket channel.').slice(0, 1500))
+          .setFooter({ text: 'ASAPs · Support Ticket System' });
+        await ch.send({ embeds: [embed], components: [row] });
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/check-update') {
+        const body = await readJsonBody(req);
+        if (typeof body.updateChannelId === 'string' && body.updateChannelId.trim()) {
+          botConfig.updateChannelId = body.updateChannelId.trim();
+          saveConfig();
+        }
+        const result = await checkForReleaseUpdate(true);
+        return sendJson(req, res, 200, result);
+      }
+
+      return sendJson(req, res, 404, { error: 'Unknown API endpoint' });
+    } catch (err) {
+      return sendJson(req, res, 500, { error: err.message || 'Server error' });
+    }
+  }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain' });
+  res.end('Not found');
+}).listen(PORT, () => {
+  console.log('[ASAPs Bot] HTTP & Web Dashboard API listening on port ' + PORT);
+});
 
 client.login(TOKEN);
