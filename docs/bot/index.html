@@ -1931,7 +1931,9 @@ Click the button below to open a private ticket with our staff team.</textarea>
     navLoginBtn.addEventListener('click', startDiscordLogin);
     document.getElementById('discordLoginBtn').addEventListener('click', startDiscordLogin);
     navUserBtn.addEventListener('click', () => openPanelTab(null));
-    document.getElementById('ddSettingsBtn').addEventListener('click', () => openPanelTab('tab-settings'));
+    document.getElementById('ddSettingsBtn').addEventListener('click', () => {
+      if (typeof window.openAsapsSiteSettings === 'function') window.openAsapsSiteSettings();
+    });
     document.getElementById('ddLogoutBtn').addEventListener('click', () => lockBtn.click());
     document.getElementById('profileCloseBtn').addEventListener('click', closeProfileModal);
     document.getElementById('profileOpenPanelBtn').addEventListener('click', () => { closeProfileModal(); openPanelTab(null); });
@@ -2978,6 +2980,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
     })();
 
   </script>
+  <script src="../site-settings.js?v=1"></script>
   <script src="../xmas-scene.js?v=1"></script>
   <script src="../asaps-splash.js?v=2"></script>
 </body>
