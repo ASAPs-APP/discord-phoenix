@@ -1766,14 +1766,18 @@ Click the button below to open a private ticket with our staff team.</textarea>
     // Action: Send Download Panel
     document.getElementById('sendDlBtn').addEventListener('click', async () => {
       try {
-        await apiFetch('/api/actions/send-download', {
+        const res = await apiFetch('/api/actions/send-download', {
           method: 'POST',
           body: JSON.stringify({
             channelId: document.getElementById('dlChannel').value,
             title: document.getElementById('dlTitle').value
           })
         });
-        showToast('Download panel sent to Discord!', 'ok');
+        if (res && res.config) {
+          currentConfig = res.config;
+          saveLocalBotCfg(currentConfig);
+        }
+        showToast('Download panel sent (auto-updates on new releases)!', 'ok');
       } catch (err) { showToast(err.message, 'err'); }
     });
 
