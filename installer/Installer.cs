@@ -31,14 +31,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.5.0.0")]
-[assembly: AssemblyFileVersion("7.5.0.0")]
+[assembly: AssemblyVersion("7.6.0.0")]
+[assembly: AssemblyFileVersion("7.6.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.5";
+    const string LAUNCHER_VERSION = "7.6";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -1492,6 +1492,7 @@ static class Program {
         readonly Font fStatus;
         readonly Font fDetail;
         readonly StringFormat sfLeft;
+        readonly GraphicsPath[] logoPieces;
 
         string statusText;
         string detailText = "";
@@ -1542,6 +1543,7 @@ static class Program {
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             logoPath = BuildAsapsPath();
+            logoPieces = new[] { BuildSinglePoly(ASAPS_P1), BuildSinglePoly(ASAPS_P2), BuildSinglePoly(ASAPS_P3) };
             discordPath = BuildDiscordVectorPath();
 
             animTimer = new System.Windows.Forms.Timer { Interval = 16 };
@@ -1747,6 +1749,11 @@ static class Program {
             animTimer.Stop();
             animTimer.Dispose();
             logoPath.Dispose();
+            if (logoPieces != null) {
+                for (int i = 0; i < logoPieces.Length; i++) {
+                    if (logoPieces[i] != null) logoPieces[i].Dispose();
+                }
+            }
             discordPath.Dispose();
             fBrand.Dispose();
             fTitle.Dispose();
@@ -1788,6 +1795,12 @@ static class Program {
 
         internal static GraphicsPath BuildAsapsPathPublic() { return BuildAsapsPath(); }
         internal static GraphicsPath RoundedRectPublic(RectangleF r, float radius) { return RoundedRect(r, radius); }
+
+        static GraphicsPath BuildSinglePoly(string d) {
+            var gp = new GraphicsPath(FillMode.Winding);
+            AddPoly(gp, d);
+            return gp;
+        }
 
         static GraphicsPath BuildAsapsPath() {
             var gp = new GraphicsPath(FillMode.Winding);
@@ -1851,46 +1864,57 @@ static class Program {
                 }
             }
 
-            // 2. Top-left brand header: ASAPs mini logo (new matte + continuous flow sweep) + "ASAPs Installed"
+            // 2. Top-left brand header: ASAPs mini logo (3-piece continuous Infinity Flow) + "ASAPs Installed"
             float miniScale = 0.038f; // ~19.5 x 12.8 px, optically centered with "ASAPs Installed" (y=17)
             var state = g.Save();
             g.TranslateTransform(14f, 17f - 152f * miniScale);
             g.ScaleTransform(miniScale, miniScale);
-            // Calm matte resting base (#7DD3FC -> #A5B4FC -> #FFFFFF at subtle resting opacity)
+
+            // Calm matte resting base (34% opacity #7DD3FC -> #A5B4FC -> #FFFFFF)
             using (var baseGrad = new LinearGradientBrush(
                 new PointF(0f, 0f), new PointF(512f, 338f),
-                Color.FromArgb(115, 125, 211, 252), Color.FromArgb(135, 255, 255, 255))) {
+                Color.FromArgb(88, 125, 211, 252), Color.FromArgb(98, 255, 255, 255))) {
                 var cb = new ColorBlend(3);
                 cb.Colors = new[] {
-                    Color.FromArgb(115, 125, 211, 252),
-                    Color.FromArgb(125, 165, 180, 252),
-                    Color.FromArgb(135, 255, 255, 255)
+                    Color.FromArgb(88, 125, 211, 252),
+                    Color.FromArgb(92, 165, 180, 252),
+                    Color.FromArgb(98, 255, 255, 255)
                 };
                 cb.Positions = new[] { 0f, 0.48f, 1f };
                 baseGrad.InterpolationColors = cb;
                 g.FillPath(baseGrad, logoPath);
             }
-            // Smooth continuous luminous wave gliding seamlessly across the ASAPs logo
-            float flowCycle = (t / 2.4f) % 1.0f;
-            float flowX = -220f + flowCycle * 960f;
-            var logoClip = g.Save();
-            g.SetClip(logoPath);
-            using (var flowBrush = new LinearGradientBrush(
-                new PointF(flowX - 180f, 0f), new PointF(flowX + 180f, 338f),
-                Color.Transparent, Color.Transparent)) {
-                var cb = new ColorBlend(5);
-                cb.Colors = new[] {
-                    Color.FromArgb(0, 125, 211, 252),
-                    Color.FromArgb(215, 125, 211, 252),
-                    Color.FromArgb(255, 255, 255, 255),
-                    Color.FromArgb(215, 165, 180, 252),
-                    Color.FromArgb(0, 165, 180, 252)
-                };
-                cb.Positions = new[] { 0f, 0.34f, 0.50f, 0.66f, 1f };
-                flowBrush.InterpolationColors = cb;
-                g.FillRectangle(flowBrush, 0f, 0f, 512f, 338f);
+
+            // Continuous phase-wrapped Infinity Flow across Piece 1 -> Piece 2 -> Piece 3 (2.4s loop)
+            double phase = previewMode ? 0.92 : ((t / 2.4) % 1.0);
+            double[] pieceCenters = new[] { 0.19, 0.63, 0.94 };
+            for (int k = 0; k < 3; k++) {
+                double behind = phase - pieceCenters[k];
+                while (behind < 0.0) behind += 1.0;
+                double flow = 0.0;
+                if (behind < 0.14) {
+                    flow = 0.5 - 0.5 * Math.Cos(Math.PI * (behind / 0.14));
+                } else if (behind < 0.56) {
+                    double u = 1.0 - (behind - 0.14) / 0.42;
+                    flow = Math.Pow(u, 1.6);
+                }
+                int fa = (int)Math.Round(flow * 255.0);
+                if (fa > 4) {
+                    using (var fg = new LinearGradientBrush(
+                        new PointF(0f, 0f), new PointF(512f, 338f),
+                        Color.FromArgb(fa, 125, 211, 252), Color.FromArgb(fa, 255, 255, 255))) {
+                        var cb = new ColorBlend(3);
+                        cb.Colors = new[] {
+                            Color.FromArgb(fa, 125, 211, 252),
+                            Color.FromArgb(fa, 165, 180, 252),
+                            Color.FromArgb(fa, 255, 255, 255)
+                        };
+                        cb.Positions = new[] { 0f, 0.48f, 1f };
+                        fg.InterpolationColors = cb;
+                        g.FillPath(fg, logoPieces[k]);
+                    }
+                }
             }
-            g.Restore(logoClip);
             g.Restore(state);
 
             using (var bBrand = new SolidBrush(Color.FromArgb(172, 180, 200))) {
