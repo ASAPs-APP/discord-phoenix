@@ -47,8 +47,15 @@ if (!TOKEN || !CLIENT_ID) {
 // Live mutable config (seeded from env, persisted to .bot-config.json)
 let botConfig = {
   updateChannelId: (process.env.UPDATE_CHANNEL_ID || '').trim(),
+  welcomeEnabled: Boolean((process.env.WELCOME_CHANNEL_ID || '').trim()),
   welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '').trim(),
-  welcomeMessage: 'Hey {user}, welcome! Use the Download page anytime to grab the latest **Discord Phoenix** installer.',
+  welcomeTitle: 'Welcome to {server}!',
+  welcomeMessage: 'Hey {user}, welcome! You are member **#{memberCount}**.',
+  welcomeColor: '#5865F2',
+  welcomeImageUrl: '',
+  welcomeImageData: '',
+  welcomeImageName: '',
+  welcomeAutoRoleId: '',
   ticketCategoryId: (process.env.TICKET_CATEGORY_ID || '').trim(),
   supportRoleId: (process.env.SUPPORT_ROLE_ID || '').trim(),
   presenceText: 'Discord Phoenix · /download',
@@ -69,13 +76,18 @@ function saveConfig() {
   } catch {}
 }
 
-const intents = [GatewayIntentBits.Guilds];
-if (botConfig.welcomeChannelId) intents.push(GatewayIntentBits.GuildMembers);
+let welcomeIntentActive = true;
 
-const client = new Client({
-  intents,
-  partials: [Partials.Channel]
-});
+function createDiscordClient(withMembersIntent) {
+  const intents = [GatewayIntentBits.Guilds];
+  if (withMembersIntent) intents.push(GatewayIntentBits.GuildMembers);
+  return new Client({
+    intents,
+    partials: [Partials.Channel]
+  });
+}
+
+let client = createDiscordClient(true);
 
 let cachedRelease = null;
 
@@ -196,43 +208,72 @@ async function checkForReleaseUpdate(forceSend = false) {
   }
 }
 
-client.once('ready', async () => {
-  console.log(`[ASAPs Bot] Logged in as ${client.user.tag}`);
-  applyPresence();
-  try {
-    await registerCommands();
-  } catch (err) {
-    console.error('[ASAPs Bot] Failed to register commands:', err);
+function buildWelcomePayload(user, guild) {
+  const vars = {
+    '{user}': `${user}`,
+    '{username}': user.username || 'Member',
+    '{server}': guild ? guild.name : 'Server',
+    '{memberCount}': String(guild ? guild.memberCount : 1)
+  };
+  const applyVars = str => Object.entries(vars).reduce((acc, [k, v]) => acc.split(k).join(v), String(str || ''));
+  let color = BRAND_COLOR;
+  if (typeof botConfig.welcomeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(botConfig.welcomeColor.trim())) {
+    color = parseInt(botConfig.welcomeColor.trim().replace('#', ''), 16);
   }
-  fetchReleaseInfo().catch(() => {});
-  checkForReleaseUpdate(false);
-  setInterval(() => checkForReleaseUpdate(false), 5 * 60 * 1000);
-});
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setTitle(applyVars(botConfig.welcomeTitle || 'Welcome to {server}!').slice(0, 250))
+    .setDescription(applyVars(botConfig.welcomeMessage || 'Hey {user}, welcome!').slice(0, 3500))
+    .setThumbnail(user.displayAvatarURL({ size: 256 }))
+    .setFooter({ text: `Member #${guild ? guild.memberCount : 1} · ASAPs` })
+    .setTimestamp();
 
-// Welcome New Members
-client.on('guildMemberAdd', async member => {
-  if (!botConfig.welcomeChannelId) return;
-  try {
-    const channel = await member.guild.channels.fetch(botConfig.welcomeChannelId).catch(() => null);
-    if (!channel || !channel.isTextBased()) return;
-
-    const msg = (botConfig.welcomeMessage || 'Welcome {user}!').replace(/\{user\}/g, `${member}`);
-    const embed = new EmbedBuilder()
-      .setColor(BRAND_COLOR)
-      .setTitle(`Welcome to ${member.guild.name}`)
-      .setDescription(msg)
-      .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
-      .setFooter({ text: `Member #${member.guild.memberCount} · ASAPs` })
-      .setTimestamp();
-
-    await channel.send({ embeds: [embed] });
-  } catch (err) {
-    console.warn('[ASAPs Bot] Welcome error:', err.message);
+  const files = [];
+  if (botConfig.welcomeImageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(botConfig.welcomeImageData)) {
+    const fname = String(botConfig.welcomeImageName || 'welcome.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'welcome.png';
+    const buf = Buffer.from(botConfig.welcomeImageData.split(',')[1], 'base64');
+    files.push(new AttachmentBuilder(buf, { name: fname }));
+    embed.setImage(`attachment://${fname}`);
+  } else if (botConfig.welcomeImageUrl && /^https?:\/\//i.test(botConfig.welcomeImageUrl)) {
+    embed.setImage(botConfig.welcomeImageUrl);
   }
-});
+  return { content: `${user}`, embeds: [embed], files };
+}
 
-// Slash Commands & Interactive Buttons
-client.on('interactionCreate', async interaction => {
+function attachClientListeners(c) {
+  c.once('ready', async () => {
+    console.log(`[ASAPs Bot] Logged in as ${c.user.tag} (welcomeIntent=${welcomeIntentActive})`);
+    applyPresence();
+    try {
+      await registerCommands();
+    } catch (err) {
+      console.error('[ASAPs Bot] Failed to register commands:', err);
+    }
+    fetchReleaseInfo().catch(() => {});
+    checkForReleaseUpdate(false);
+    if (!global.__updateIntervalStarted) {
+      global.__updateIntervalStarted = true;
+      setInterval(() => checkForReleaseUpdate(false), 5 * 60 * 1000);
+    }
+  });
+
+  // Welcome New Members + Optional Auto-Role
+  c.on('guildMemberAdd', async member => {
+    try {
+      if (botConfig.welcomeAutoRoleId) {
+        await member.roles.add(botConfig.welcomeAutoRoleId).catch(() => {});
+      }
+      if (!botConfig.welcomeEnabled || !botConfig.welcomeChannelId) return;
+      const channel = await member.guild.channels.fetch(botConfig.welcomeChannelId).catch(() => null);
+      if (!channel || !channel.isTextBased()) return;
+      await channel.send(buildWelcomePayload(member.user, member.guild));
+    } catch (err) {
+      console.warn('[ASAPs Bot] Welcome error:', err.message);
+    }
+  });
+
+  // Slash Commands & Interactive Buttons
+  c.on('interactionCreate', async interaction => {
   try {
     if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
@@ -412,7 +453,8 @@ client.on('interactionCreate', async interaction => {
       interaction.reply({ content: 'Something went wrong. Please try again.', ephemeral: true }).catch(() => {});
     }
   }
-});
+  });
+}
 
 // ============================================================
 // Web Dashboard REST API + Healthcheck HTTP Server
@@ -483,6 +525,7 @@ http.createServer(async (req, res) => {
       ping: client.isReady() ? client.ws.ping : null,
       uptimeSec: Math.floor(process.uptime()),
       guildCount: client.isReady() ? client.guilds.cache.size : 0,
+      welcomeIntentActive,
       dashboardConfigured: Boolean(DASHBOARD_KEY),
       release: cachedRelease ? { version: cachedRelease.version, launcher_version: cachedRelease.launcher_version } : null
     });
@@ -525,14 +568,23 @@ http.createServer(async (req, res) => {
             roles
           });
         }
-        return sendJson(req, res, 200, { guilds, config: botConfig });
+        return sendJson(req, res, 200, { guilds, config: botConfig, welcomeIntentActive });
       }
 
       if (req.method === 'POST' && url === '/api/config') {
         const body = await readJsonBody(req);
         if (typeof body.updateChannelId === 'string') botConfig.updateChannelId = body.updateChannelId.trim();
+        if (typeof body.welcomeEnabled === 'boolean') botConfig.welcomeEnabled = body.welcomeEnabled;
         if (typeof body.welcomeChannelId === 'string') botConfig.welcomeChannelId = body.welcomeChannelId.trim();
-        if (typeof body.welcomeMessage === 'string' && body.welcomeMessage.trim()) botConfig.welcomeMessage = body.welcomeMessage.trim().slice(0, 1000);
+        if (typeof body.welcomeTitle === 'string') botConfig.welcomeTitle = body.welcomeTitle.trim().slice(0, 250);
+        if (typeof body.welcomeMessage === 'string') botConfig.welcomeMessage = body.welcomeMessage.trim().slice(0, 3000);
+        if (typeof body.welcomeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.welcomeColor.trim())) {
+          botConfig.welcomeColor = body.welcomeColor.trim();
+        }
+        if (typeof body.welcomeImageUrl === 'string') botConfig.welcomeImageUrl = body.welcomeImageUrl.trim();
+        if (typeof body.welcomeImageData === 'string') botConfig.welcomeImageData = body.welcomeImageData.trim();
+        if (typeof body.welcomeImageName === 'string') botConfig.welcomeImageName = body.welcomeImageName.trim();
+        if (typeof body.welcomeAutoRoleId === 'string') botConfig.welcomeAutoRoleId = body.welcomeAutoRoleId.trim();
         if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
         if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
         if (typeof body.presenceText === 'string') botConfig.presenceText = body.presenceText.trim().slice(0, 120);
@@ -540,7 +592,16 @@ http.createServer(async (req, res) => {
         if (typeof body.presenceStatus === 'string') botConfig.presenceStatus = body.presenceStatus.trim();
         saveConfig();
         applyPresence();
-        return sendJson(req, res, 200, { ok: true, config: botConfig });
+        return sendJson(req, res, 200, { ok: true, config: botConfig, welcomeIntentActive });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/test-welcome') {
+        const body = await readJsonBody(req);
+        const chId = String(body.channelId || botConfig.welcomeChannelId || '').trim();
+        const ch = await client.channels.fetch(chId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Please select a Welcome Channel first' });
+        await ch.send(buildWelcomePayload(client.user, ch.guild));
+        return sendJson(req, res, 200, { ok: true });
       }
 
       if (req.method === 'POST' && url === '/api/actions/send-download') {
@@ -669,4 +730,23 @@ http.createServer(async (req, res) => {
   console.log('[ASAPs Bot] HTTP & Web Dashboard API listening on port ' + PORT);
 });
 
-client.login(TOKEN);
+async function startBot() {
+  attachClientListeners(client);
+  try {
+    await client.login(TOKEN);
+  } catch (err) {
+    if (String(err && err.message || '').includes('disallowed intents')) {
+      console.warn('[ASAPs Bot] Server Members Intent is disabled in Discord Developer Portal. Falling back to Guilds-only mode.');
+      welcomeIntentActive = false;
+      try { client.destroy(); } catch {}
+      client = createDiscordClient(false);
+      attachClientListeners(client);
+      await client.login(TOKEN);
+    } else {
+      console.error('[ASAPs Bot] Login failed:', err);
+      process.exit(1);
+    }
+  }
+}
+
+startBot();
