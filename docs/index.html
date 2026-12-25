@@ -576,13 +576,14 @@
       }
 
       const OVERLAP = 32;
+      const END_RUNWAY = 240;
       const lens = mpEls.map(el => Math.max(1, el.getTotalLength()));
       const off0 = 0;
       const off1 = Math.max(0, lens[0] - OVERLAP);
       const off2 = Math.max(off1, off1 + lens[1] - OVERLAP);
       const offsets = [off0, off1, off2];
-      const totalDist = off2 + lens[2];
-      const flowLen = totalDist * 0.56;
+      const totalDist = off2 + lens[2] + END_RUNWAY;
+      const flowLen = totalDist * 0.52;
       const PERIOD_MS = 2400;
 
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
