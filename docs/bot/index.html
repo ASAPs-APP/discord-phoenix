@@ -1017,7 +1017,7 @@
         <div class="tabs" role="tablist">
           <button class="tab active" data-tab="tab-announce" type="button">Announce</button>
           <button class="tab" data-tab="tab-welcome" type="button">Welcome / Bye</button>
-          <button class="tab" data-tab="tab-roles" type="button">Button Roles</button>
+          <button class="tab" data-tab="tab-roles" type="button">Roles &amp; Verify</button>
           <button class="tab" data-tab="tab-ticket" type="button">Tickets</button>
           <button class="tab" data-tab="tab-settings" type="button">Settings</button>
         </div>
@@ -1287,6 +1287,83 @@
             <div class="row-actions">
               <span></span>
               <button id="sendRolesBtn" class="btn btn-primary btn-sm" type="button">Post Role Panel</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Verify / Login System</h3>
+                <p class="hint" style="margin-bottom:0">Let new members click Verify to receive their Member role and enter the server.</p>
+              </div>
+              <label class="toggle-switch" title="Require typing a 4-digit code in a popup to block spam bots">
+                <input id="verRequireCode" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Code Check</span>
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="verChannel">Verify Channel</label>
+                <select id="verChannel" class="ch-select"></select>
+              </div>
+              <div class="field">
+                <label for="verRole">Verified Role (Grant)</label>
+                <select id="verRole" class="role-select"></select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="verRemoveRole">Unverified Role to Remove (optional)</label>
+                <select id="verRemoveRole" class="role-select-opt"></select>
+              </div>
+              <div class="field">
+                <label for="verBtnLabel">Button Label</label>
+                <input id="verBtnLabel" type="text" value="Verify &amp; Enter Server" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="verTitle">Panel Title</label>
+                <input id="verTitle" type="text" value="Server Verification" />
+              </div>
+              <div class="field">
+                <label for="verColor">Accent Color</label>
+                <div class="color-picker-wrap">
+                  <label class="color-swatch-label" id="verColorSwatch" style="background:#22C55E" title="Pick custom color">
+                    <input id="verColorNative" type="color" value="#22c55e" />
+                  </label>
+                  <input id="verColor" class="color-hex" type="text" value="#22C55E" maxlength="7" />
+                  <div class="color-presets" aria-label="Preset colors">
+                    <button type="button" class="color-dot ver-color-dot" data-color="#22C55E" style="background:#22C55E"></button>
+                    <button type="button" class="color-dot ver-color-dot" data-color="#5865F2" style="background:#5865F2"></button>
+                    <button type="button" class="color-dot ver-color-dot" data-color="#38BDF8" style="background:#38BDF8"></button>
+                    <button type="button" class="color-dot ver-color-dot" data-color="#F59E0B" style="background:#F59E0B"></button>
+                    <button type="button" class="color-dot ver-color-dot" data-color="#EF4444" style="background:#EF4444"></button>
+                    <button type="button" class="color-dot ver-color-dot" data-color="#A855F7" style="background:#A855F7"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="verDesc">Panel Description</label>
+              <textarea id="verDesc">Welcome! Click the button below to verify your account and unlock full access to all channels.</textarea>
+            </div>
+            <div class="field">
+              <label for="verImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
+              <div class="img-upload-row">
+                <input id="verImageUrl" type="text" value="https://asaps-app.github.io/discord-phoenix/banners/verify-banner.gif?v=1" placeholder="https://... or click Upload Image" />
+                <input id="verImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="verUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="verImgPreviewBox" class="img-preview-box">
+                <img id="verImgPreview" src="https://asaps-app.github.io/discord-phoenix/banners/verify-banner.gif?v=1" alt="Verify Banner Preview" />
+                <button id="verImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
+            </div>
+            <div class="row-actions">
+              <span></span>
+              <button id="sendVerifyBtn" class="btn btn-primary btn-sm" type="button">Post Verify Panel</button>
             </div>
           </div>
         </div>
@@ -1571,6 +1648,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
       'welEnabled', 'welChannel', 'welAutoRole', 'welTitle', 'welMessage', 'welColor',
       'byeEnabled', 'byeChannel', 'byeTitle', 'byeMessage', 'byeColor',
       'roleChannel', 'roleTitle', 'roleDesc',
+      'verChannel', 'verRole', 'verRemoveRole', 'verRequireCode', 'verBtnLabel', 'verTitle', 'verDesc', 'verColor',
       'tkChannel', 'tkCategory', 'tkSupportRole', 'tkBtnLabel', 'tkTitle', 'tkDesc',
       'cfgUpdateCh', 'cfgPresType', 'cfgPresStatus', 'cfgPresText'
     ];
@@ -1618,7 +1696,15 @@ Click the button below to open a private ticket with our staff team.</textarea>
       applySelectIfOptionExists('dlChannel', prefs.dlChannel);
       applySelectIfOptionExists('annChannel', prefs.annChannel);
       applySelectIfOptionExists('roleChannel', prefs.roleChannel);
+      applySelectIfOptionExists('verChannel', prefs.verChannel);
+      applySelectIfOptionExists('verRole', prefs.verRole);
+      applySelectIfOptionExists('verRemoveRole', prefs.verRemoveRole);
       applySelectIfOptionExists('tkChannel', prefs.tkChannel);
+      if (typeof prefs.verRequireCode === 'boolean') document.getElementById('verRequireCode').checked = prefs.verRequireCode;
+      if (prefs.verBtnLabel) document.getElementById('verBtnLabel').value = prefs.verBtnLabel;
+      if (prefs.verTitle) document.getElementById('verTitle').value = prefs.verTitle;
+      if (prefs.verDesc) document.getElementById('verDesc').value = prefs.verDesc;
+      if (prefs.verColor) setVerColor(prefs.verColor);
       if (prefs.dlTitle) document.getElementById('dlTitle').value = prefs.dlTitle;
       if (prefs.annTitle) document.getElementById('annTitle').value = prefs.annTitle;
       if (prefs.annMessage) document.getElementById('annMessage').value = prefs.annMessage;
@@ -1954,6 +2040,102 @@ Click the button below to open a private ticket with our staff team.</textarea>
         });
         showToast('Button Role panel posted!', 'ok');
       } catch (err) { showToast(err.message, 'err'); }
+    });
+
+    // Verify / Login Panel Controls
+    let verUploadedData = '';
+    let verUploadedName = '';
+    const verColorInput = document.getElementById('verColor');
+    const verColorNative = document.getElementById('verColorNative');
+    const verColorSwatch = document.getElementById('verColorSwatch');
+    function setVerColor(hex) {
+      const clean = /^#?[0-9a-fA-F]{6}$/.test(String(hex || '').trim())
+        ? '#' + String(hex).trim().replace('#', '').toUpperCase()
+        : '#22C55E';
+      verColorInput.value = clean;
+      verColorNative.value = clean.toLowerCase();
+      verColorSwatch.style.background = clean;
+      document.querySelectorAll('.ver-color-dot').forEach(d => {
+        d.classList.toggle('active', d.dataset.color.toUpperCase() === clean);
+      });
+    }
+    verColorNative.addEventListener('input', () => { setVerColor(verColorNative.value); saveLocalPrefs(); });
+    verColorInput.addEventListener('change', () => { setVerColor(verColorInput.value); saveLocalPrefs(); });
+    document.querySelectorAll('.ver-color-dot').forEach(d => {
+      d.addEventListener('click', () => { setVerColor(d.dataset.color); saveLocalPrefs(); });
+    });
+
+    const verImageUrl = document.getElementById('verImageUrl');
+    const verImageFile = document.getElementById('verImageFile');
+    const verImgPreviewBox = document.getElementById('verImgPreviewBox');
+    const verImgPreview = document.getElementById('verImgPreview');
+    document.getElementById('verUploadBtn').addEventListener('click', () => verImageFile.click());
+    document.getElementById('verImgClear').addEventListener('click', () => {
+      verUploadedData = '';
+      verUploadedName = '';
+      verImageUrl.value = '';
+      verImageFile.value = '';
+      verImgPreview.src = '';
+      verImgPreviewBox.hidden = true;
+    });
+    verImageFile.addEventListener('change', () => {
+      const file = verImageFile.files && verImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        verImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        verUploadedData = String(reader.result || '');
+        verUploadedName = file.name || 'verify.png';
+        verImageUrl.value = `📎 ${verUploadedName}`;
+        verImgPreview.src = verUploadedData;
+        verImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+    verImageUrl.addEventListener('input', () => {
+      const val = verImageUrl.value.trim();
+      verUploadedData = '';
+      verUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        verImgPreview.src = val;
+        verImgPreviewBox.hidden = false;
+      } else {
+        verImgPreviewBox.hidden = true;
+      }
+    });
+
+    document.getElementById('sendVerifyBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('sendVerifyBtn');
+      btn.disabled = true;
+      try {
+        const rawUrl = verImageUrl.value.trim();
+        await apiFetch('/api/actions/send-verify', {
+          method: 'POST',
+          body: JSON.stringify({
+            channelId: document.getElementById('verChannel').value,
+            roleId: document.getElementById('verRole').value,
+            removeRoleId: document.getElementById('verRemoveRole').value,
+            requireCode: document.getElementById('verRequireCode').checked,
+            title: document.getElementById('verTitle').value,
+            description: document.getElementById('verDesc').value,
+            buttonLabel: document.getElementById('verBtnLabel').value,
+            color: document.getElementById('verColor').value,
+            imageUrl: verUploadedData ? '' : rawUrl,
+            imageData: verUploadedData,
+            imageName: verUploadedName
+          })
+        });
+        saveLocalPrefs();
+        showToast('Verify panel posted to Discord!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // Ticket Panel Image Upload
