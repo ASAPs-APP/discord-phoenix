@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.7.0.0")]
-[assembly: AssemblyFileVersion("8.7.0.0")]
+[assembly: AssemblyVersion("8.8.0.0")]
+[assembly: AssemblyFileVersion("8.8.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.7";
+    const string LAUNCHER_VERSION = "8.8";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -2211,10 +2211,10 @@ static class Program {
                 g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(40f, 8f, 180f, 16f), sfLeft);
             }
 
-            // 3. Left-aligned, vertically centered Discord badge (44x44) + animated Santa hat
+            // 3. Left-aligned, optically vertically centered Discord badge (44x44) + animated Santa hat
             float floatY = (float)(Math.Sin(t * 2.2) * 1.0);
             float badgeS = 44f;
-            float badgeX = 18f, badgeY = 43f + floatY;
+            float badgeX = 18f, badgeY = 51f + floatY;
             using (var circleBrush = new LinearGradientBrush(
                 new RectangleF(badgeX, badgeY, badgeS, badgeS),
                 Color.FromArgb(45, 48, 60), Color.FromArgb(30, 32, 42), 135f)) {
@@ -2296,13 +2296,13 @@ static class Program {
             float infoX = badgeX + badgeS + 12f;
             float infoW = w - infoX - 16f;
             using (var bTitle = new SolidBrush(Color.FromArgb(245, 246, 250))) {
-                g.DrawString(APP_NAME, fTitle, bTitle, new RectangleF(infoX, 42f, infoW, 18f), sfLeft);
+                g.DrawString(APP_NAME, fTitle, bTitle, new RectangleF(infoX, 50f, infoW, 18f), sfLeft);
             }
             using (var bStatus = new SolidBrush(Color.FromArgb(182, 190, 208))) {
-                g.DrawString(statusText, fStatus, bStatus, new RectangleF(infoX, 61f, infoW, 14f), sfLeft);
+                g.DrawString(statusText, fStatus, bStatus, new RectangleF(infoX, 69f, infoW, 14f), sfLeft);
             }
             using (var bDetail = new SolidBrush(Color.FromArgb(124, 132, 154))) {
-                g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 76f, infoW, 13f), sfLeft);
+                g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 84f, infoW, 13f), sfLeft);
             }
 
             // 5. Bottom: Winter Village Horizon where the BRIGHT SNOW GROUND itself IS the progress bar (no blue bar)
@@ -2399,7 +2399,7 @@ static class Program {
                 sleighX = Math.Max(24f, Math.Min(w - 36f, snowEndX));
             }
             float arcU = Math.Max(0f, Math.Min(1f, sleighX / w));
-            float sleighY = barY - 7.5f - (float)(Math.Sin(arcU * Math.PI) * 5.5);
+            float sleighY = barY - 4.5f - (float)(Math.Sin(arcU * Math.PI) * 3.2);
 
             // Spawn real-physics gifts from Santa's sack
             if (!previewMode && sleighX > 30f && sleighX < w - 45f && sceneT >= nextGiftSpawn) {
