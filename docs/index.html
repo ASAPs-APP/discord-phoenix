@@ -180,25 +180,6 @@
       color: #ffffff;
     }
 
-    .modal-close {
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--muted);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.16s ease, color 0.16s ease;
-    }
-
-    .modal-close:hover {
-      background: rgba(255, 255, 255, 0.11);
-      color: #ffffff;
-    }
-
     .modal-body {
       padding: 16px 20px;
       overflow-y: auto;
@@ -584,12 +565,6 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="termsTitle" class="modal-title">Terms &amp; Disclaimer</h2>
-        <button id="termsClose" class="modal-close" type="button" aria-label="Close">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
       </div>
       <div class="modal-body">
         <div class="terms-item">
@@ -678,7 +653,6 @@
       const navHome = document.getElementById('navHome');
       const navDownload = document.getElementById('navDownload');
       const navTerms = document.getElementById('navTerms');
-      const btnClose = document.getElementById('termsClose');
       const btnCancel = document.getElementById('termsCancel');
       const btnOk = document.getElementById('termsOk');
       const downloadBtns = document.querySelectorAll('.actions a.btn[download]');
@@ -734,7 +708,6 @@
         closeTerms();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
-      btnClose.addEventListener('click', closeTerms);
       btnCancel.addEventListener('click', closeTerms);
       btnOk.addEventListener('click', acceptTerms);
       modal.addEventListener('click', e => {
