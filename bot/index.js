@@ -132,8 +132,6 @@ async function fetchReleaseInfo() {
 function buildDownloadComponents() {
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setLabel('Download').setStyle(ButtonStyle.Link).setURL(SETUP1_URL).setEmoji('⬇️'),
-      new ButtonBuilder().setLabel('Download 2').setStyle(ButtonStyle.Link).setURL(SETUP2_URL).setEmoji('⬇️'),
       new ButtonBuilder().setLabel('Website').setStyle(ButtonStyle.Link).setURL(SITE_URL).setEmoji('🌐')
     )
   ];
@@ -706,7 +704,7 @@ http.createServer(async (req, res) => {
         const embed = new EmbedBuilder()
           .setColor(BRAND_COLOR)
           .setTitle(body.title ? String(body.title).slice(0, 200) : 'Discord Phoenix — Official Download')
-          .setDescription(body.description ? String(body.description).slice(0, 2000) : `${verLine}\n\nClick a button below to download the installer or open the download page.`)
+          .setDescription(body.description ? String(body.description).slice(0, 2000) : `${verLine}\n\nClick the button below to visit the official website.`)
           .setImage(BANNERS.download)
           .setFooter({ text: 'ASAPs · Official Download' })
           .setTimestamp();
