@@ -288,6 +288,38 @@
     html[data-theme="light"] .bot-avatar { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%) !important; border-color: rgba(15, 23, 42, 0.1) !important; }
     html[data-theme="light"] .modal-cancel { background: rgba(15, 23, 42, 0.07) !important; color: #0f172a !important; }
 
+    /* Quick Theme & Language Icon Buttons inside .floating-auth */
+    .asaps-quick-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #9aa4bc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .asaps-quick-btn.lang { width: auto; padding: 0 8px; }
+    .asaps-quick-btn:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
+    html[data-theme="light"] .asaps-quick-btn { color: #475569; }
+    html[data-theme="light"] .asaps-quick-btn:hover { background: rgba(15, 23, 42, 0.08); color: #0f172a; }
+    .asaps-quick-sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+    html[data-theme="light"] .asaps-quick-sep { background: rgba(15, 23, 42, 0.12); }
+
     /* Website Settings Modal */
     .asaps-ws-overlay {
       position: fixed;
@@ -500,6 +532,7 @@
         }
       } catch {}
       applyLanguage(current.lang);
+      syncQuickButtons();
     }
 
     overlay.querySelectorAll('[data-ws-theme]').forEach(btn => {
@@ -535,9 +568,77 @@
     overlay.classList.add('open');
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => applyLanguage(current.lang));
-  } else {
+  const ICON_SUN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  const ICON_MOON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  const ICON_GLOBE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+
+  function syncQuickButtons() {
+    const tBtn = document.getElementById('asapsQuickThemeBtn');
+    const lBtn = document.getElementById('asapsQuickLangBtn');
+    if (tBtn) {
+      const eff = resolveEffectiveTheme(current.theme);
+      tBtn.innerHTML = eff === 'light' ? ICON_MOON : ICON_SUN;
+      tBtn.title = eff === 'light' ? 'Switch to Dark mode' : 'Switch to Light mode';
+    }
+    if (lBtn) {
+      lBtn.innerHTML = ICON_GLOBE + '<span>' + (current.lang === 'th' ? 'TH' : 'EN') + '</span>';
+      lBtn.title = current.lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย';
+    }
+  }
+
+  function mountQuickControls() {
+    const authBox = document.querySelector('.floating-auth');
+    if (!authBox || document.getElementById('asapsQuickThemeBtn')) return;
+
+    const themeBtn = document.createElement('button');
+    themeBtn.id = 'asapsQuickThemeBtn';
+    themeBtn.type = 'button';
+    themeBtn.className = 'asaps-quick-btn';
+
+    const langBtn = document.createElement('button');
+    langBtn.id = 'asapsQuickLangBtn';
+    langBtn.type = 'button';
+    langBtn.className = 'asaps-quick-btn lang';
+
+    const sep = document.createElement('span');
+    sep.className = 'asaps-quick-sep';
+    sep.setAttribute('aria-hidden', 'true');
+
+    authBox.insertBefore(sep, authBox.firstChild);
+    authBox.insertBefore(langBtn, sep);
+    authBox.insertBefore(themeBtn, langBtn);
+
+    themeBtn.addEventListener('click', () => {
+      const eff = resolveEffectiveTheme(current.theme);
+      current.theme = eff === 'light' ? 'dark' : 'light';
+      saveSettings(current);
+      applyTheme(current.theme);
+      syncQuickButtons();
+      const ov = document.getElementById('asapsSiteSettingsOverlay');
+      if (ov && ov.__syncUI) ov.__syncUI();
+    });
+
+    langBtn.addEventListener('click', () => {
+      current.lang = current.lang === 'th' ? 'en' : 'th';
+      saveSettings(current);
+      applyLanguage(current.lang);
+      syncQuickButtons();
+      const ov = document.getElementById('asapsSiteSettingsOverlay');
+      if (ov && ov.__syncUI) ov.__syncUI();
+    });
+
+    syncQuickButtons();
+  }
+
+  function initOnReady() {
+    mountQuickControls();
     applyLanguage(current.lang);
+    syncQuickButtons();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOnReady);
+  } else {
+    initOnReady();
   }
 })();
