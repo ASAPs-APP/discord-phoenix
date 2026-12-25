@@ -1015,7 +1015,7 @@
 
         <div class="tabs" role="tablist">
           <button class="tab active" data-tab="tab-announce" type="button">Announce &amp; Download</button>
-          <button class="tab" data-tab="tab-welcome" type="button">Welcome</button>
+          <button class="tab" data-tab="tab-welcome" type="button">Welcome &amp; Goodbye</button>
           <button class="tab" data-tab="tab-roles" type="button">Button Roles</button>
           <button class="tab" data-tab="tab-ticket" type="button">Support Tickets</button>
           <button class="tab" data-tab="tab-settings" type="button">Bot &amp; Auto-Update</button>
@@ -1170,6 +1170,67 @@
             <div class="row-actions">
               <button id="testWelBtn" class="btn btn-secondary btn-sm" type="button">Test Welcome</button>
               <button id="saveWelBtn" class="btn btn-primary btn-sm" type="button">Save Welcome Settings</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Goodbye System</h3>
+                <p class="hint" style="margin-bottom:0">Automatically post a farewell card when a member leaves your server.</p>
+              </div>
+              <label class="toggle-switch">
+                <input id="byeEnabled" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enabled</span>
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="byeChannel">Goodbye Channel</label>
+                <select id="byeChannel" class="ch-select-opt"></select>
+              </div>
+              <div class="field">
+                <label for="byeColor">Accent Color</label>
+                <div class="color-picker-wrap">
+                  <label class="color-swatch-label" id="byeColorSwatch" style="background:#94A3B8" title="Pick custom color">
+                    <input id="byeColorNative" type="color" value="#94a3b8" />
+                  </label>
+                  <input id="byeColor" class="color-hex" type="text" value="#94A3B8" maxlength="7" />
+                  <div class="color-presets" aria-label="Preset colors">
+                    <button type="button" class="color-dot bye-color-dot" data-color="#94A3B8" style="background:#94A3B8"></button>
+                    <button type="button" class="color-dot bye-color-dot" data-color="#5865F2" style="background:#5865F2"></button>
+                    <button type="button" class="color-dot bye-color-dot" data-color="#38BDF8" style="background:#38BDF8"></button>
+                    <button type="button" class="color-dot bye-color-dot" data-color="#F59E0B" style="background:#F59E0B"></button>
+                    <button type="button" class="color-dot bye-color-dot" data-color="#EF4444" style="background:#EF4444"></button>
+                    <button type="button" class="color-dot bye-color-dot" data-color="#A855F7" style="background:#A855F7"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="byeTitle">Title ({server}, {username})</label>
+              <input id="byeTitle" type="text" placeholder="Goodbye from {server}" />
+            </div>
+            <div class="field">
+              <label for="byeMessage">Goodbye Message ({username}, {user}, {server}, {memberCount})</label>
+              <textarea id="byeMessage" placeholder="**{username}** has left the server. We now have **{memberCount}** members."></textarea>
+            </div>
+            <div class="field">
+              <label for="byeImageUrl">Banner Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
+              <div class="img-upload-row">
+                <input id="byeImageUrl" type="text" placeholder="https://... or click Upload Image" />
+                <input id="byeImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
+                <button id="byeUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
+              </div>
+              <div id="byeImgPreviewBox" class="img-preview-box" hidden>
+                <img id="byeImgPreview" alt="Goodbye Banner Preview" />
+                <button id="byeImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button id="testByeBtn" class="btn btn-secondary btn-sm" type="button">Test Goodbye</button>
+              <button id="saveByeBtn" class="btn btn-primary btn-sm" type="button">Save Goodbye Settings</button>
             </div>
           </div>
         </div>
@@ -1500,6 +1561,27 @@
         document.getElementById('welImgPreviewBox').hidden = true;
       }
 
+      // Populate Goodbye Section
+      document.getElementById('byeEnabled').checked = Boolean(currentConfig.goodbyeEnabled);
+      document.getElementById('byeChannel').value = currentConfig.goodbyeChannelId || '';
+      document.getElementById('byeTitle').value = currentConfig.goodbyeTitle || 'Goodbye from {server}';
+      document.getElementById('byeMessage').value = currentConfig.goodbyeMessage || '**{username}** has left the server. We now have **{memberCount}** members.';
+      setByeColor(currentConfig.goodbyeColor || '#94A3B8');
+      byeUploadedData = currentConfig.goodbyeImageData || '';
+      byeUploadedName = currentConfig.goodbyeImageName || '';
+      if (byeUploadedData) {
+        document.getElementById('byeImageUrl').value = `📎 ${byeUploadedName || 'goodbye.png'}`;
+        document.getElementById('byeImgPreview').src = byeUploadedData;
+        document.getElementById('byeImgPreviewBox').hidden = false;
+      } else if (currentConfig.goodbyeImageUrl) {
+        document.getElementById('byeImageUrl').value = currentConfig.goodbyeImageUrl;
+        document.getElementById('byeImgPreview').src = currentConfig.goodbyeImageUrl;
+        document.getElementById('byeImgPreviewBox').hidden = false;
+      } else {
+        document.getElementById('byeImageUrl').value = '';
+        document.getElementById('byeImgPreviewBox').hidden = true;
+      }
+
       document.querySelectorAll('select').forEach(syncCustomSelect);
     }
 
@@ -1817,6 +1899,122 @@
           body: JSON.stringify({ channelId: document.getElementById('welChannel').value })
         });
         showToast('Test welcome card sent to Discord!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Goodbye Color Picker + Banner Upload + Save + Test
+    let byeUploadedData = '';
+    let byeUploadedName = '';
+    const byeColorInput = document.getElementById('byeColor');
+    const byeColorNative = document.getElementById('byeColorNative');
+    const byeColorSwatch = document.getElementById('byeColorSwatch');
+    function setByeColor(hex) {
+      const clean = /^#?[0-9a-fA-F]{6}$/.test(String(hex || '').trim())
+        ? '#' + String(hex).trim().replace('#', '').toUpperCase()
+        : '#94A3B8';
+      byeColorInput.value = clean;
+      byeColorNative.value = clean.toLowerCase();
+      byeColorSwatch.style.background = clean;
+      document.querySelectorAll('.bye-color-dot').forEach(d => {
+        d.classList.toggle('active', d.dataset.color.toUpperCase() === clean);
+      });
+    }
+    byeColorNative.addEventListener('input', () => setByeColor(byeColorNative.value));
+    byeColorInput.addEventListener('change', () => setByeColor(byeColorInput.value));
+    document.querySelectorAll('.bye-color-dot').forEach(d => {
+      d.addEventListener('click', () => setByeColor(d.dataset.color));
+    });
+
+    const byeImageUrl = document.getElementById('byeImageUrl');
+    const byeImageFile = document.getElementById('byeImageFile');
+    const byeImgPreviewBox = document.getElementById('byeImgPreviewBox');
+    const byeImgPreview = document.getElementById('byeImgPreview');
+
+    document.getElementById('byeUploadBtn').addEventListener('click', () => byeImageFile.click());
+    document.getElementById('byeImgClear').addEventListener('click', () => {
+      byeUploadedData = '';
+      byeUploadedName = '';
+      byeImageUrl.value = '';
+      byeImageFile.value = '';
+      byeImgPreview.src = '';
+      byeImgPreviewBox.hidden = true;
+    });
+    byeImageFile.addEventListener('change', () => {
+      const file = byeImageFile.files && byeImageFile.files[0];
+      if (!file) return;
+      if (file.size > 7 * 1024 * 1024) {
+        showToast('Image too large (max 7 MB)', 'err');
+        byeImageFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        byeUploadedData = String(reader.result || '');
+        byeUploadedName = file.name || 'goodbye.png';
+        byeImageUrl.value = `📎 ${byeUploadedName}`;
+        byeImgPreview.src = byeUploadedData;
+        byeImgPreviewBox.hidden = false;
+      };
+      reader.readAsDataURL(file);
+    });
+    byeImageUrl.addEventListener('input', () => {
+      const val = byeImageUrl.value.trim();
+      byeUploadedData = '';
+      byeUploadedName = '';
+      if (/^https?:\/\//i.test(val)) {
+        byeImgPreview.src = val;
+        byeImgPreviewBox.hidden = false;
+      } else {
+        byeImgPreviewBox.hidden = true;
+      }
+    });
+
+    async function saveGoodbyeConfig() {
+      const rawUrl = byeImageUrl.value.trim();
+      const res = await apiFetch('/api/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          goodbyeEnabled: document.getElementById('byeEnabled').checked,
+          goodbyeChannelId: document.getElementById('byeChannel').value,
+          goodbyeTitle: document.getElementById('byeTitle').value,
+          goodbyeMessage: document.getElementById('byeMessage').value,
+          goodbyeColor: document.getElementById('byeColor').value,
+          goodbyeImageUrl: byeUploadedData ? '' : rawUrl,
+          goodbyeImageData: byeUploadedData,
+          goodbyeImageName: byeUploadedName
+        })
+      });
+      currentConfig = res.config || currentConfig;
+      return res;
+    }
+
+    document.getElementById('saveByeBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('saveByeBtn');
+      btn.disabled = true;
+      try {
+        await saveGoodbyeConfig();
+        showToast('Goodbye settings saved!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('testByeBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('testByeBtn');
+      btn.disabled = true;
+      try {
+        await saveGoodbyeConfig();
+        await apiFetch('/api/actions/test-goodbye', {
+          method: 'POST',
+          body: JSON.stringify({ channelId: document.getElementById('byeChannel').value })
+        });
+        showToast('Test goodbye card sent to Discord!', 'ok');
       } catch (err) {
         showToast(err.message, 'err');
       } finally {
