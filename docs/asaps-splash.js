@@ -170,6 +170,19 @@
     const count = pOff.length;
     const tOff = new Int32Array(pOff), tR = new Uint8Array(pR), tG = new Uint8Array(pG), tB = new Uint8Array(pB), tA = new Uint8Array(pA), tGPos = new Float32Array(pGPos);
 
+    // Optional mini animated logos in navbar & footer on the Bot page
+    const miniCanvas = document.getElementById('botMiniCanvas');
+    const navCanvas = document.getElementById('botNavCanvas');
+    let miniCtx = null, navCtx = null;
+    if (miniCanvas) {
+      miniCanvas.width = 48; miniCanvas.height = 32;
+      miniCtx = miniCanvas.getContext('2d');
+    }
+    if (navCanvas) {
+      navCanvas.width = 48; navCanvas.height = 32;
+      navCtx = navCanvas.getContext('2d');
+    }
+
     function renderFrame(headDist) {
       out.fill(0);
       for (let i = 0; i < count; i++) {
@@ -206,30 +219,41 @@
         }
       }
       ctx.putImageData(imgData, 0, 0);
+      if (miniCtx) {
+        miniCtx.clearRect(0, 0, 48, 32);
+        miniCtx.drawImage(canvas, 0, 0, 48, 32);
+      }
+      if (navCtx) {
+        navCtx.clearRect(0, 0, 48, 32);
+        navCtx.drawImage(canvas, 0, 0, 48, 32);
+      }
     }
 
     const start = performance.now();
     const MIN_MS = 950, FADE_MS = 240;
-    let exiting = false, exitStart = 0;
+    let exiting = false, exitStart = 0, splashDone = false;
     root.addEventListener('click', () => { if (!exiting && performance.now() - start > 180) { exiting = true; exitStart = performance.now(); } });
 
     function tick(now) {
       const elapsed = now - start;
       renderFrame(((elapsed % PERIOD_MS) / PERIOD_MS) * totalDist);
-      if (!exiting && elapsed >= MIN_MS) {
-        exiting = true;
-        exitStart = now;
-        root.style.pointerEvents = 'none';
-      }
-      if (exiting) {
-        const p = Math.min(1, (now - exitStart) / FADE_MS);
-        const op = String(1 - p);
-        if (backdrop) backdrop.style.opacity = op;
-        canvas.style.opacity = op;
-        canvas.style.transform = `scale(${1 + p * 0.04})`;
-        if (p >= 1) {
-          root.remove();
-          return;
+      if (!splashDone) {
+        if (!exiting && elapsed >= MIN_MS) {
+          exiting = true;
+          exitStart = now;
+          root.style.pointerEvents = 'none';
+        }
+        if (exiting) {
+          const p = Math.min(1, (now - exitStart) / FADE_MS);
+          const op = String(1 - p);
+          if (backdrop) backdrop.style.opacity = op;
+          canvas.style.opacity = op;
+          canvas.style.transform = `scale(${1 + p * 0.04})`;
+          if (p >= 1) {
+            splashDone = true;
+            root.style.display = 'none';
+            if (!miniCtx && !navCtx) return;
+          }
         }
       }
       requestAnimationFrame(tick);
