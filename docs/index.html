@@ -45,7 +45,7 @@
       top: 18px;
       left: 50%;
       z-index: 40;
-      width: min(520px, calc(100vw - 28px));
+      width: min(440px, calc(100vw - 28px));
       height: 48px;
       padding: 0 8px 0 16px;
       border-radius: 999px;
@@ -95,8 +95,12 @@
       align-items: center;
       gap: 5px;
       height: 32px;
-      padding: 0 12px;
+      padding: 0 13px;
       border-radius: 999px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-family: inherit;
       color: var(--muted);
       text-decoration: none;
       font-size: 12.5px;
@@ -116,11 +120,140 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
     }
 
-    .nav-link svg {
-      width: 13px;
-      height: 13px;
-      opacity: 0.85;
-      flex-shrink: 0;
+    /* Terms Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 8, 13, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(460px, 100%);
+      max-height: min(82vh, 580px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: rgba(16, 19, 30, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 24px 64px -16px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .modal-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .terms-item h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 4px;
+    }
+
+    .terms-item p {
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--muted);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .modal-meta {
+      font-size: 11.5px;
+      color: #5e6577;
+    }
+
+    .modal-ok {
+      height: 34px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(180deg, #6270f5 0%, #5260eb 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .modal-ok:hover {
+      background: linear-gradient(180deg, #6d7af7 0%, #5b69f0 100%);
+    }
+
+    .modal-ok:active {
+      transform: scale(0.98);
     }
 
     body:not(.splash-done) {
@@ -406,21 +539,52 @@
 
   <!-- Floating Top Navigation Bar -->
   <header class="floating-nav" role="banner">
-    <a class="nav-brand" href="#download" aria-label="ASAPs Home">
+    <a id="navHome" class="nav-brand" href="#download" aria-label="ASAPs Home">
       <canvas id="navCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
       <span>ASAPs</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
-      <a class="nav-link active" href="#download">Download</a>
-      <a class="nav-link" href="https://github.com/ASAPs-APP/discord-phoenix/releases" target="_blank" rel="noopener">Releases</a>
-      <a class="nav-link" href="https://github.com/ASAPs-APP/discord-phoenix" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
-        </svg>
-        <span>GitHub</span>
-      </a>
+      <button id="navDownload" class="nav-link active" type="button">Download</button>
+      <button id="navTerms" class="nav-link" type="button" aria-haspopup="dialog" aria-controls="termsModal">Terms</button>
     </nav>
   </header>
+
+  <!-- Terms & Disclaimer Modal -->
+  <div id="termsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="termsTitle" class="modal-title">Terms &amp; Disclaimer</h2>
+        <button id="termsClose" class="modal-close" type="button" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="terms-item">
+          <h3>1. Independent Project</h3>
+          <p>Discord Phoenix is an independent Windows build maintained by ASAPs. It is not affiliated with, endorsed by, or sponsored by Discord Inc. All trademarks and brand names belong to their respective owners.</p>
+        </div>
+        <div class="terms-item">
+          <h3>2. Use at Your Own Risk</h3>
+          <p>This software is provided "as is" without warranty of any kind. By downloading or running the installer, you accept full responsibility for its use and for complying with applicable third-party terms.</p>
+        </div>
+        <div class="terms-item">
+          <h3>3. Updates &amp; Privacy</h3>
+          <p>The launcher automatically checks public GitHub Releases and verifies SHA-256 checksums before applying updates. ASAPs does not collect, store, or transmit personal user data or telemetry.</p>
+        </div>
+        <div class="terms-item">
+          <h3>4. Limitation of Liability</h3>
+          <p>ASAPs is not responsible for any account restrictions, data loss, or system issues arising from the use of this software.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-meta">ASAPs · Discord Phoenix</span>
+        <button id="termsOk" class="modal-ok" type="button">I Understand</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main id="download" class="container">
@@ -474,6 +638,47 @@
 
   <script>
     document.addEventListener('dragstart', e => e.preventDefault());
+
+    // Floating navbar + Terms modal
+    (function initTermsModal() {
+      const modal = document.getElementById('termsModal');
+      const navHome = document.getElementById('navHome');
+      const navDownload = document.getElementById('navDownload');
+      const navTerms = document.getElementById('navTerms');
+      const btnClose = document.getElementById('termsClose');
+      const btnOk = document.getElementById('termsOk');
+
+      function openTerms() {
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        navDownload.classList.remove('active');
+        navTerms.classList.add('active');
+      }
+
+      function closeTerms() {
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        navTerms.classList.remove('active');
+        navDownload.classList.add('active');
+      }
+
+      navTerms.addEventListener('click', openTerms);
+      navDownload.addEventListener('click', closeTerms);
+      navHome.addEventListener('click', e => {
+        e.preventDefault();
+        closeTerms();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      btnClose.addEventListener('click', closeTerms);
+      btnOk.addEventListener('click', closeTerms);
+      modal.addEventListener('click', e => {
+        if (e.target === modal) closeTerms();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closeTerms();
+      });
+      if (window.location.hash === '#terms') openTerms();
+    })();
 
     // Track real page + version readiness for the loading screen
     let versionDone = false;
