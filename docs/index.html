@@ -275,6 +275,7 @@
     }
 
     .modal-cancel {
+      position: relative;
       height: 34px;
       padding: 0 14px;
       border-radius: 999px;
@@ -298,6 +299,7 @@
     }
 
     .modal-ok {
+      position: relative;
       height: 34px;
       padding: 0 16px;
       border-radius: 999px;
@@ -310,6 +312,16 @@
       cursor: pointer;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
       transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .modal-btn-snow {
+      position: absolute;
+      top: -6px;
+      left: 3px;
+      width: calc(100% - 6px);
+      height: 16px;
+      pointer-events: none;
+      overflow: visible;
     }
 
     .modal-ok:hover {
@@ -723,8 +735,21 @@
       <div class="modal-footer">
         <span class="modal-meta">ASAPs · Discord Phoenix</span>
         <div class="modal-actions">
-          <button id="termsCancel" class="modal-cancel" type="button" hidden>Cancel</button>
-          <button id="termsOk" class="modal-ok" type="button">I Understand</button>
+          <button id="termsCancel" class="modal-cancel" type="button" hidden>
+            <svg class="modal-btn-snow" viewBox="0 0 80 16" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 9 C8 2.5, 22 1.2, 36 3.5 C46 5.2, 54 6.5, 58 9.2 C51 11.4, 43 9.2, 35 11.2 C25 13.5, 11 11.8, 4 9 Z" fill="url(#btnSnBody)" filter="url(#btnSnShadow)"/>
+            </svg>
+            <span>Cancel</span>
+          </button>
+          <button id="termsOk" class="modal-ok" type="button">
+            <svg class="modal-btn-snow" viewBox="0 0 140 16" preserveAspectRatio="none" aria-hidden="true">
+              <g filter="url(#btnSnShadow)">
+                <path d="M5 9.5 C9 2.2, 26 0.8, 48 3 C66 4.8, 86 1, 110 2.8 C124 3.8, 132 5.5, 135 9.5 C129 12.2, 120 9, 110 11.5 C98 14.2, 86 9.2, 72 11 C58 13, 44 8.8, 30 11.4 C18 13.5, 10 11.5, 5 9.5 Z" fill="url(#btnSnBody)"/>
+                <path d="M16 4.6 C32 2.6, 52 4.2, 68 3.6 M92 3.8 C106 2.8, 120 4.2, 129 6.6" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity="0.9"/>
+              </g>
+            </svg>
+            <span id="termsOkLabel">I Understand</span>
+          </button>
         </div>
       </div>
     </div>
@@ -864,16 +889,17 @@
       const navTerms = document.getElementById('navTerms');
       const btnCancel = document.getElementById('termsCancel');
       const btnOk = document.getElementById('termsOk');
+      const btnOkLabel = document.getElementById('termsOkLabel');
       const downloadBtns = document.querySelectorAll('.actions a.btn[download]');
       let pendingDownloadUrl = null;
 
       function openTerms(downloadUrl) {
         pendingDownloadUrl = downloadUrl || null;
         if (pendingDownloadUrl) {
-          btnOk.textContent = 'Accept & Download';
+          btnOkLabel.textContent = 'Accept & Download';
           btnCancel.hidden = false;
         } else {
-          btnOk.textContent = 'I Understand';
+          btnOkLabel.textContent = 'I Understand';
           btnCancel.hidden = true;
         }
         modal.classList.add('open');
