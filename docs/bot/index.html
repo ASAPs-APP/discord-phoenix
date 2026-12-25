@@ -196,6 +196,28 @@
       height: 172px;
       display: block;
     }
+    .asaps-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #6b7280;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .asaps-mini-canvas {
+      width: 24px;
+      height: 16px;
+      display: block;
+      pointer-events: none;
+    }
+    .site-desc {
+      max-width: 460px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #4b5264;
+      margin-top: 6px;
+    }
     [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1114,7 +1136,7 @@
   <!-- Floating Top Navigation Bar -->
   <header class="floating-nav" role="banner">
     <a class="nav-brand" href="../" aria-label="ASAPs Home">
-      <img src="../asaps-favicon.svg?v=3" alt="" />
+      <canvas id="botNavCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
       <span>ASAPs</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
@@ -1722,8 +1744,12 @@ Click the button below to open a private ticket with our staff team.</textarea>
     </div>
   </div>
 
-  <footer class="site-footer">
-    ASAPs Bot · Independent companion bot for Discord Phoenix
+  <footer class="site-footer" style="display:flex;flex-direction:column;align-items:center;text-align:center">
+    <div class="asaps-brand">
+      <canvas id="botMiniCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
+      <span>ASAPs</span>
+    </div>
+    <p class="site-desc">Independent companion bot for Discord Phoenix · Not affiliated with Discord Inc.</p>
   </footer>
 
   <div id="toast" class="toast" role="status"></div>
@@ -2864,6 +2890,6 @@ Click the button below to open a private ticket with our staff team.</textarea>
 
   </script>
   <script src="../xmas-scene.js?v=1"></script>
-  <script src="../asaps-splash.js?v=1"></script>
+  <script src="../asaps-splash.js?v=2"></script>
 </body>
 </html>
