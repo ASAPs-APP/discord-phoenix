@@ -233,6 +233,35 @@
       color: #5e6577;
     }
 
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-cancel {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .modal-cancel:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+    }
+
+    .modal-cancel[hidden] {
+      display: none;
+    }
+
     .modal-ok {
       height: 34px;
       padding: 0 16px;
@@ -581,7 +610,10 @@
       </div>
       <div class="modal-footer">
         <span class="modal-meta">ASAPs · Discord Phoenix</span>
-        <button id="termsOk" class="modal-ok" type="button">I Understand</button>
+        <div class="modal-actions">
+          <button id="termsCancel" class="modal-cancel" type="button" hidden>Cancel</button>
+          <button id="termsOk" class="modal-ok" type="button">I Understand</button>
+        </div>
       </div>
     </div>
   </div>
@@ -639,16 +671,27 @@
   <script>
     document.addEventListener('dragstart', e => e.preventDefault());
 
-    // Floating navbar + Terms modal
+    // Floating navbar + Terms modal (also shown before downloading)
     (function initTermsModal() {
       const modal = document.getElementById('termsModal');
       const navHome = document.getElementById('navHome');
       const navDownload = document.getElementById('navDownload');
       const navTerms = document.getElementById('navTerms');
       const btnClose = document.getElementById('termsClose');
+      const btnCancel = document.getElementById('termsCancel');
       const btnOk = document.getElementById('termsOk');
+      const downloadBtns = document.querySelectorAll('.actions a.btn[download]');
+      let pendingDownloadUrl = null;
 
-      function openTerms() {
+      function openTerms(downloadUrl) {
+        pendingDownloadUrl = downloadUrl || null;
+        if (pendingDownloadUrl) {
+          btnOk.textContent = 'Accept & Download';
+          btnCancel.hidden = false;
+        } else {
+          btnOk.textContent = 'I Understand';
+          btnCancel.hidden = true;
+        }
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
         navDownload.classList.remove('active');
@@ -656,13 +699,34 @@
       }
 
       function closeTerms() {
+        pendingDownloadUrl = null;
         modal.classList.remove('open');
         modal.setAttribute('aria-hidden', 'true');
         navTerms.classList.remove('active');
         navDownload.classList.add('active');
       }
 
-      navTerms.addEventListener('click', openTerms);
+      function acceptTerms() {
+        const url = pendingDownloadUrl;
+        closeTerms();
+        if (url) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.setAttribute('download', '');
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      }
+
+      downloadBtns.forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.preventDefault();
+          openTerms(btn.href);
+        });
+      });
+
+      navTerms.addEventListener('click', () => openTerms(null));
       navDownload.addEventListener('click', closeTerms);
       navHome.addEventListener('click', e => {
         e.preventDefault();
@@ -670,14 +734,15 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
       btnClose.addEventListener('click', closeTerms);
-      btnOk.addEventListener('click', closeTerms);
+      btnCancel.addEventListener('click', closeTerms);
+      btnOk.addEventListener('click', acceptTerms);
       modal.addEventListener('click', e => {
         if (e.target === modal) closeTerms();
       });
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && modal.classList.contains('open')) closeTerms();
       });
-      if (window.location.hash === '#terms') openTerms();
+      if (window.location.hash === '#terms') openTerms(null);
     })();
 
     // Track real page + version readiness for the loading screen
