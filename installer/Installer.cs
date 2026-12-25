@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("7.7.0.0")]
-[assembly: AssemblyFileVersion("7.7.0.0")]
+[assembly: AssemblyVersion("7.8.0.0")]
+[assembly: AssemblyFileVersion("7.8.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "7.7";
+    const string LAUNCHER_VERSION = "7.8";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -1771,6 +1771,12 @@ static class Program {
         readonly Font fDetail;
         readonly StringFormat sfLeft;
 
+        struct SnowFlake {
+            public float X, Y, R, Speed, Drift, Phase;
+            public int Alpha;
+        }
+        readonly SnowFlake[] snow;
+
         string statusText;
         string detailText = "";
         float progress = 0f;
@@ -1820,11 +1826,24 @@ static class Program {
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             flowLogo = new AsapsFlowRenderer(44, 29,
-                Color.FromArgb(255, 0x7D, 0xD3, 0xFC),
-                Color.FromArgb(255, 0xA5, 0xB4, 0xFC),
+                Color.FromArgb(255, 0xFC, 0xA5, 0xA5),
+                Color.FromArgb(255, 0xFD, 0xE6, 0x8A),
                 Color.White,
-                Color.FromArgb(255, 16, 18, 26));
+                Color.FromArgb(255, 17, 25, 24));
             discordPath = BuildDiscordVectorPath();
+            var rng = new Random(20261225);
+            snow = new SnowFlake[18];
+            for (int i = 0; i < snow.Length; i++) {
+                snow[i] = new SnowFlake {
+                    X = (float)(rng.NextDouble() * 272.0),
+                    Y = (float)(rng.NextDouble() * 108.0),
+                    R = 0.8f + (float)(rng.NextDouble() * 1.45),
+                    Speed = 10f + (float)(rng.NextDouble() * 16.0),
+                    Drift = 3.5f + (float)(rng.NextDouble() * 6.5),
+                    Phase = (float)(rng.NextDouble() * Math.PI * 2.0),
+                    Alpha = 65 + rng.Next(120)
+                };
+            }
 
             animTimer = new System.Windows.Forms.Timer { Interval = 16 };
             animTimer.Tick += (s, e) => {
@@ -2124,18 +2143,72 @@ static class Program {
             int w = ClientSize.Width;
             int h = ClientSize.Height;
 
-            // 1. Deep dark background with subtle ambient glow behind left app icon
+            // 1. Deep winter pine-night background with warm Christmas crimson & gold ambient glows
             using (var bgBrush = new LinearGradientBrush(new Rectangle(0, 0, w, h),
-                Color.FromArgb(20, 23, 33), Color.FromArgb(13, 15, 22), 135f)) {
+                Color.FromArgb(18, 28, 26), Color.FromArgb(12, 16, 22), 135f)) {
                 g.FillRectangle(bgBrush, 0, 0, w, h);
             }
             using (var glowPath = new GraphicsPath()) {
-                glowPath.AddEllipse(-20f, 12f, 128f, 112f);
+                glowPath.AddEllipse(-20f, 12f, 132f, 114f);
                 using (var pgb = new PathGradientBrush(glowPath)) {
-                    int glowAlpha = (int)(36 + 10 * Math.Sin(t * 2.2));
-                    pgb.CenterColor = Color.FromArgb(glowAlpha, 88, 101, 242);
-                    pgb.SurroundColors = new[] { Color.FromArgb(0, 88, 101, 242) };
+                    int glowAlpha = (int)(44 + 12 * Math.Sin(t * 2.0));
+                    pgb.CenterColor = Color.FromArgb(glowAlpha, 220, 48, 58);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, 220, 48, 58) };
                     g.FillPath(pgb, glowPath);
+                }
+            }
+            using (var goldGlow = new GraphicsPath()) {
+                goldGlow.AddEllipse(w - 110f, -26f, 130f, 90f);
+                using (var pgb = new PathGradientBrush(goldGlow)) {
+                    int ga = (int)(26 + 8 * Math.Cos(t * 1.8));
+                    pgb.CenterColor = Color.FromArgb(ga, 250, 204, 21);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, 250, 204, 21) };
+                    g.FillPath(pgb, goldGlow);
+                }
+            }
+
+            // 1b. Gentle drifting snowflakes
+            float snowT = previewMode ? 1.4f : t;
+            for (int i = 0; i < snow.Length; i++) {
+                float sy = (snow[i].Y + snowT * snow[i].Speed) % (h - 4f);
+                float sx = snow[i].X + (float)Math.Sin(snowT * 1.15 + snow[i].Phase) * snow[i].Drift;
+                if (sx < -3f) sx += w + 6f;
+                if (sx > w + 3f) sx -= w + 6f;
+                float r = snow[i].R;
+                using (var sb = new SolidBrush(Color.FromArgb(snow[i].Alpha, 240, 248, 255))) {
+                    g.FillEllipse(sb, sx - r, sy - r, r * 2f, r * 2f);
+                }
+            }
+
+            // 1c. Delicate top-right Christmas fairy lights
+            float lx0 = 152f, lx1 = w + 6f;
+            using (var wirePen = new Pen(Color.FromArgb(70, 90, 118, 102), 1.0f)) {
+                g.DrawBezier(wirePen, lx0, -1f, 185f, 15f, 232f, 15f, lx1, 1f);
+            }
+            float[] bulbX = new[] { 168f, 192f, 216f, 240f, 260f };
+            float[] bulbY = new[] { 7.2f, 11.4f, 12.2f, 9.8f, 5.2f };
+            Color[] bulbCols = new[] {
+                Color.FromArgb(248, 113, 113), // ruby red
+                Color.FromArgb(253, 224, 71),  // warm gold
+                Color.FromArgb(74, 222, 128),  // pine green
+                Color.FromArgb(253, 224, 71),  // warm gold
+                Color.FromArgb(248, 113, 113)  // ruby red
+            };
+            for (int i = 0; i < bulbX.Length; i++) {
+                double pulse = previewMode ? (0.75 + 0.25 * Math.Sin(i * 1.4)) : (0.55 + 0.45 * Math.Sin(t * 2.6 + i * 1.35));
+                Color c = bulbCols[i];
+                int haloA = (int)(75 * pulse);
+                using (var halo = new GraphicsPath()) {
+                    halo.AddEllipse(bulbX[i] - 7f, bulbY[i] - 7f, 14f, 14f);
+                    using (var pgb = new PathGradientBrush(halo)) {
+                        pgb.CenterColor = Color.FromArgb(haloA, c.R, c.G, c.B);
+                        pgb.SurroundColors = new[] { Color.FromArgb(0, c.R, c.G, c.B) };
+                        g.FillPath(pgb, halo);
+                    }
+                }
+                int coreA = (int)(185 + 70 * pulse);
+                using (var bb = new SolidBrush(Color.FromArgb(coreA, c.R, c.G, c.B))) {
+                    g.FillEllipse(bb, bulbX[i] - 2.1f, bulbY[i] - 2.1f, 4.2f, 4.2f);
                 }
             }
 
@@ -2143,17 +2216,20 @@ static class Program {
             double flowPhase = previewMode ? 0.94 : ((t / 2.4) % 1.0);
             g.DrawImage(flowLogo.Render(flowPhase), 13f, 10.5f, 22f, 14.5f);
 
-            using (var bBrand = new SolidBrush(Color.FromArgb(172, 180, 200))) {
-                g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(40f, 9f, 180f, 16f), sfLeft);
+            using (var bBrand = new SolidBrush(Color.FromArgb(215, 206, 188))) {
+                g.DrawString("ASAPs Installed", fBrand, bBrand, new RectangleF(40f, 9f, 120f, 16f), sfLeft);
             }
 
-            // 3. Left side: Razor-sharp vector Discord logo (48x48 badge, centered in content zone)
+            // 3. Left side: Razor-sharp vector Discord logo (48x48 festive badge + Santa hat)
             float floatY = (float)(Math.Sin(t * 2.2) * 1.0);
-            float badgeX = 16f, badgeY = 39f + floatY, badgeS = 48f;
+            float badgeX = 16f, badgeY = 41f + floatY, badgeS = 48f;
             using (var circleBrush = new LinearGradientBrush(
                 new RectangleF(badgeX, badgeY, badgeS, badgeS),
-                Color.FromArgb(45, 48, 60), Color.FromArgb(30, 32, 42), 135f)) {
+                Color.FromArgb(52, 42, 48), Color.FromArgb(28, 34, 36), 135f)) {
                 g.FillEllipse(circleBrush, badgeX, badgeY, badgeS, badgeS);
+            }
+            using (var ringPen = new Pen(Color.FromArgb(55, 253, 224, 71), 1.0f)) {
+                g.DrawEllipse(ringPen, badgeX + 0.5f, badgeY + 0.5f, badgeS - 1f, badgeS - 1f);
             }
             var dState = g.Save();
             float cScale = 0.245f; // ~31.1 x 23.6 px inside 48x48 circle
@@ -2166,22 +2242,44 @@ static class Program {
             }
             g.Restore(dState);
 
+            // 3b. Crisp vector Santa hat perched on top-left of the Discord badge
+            var hatState = g.Save();
+            g.TranslateTransform(badgeX + 12f, badgeY + 3f);
+            g.RotateTransform(-24f);
+            using (var hatBody = new GraphicsPath()) {
+                hatBody.AddBezier(-11f, 2f, -9f, -11f, 3f, -15f, 13f, -8f);
+                hatBody.AddBezier(13f, -8f, 7f, -4f, 6f, -1f, 11f, 2f);
+                hatBody.CloseFigure();
+                using (var hb = new LinearGradientBrush(new RectangleF(-12f, -15f, 26f, 18f),
+                    Color.FromArgb(239, 68, 68), Color.FromArgb(153, 27, 27), 120f)) {
+                    g.FillPath(hb, hatBody);
+                }
+            }
+            using (var brim = RoundedRect(new RectangleF(-12.5f, 0.2f, 25f, 4.6f), 2.3f))
+            using (var brimBrush = new SolidBrush(Color.FromArgb(248, 250, 252))) {
+                g.FillPath(brimBrush, brim);
+            }
+            using (var pomBrush = new SolidBrush(Color.FromArgb(248, 250, 252))) {
+                g.FillEllipse(pomBrush, 10.5f, -10.5f, 5.2f, 5.2f);
+            }
+            g.Restore(hatState);
+
             // 4. Right side: App info (48px tall stack matched 1:1 with the 48x48 badge)
             float infoX = 76f;
             float infoW = w - infoX - 14f;
-            using (var bTitle = new SolidBrush(Color.FromArgb(245, 246, 250))) {
-                g.DrawString(APP_NAME, fTitle, bTitle, new RectangleF(infoX, 38f, infoW, 19f), sfLeft);
+            using (var bTitle = new SolidBrush(Color.FromArgb(248, 249, 252))) {
+                g.DrawString(APP_NAME, fTitle, bTitle, new RectangleF(infoX, 40f, infoW, 19f), sfLeft);
             }
-            using (var bStatus = new SolidBrush(Color.FromArgb(182, 190, 208))) {
-                g.DrawString(statusText, fStatus, bStatus, new RectangleF(infoX, 58f, infoW, 15f), sfLeft);
+            using (var bStatus = new SolidBrush(Color.FromArgb(196, 206, 212))) {
+                g.DrawString(statusText, fStatus, bStatus, new RectangleF(infoX, 60f, infoW, 15f), sfLeft);
             }
-            using (var bDetail = new SolidBrush(Color.FromArgb(124, 132, 154))) {
-                g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 74f, infoW, 14f), sfLeft);
+            using (var bDetail = new SolidBrush(Color.FromArgb(136, 150, 154))) {
+                g.DrawString(detailText, fDetail, bDetail, new RectangleF(infoX, 76f, infoW, 14f), sfLeft);
             }
 
-            // 5. Bottom: Edge-to-edge full-bleed progress bar flush along the bottom edge
+            // 5. Bottom: Edge-to-edge festive crimson-to-gold progress bar flush along the bottom edge
             RectangleF barRect = new RectangleF(0f, h - 4f, w, 4f);
-            using (var trackBrush = new SolidBrush(Color.FromArgb(30, 34, 48))) {
+            using (var trackBrush = new SolidBrush(Color.FromArgb(28, 38, 38))) {
                 g.FillRectangle(trackBrush, barRect);
             }
             if (indeterminate) {
@@ -2192,7 +2290,7 @@ static class Program {
                 float pos = eased * (barRect.Width + segW) - segW;
                 RectangleF seg = new RectangleF(pos, barRect.Y, segW, barRect.Height);
                 using (var fillBrush = new LinearGradientBrush(seg,
-                    Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
+                    Color.FromArgb(220, 38, 38), Color.FromArgb(250, 204, 21), 0f)) {
                     g.FillRectangle(fillBrush, seg);
                 }
             } else {
@@ -2201,7 +2299,7 @@ static class Program {
                 if (fillW > 0.5f) {
                     RectangleF fillRect = new RectangleF(0f, barRect.Y, fillW, barRect.Height);
                     using (var fillBrush = new LinearGradientBrush(barRect,
-                        Color.FromArgb(88, 101, 242), Color.FromArgb(125, 211, 252), 0f)) {
+                        Color.FromArgb(220, 38, 38), Color.FromArgb(250, 204, 21), 0f)) {
                         g.FillRectangle(fillBrush, fillRect);
                     }
                     // Subtle animated shimmer highlight gliding across the smooth progress bar
