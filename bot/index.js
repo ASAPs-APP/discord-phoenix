@@ -28,6 +28,7 @@ const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
 const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-banner.gif?v=6`,
+  goodbye: `${BANNER_BASE}/goodbye-banner.gif?v=1`,
   download: `${BANNER_BASE}/download-banner.gif?v=6`,
   announce: `${BANNER_BASE}/announce-banner.gif?v=6`,
   roles: `${BANNER_BASE}/roles-banner.gif?v=6`,
@@ -64,6 +65,14 @@ let botConfig = {
   welcomeImageData: '',
   welcomeImageName: '',
   welcomeAutoRoleId: '',
+  goodbyeEnabled: Boolean((process.env.GOODBYE_CHANNEL_ID || '').trim()),
+  goodbyeChannelId: (process.env.GOODBYE_CHANNEL_ID || '').trim(),
+  goodbyeTitle: 'Goodbye from {server}',
+  goodbyeMessage: '**{username}** has left the server. We now have **{memberCount}** members.',
+  goodbyeColor: '#94A3B8',
+  goodbyeImageUrl: BANNERS.goodbye,
+  goodbyeImageData: '',
+  goodbyeImageName: '',
   ticketCategoryId: (process.env.TICKET_CATEGORY_ID || '').trim(),
   supportRoleId: (process.env.SUPPORT_ROLE_ID || '').trim(),
   presenceText: 'Discord Phoenix · /download',
@@ -252,6 +261,41 @@ function buildWelcomePayload(user, guild) {
   return { content: `${user}`, embeds: [embed], files };
 }
 
+function buildGoodbyePayload(user, guild) {
+  const vars = {
+    '{user}': user ? (user.tag || user.username || 'Member') : 'Member',
+    '{username}': user ? (user.username || 'Member') : 'Member',
+    '{server}': guild ? guild.name : 'Server',
+    '{memberCount}': String(guild ? guild.memberCount : 0)
+  };
+  const applyVars = str => Object.entries(vars).reduce((acc, [k, v]) => acc.split(k).join(v), String(str || ''));
+  let color = 0x94a3b8;
+  if (typeof botConfig.goodbyeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(botConfig.goodbyeColor.trim())) {
+    color = parseInt(botConfig.goodbyeColor.trim().replace('#', ''), 16);
+  }
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setTitle(applyVars(botConfig.goodbyeTitle || 'Goodbye from {server}').slice(0, 250))
+    .setDescription(applyVars(botConfig.goodbyeMessage || '**{username}** has left the server.').slice(0, 3500))
+    .setFooter({ text: `Members: ${guild ? guild.memberCount : 0} · ASAPs` })
+    .setTimestamp();
+
+  if (user && typeof user.displayAvatarURL === 'function') {
+    embed.setThumbnail(user.displayAvatarURL({ size: 256 }));
+  }
+
+  const files = [];
+  if (botConfig.goodbyeImageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(botConfig.goodbyeImageData)) {
+    const fname = String(botConfig.goodbyeImageName || 'goodbye.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'goodbye.png';
+    const buf = Buffer.from(botConfig.goodbyeImageData.split(',')[1], 'base64');
+    files.push(new AttachmentBuilder(buf, { name: fname }));
+    embed.setImage(`attachment://${fname}`);
+  } else if (botConfig.goodbyeImageUrl && /^https?:\/\//i.test(botConfig.goodbyeImageUrl)) {
+    embed.setImage(botConfig.goodbyeImageUrl);
+  }
+  return { embeds: [embed], files };
+}
+
 function attachClientListeners(c) {
   c.once('ready', async () => {
     console.log(`[ASAPs Bot] Logged in as ${c.user.tag} (welcomeIntent=${welcomeIntentActive})`);
@@ -281,6 +325,18 @@ function attachClientListeners(c) {
       await channel.send(buildWelcomePayload(member.user, member.guild));
     } catch (err) {
       console.warn('[ASAPs Bot] Welcome error:', err.message);
+    }
+  });
+
+  // Goodbye Leaving Members
+  c.on('guildMemberRemove', async member => {
+    try {
+      if (!botConfig.goodbyeEnabled || !botConfig.goodbyeChannelId) return;
+      const channel = await member.guild.channels.fetch(botConfig.goodbyeChannelId).catch(() => null);
+      if (!channel || !channel.isTextBased()) return;
+      await channel.send(buildGoodbyePayload(member.user, member.guild));
+    } catch (err) {
+      console.warn('[ASAPs Bot] Goodbye error:', err.message);
     }
   });
 
@@ -600,6 +656,16 @@ http.createServer(async (req, res) => {
         if (typeof body.welcomeImageData === 'string') botConfig.welcomeImageData = body.welcomeImageData.trim();
         if (typeof body.welcomeImageName === 'string') botConfig.welcomeImageName = body.welcomeImageName.trim();
         if (typeof body.welcomeAutoRoleId === 'string') botConfig.welcomeAutoRoleId = body.welcomeAutoRoleId.trim();
+        if (typeof body.goodbyeEnabled === 'boolean') botConfig.goodbyeEnabled = body.goodbyeEnabled;
+        if (typeof body.goodbyeChannelId === 'string') botConfig.goodbyeChannelId = body.goodbyeChannelId.trim();
+        if (typeof body.goodbyeTitle === 'string') botConfig.goodbyeTitle = body.goodbyeTitle.trim().slice(0, 250);
+        if (typeof body.goodbyeMessage === 'string') botConfig.goodbyeMessage = body.goodbyeMessage.trim().slice(0, 3000);
+        if (typeof body.goodbyeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.goodbyeColor.trim())) {
+          botConfig.goodbyeColor = body.goodbyeColor.trim();
+        }
+        if (typeof body.goodbyeImageUrl === 'string') botConfig.goodbyeImageUrl = body.goodbyeImageUrl.trim();
+        if (typeof body.goodbyeImageData === 'string') botConfig.goodbyeImageData = body.goodbyeImageData.trim();
+        if (typeof body.goodbyeImageName === 'string') botConfig.goodbyeImageName = body.goodbyeImageName.trim();
         if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
         if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
         if (typeof body.presenceText === 'string') botConfig.presenceText = body.presenceText.trim().slice(0, 120);
@@ -616,6 +682,15 @@ http.createServer(async (req, res) => {
         const ch = await client.channels.fetch(chId).catch(() => null);
         if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Please select a Welcome Channel first' });
         await ch.send(buildWelcomePayload(client.user, ch.guild));
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/test-goodbye') {
+        const body = await readJsonBody(req);
+        const chId = String(body.channelId || botConfig.goodbyeChannelId || '').trim();
+        const ch = await client.channels.fetch(chId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Please select a Goodbye Channel first' });
+        await ch.send(buildGoodbyePayload(client.user, ch.guild));
         return sendJson(req, res, 200, { ok: true });
       }
 
