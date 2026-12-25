@@ -283,12 +283,12 @@ function buildWelcomePayload(user, guild) {
     .setTimestamp();
 
   const files = [];
-  if (botConfig.welcomeImageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(botConfig.welcomeImageData)) {
+  const welBuf = decodeSafeImageData(botConfig.welcomeImageData);
+  if (welBuf) {
     const fname = String(botConfig.welcomeImageName || 'welcome.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'welcome.png';
-    const buf = Buffer.from(botConfig.welcomeImageData.split(',')[1], 'base64');
-    files.push(new AttachmentBuilder(buf, { name: fname }));
+    files.push(new AttachmentBuilder(welBuf, { name: fname }));
     embed.setImage(`attachment://${fname}`);
-  } else if (botConfig.welcomeImageUrl && /^https?:\/\//i.test(botConfig.welcomeImageUrl)) {
+  } else if (botConfig.welcomeImageUrl && isSafeImageUrl(botConfig.welcomeImageUrl)) {
     embed.setImage(botConfig.welcomeImageUrl);
   }
   return { content: `${user}`, embeds: [embed], files, allowedMentions: { users: user && user.id ? [user.id] : [], parse: [] } };
@@ -318,12 +318,12 @@ function buildGoodbyePayload(user, guild) {
   }
 
   const files = [];
-  if (botConfig.goodbyeImageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(botConfig.goodbyeImageData)) {
+  const byeBuf = decodeSafeImageData(botConfig.goodbyeImageData);
+  if (byeBuf) {
     const fname = String(botConfig.goodbyeImageName || 'goodbye.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'goodbye.png';
-    const buf = Buffer.from(botConfig.goodbyeImageData.split(',')[1], 'base64');
-    files.push(new AttachmentBuilder(buf, { name: fname }));
+    files.push(new AttachmentBuilder(byeBuf, { name: fname }));
     embed.setImage(`attachment://${fname}`);
-  } else if (botConfig.goodbyeImageUrl && /^https?:\/\//i.test(botConfig.goodbyeImageUrl)) {
+  } else if (botConfig.goodbyeImageUrl && isSafeImageUrl(botConfig.goodbyeImageUrl)) {
     embed.setImage(botConfig.goodbyeImageUrl);
   }
   return { embeds: [embed], files, allowedMentions: { parse: [] } };
@@ -982,8 +982,14 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.welcomeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.welcomeColor.trim())) {
           botConfig.welcomeColor = body.welcomeColor.trim();
         }
-        if (typeof body.welcomeImageUrl === 'string') botConfig.welcomeImageUrl = body.welcomeImageUrl.trim();
-        if (typeof body.welcomeImageData === 'string') botConfig.welcomeImageData = body.welcomeImageData.trim();
+        if (typeof body.welcomeImageUrl === 'string') {
+          const u = body.welcomeImageUrl.trim();
+          botConfig.welcomeImageUrl = (!u || isSafeImageUrl(u)) ? u : botConfig.welcomeImageUrl;
+        }
+        if (typeof body.welcomeImageData === 'string') {
+          const d = body.welcomeImageData.trim();
+          botConfig.welcomeImageData = (!d || decodeSafeImageData(d)) ? d : '';
+        }
         if (typeof body.welcomeImageName === 'string') botConfig.welcomeImageName = body.welcomeImageName.trim();
         if (typeof body.welcomeAutoRoleId === 'string') botConfig.welcomeAutoRoleId = body.welcomeAutoRoleId.trim();
         if (typeof body.goodbyeEnabled === 'boolean') botConfig.goodbyeEnabled = body.goodbyeEnabled;
@@ -993,8 +999,14 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.goodbyeColor === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.goodbyeColor.trim())) {
           botConfig.goodbyeColor = body.goodbyeColor.trim();
         }
-        if (typeof body.goodbyeImageUrl === 'string') botConfig.goodbyeImageUrl = body.goodbyeImageUrl.trim();
-        if (typeof body.goodbyeImageData === 'string') botConfig.goodbyeImageData = body.goodbyeImageData.trim();
+        if (typeof body.goodbyeImageUrl === 'string') {
+          const u = body.goodbyeImageUrl.trim();
+          botConfig.goodbyeImageUrl = (!u || isSafeImageUrl(u)) ? u : botConfig.goodbyeImageUrl;
+        }
+        if (typeof body.goodbyeImageData === 'string') {
+          const d = body.goodbyeImageData.trim();
+          botConfig.goodbyeImageData = (!d || decodeSafeImageData(d)) ? d : '';
+        }
         if (typeof body.goodbyeImageName === 'string') botConfig.goodbyeImageName = body.goodbyeImageName.trim();
         if (typeof body.ticketCategoryId === 'string') botConfig.ticketCategoryId = body.ticketCategoryId.trim();
         if (typeof body.supportRoleId === 'string') botConfig.supportRoleId = body.supportRoleId.trim();
@@ -1116,9 +1128,9 @@ const server = http.createServer(async (req, res) => {
         const imageData = String(body.imageData || '').trim();
         const imageUrl = String(body.imageUrl || '').trim();
         const imageName = String(body.imageName || 'roles.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'roles.png';
-        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
-          const buf = Buffer.from(imageData.split(',')[1], 'base64');
-          files.push(new AttachmentBuilder(buf, { name: imageName }));
+        const safeBuf = decodeSafeImageData(imageData);
+        if (safeBuf) {
+          files.push(new AttachmentBuilder(safeBuf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
@@ -1161,9 +1173,9 @@ const server = http.createServer(async (req, res) => {
         const imageData = String(body.imageData || '').trim();
         const imageUrl = String(body.imageUrl || '').trim();
         const imageName = String(body.imageName || 'verify.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'verify.png';
-        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
-          const buf = Buffer.from(imageData.split(',')[1], 'base64');
-          files.push(new AttachmentBuilder(buf, { name: imageName }));
+        const verBuf = decodeSafeImageData(imageData);
+        if (verBuf) {
+          files.push(new AttachmentBuilder(verBuf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
@@ -1197,9 +1209,9 @@ const server = http.createServer(async (req, res) => {
         const imageData = String(body.imageData || '').trim();
         const imageUrl = String(body.imageUrl || '').trim();
         const imageName = String(body.imageName || 'ticket.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'ticket.png';
-        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
-          const buf = Buffer.from(imageData.split(',')[1], 'base64');
-          files.push(new AttachmentBuilder(buf, { name: imageName }));
+        const safeBuf = decodeSafeImageData(imageData);
+        if (safeBuf) {
+          files.push(new AttachmentBuilder(safeBuf, { name: imageName }));
           embed.setImage(`attachment://${imageName}`);
         } else if (imageUrl && isSafeImageUrl(imageUrl)) {
           embed.setImage(imageUrl);
