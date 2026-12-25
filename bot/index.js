@@ -16,7 +16,10 @@ const {
   PermissionFlagsBits,
   ChannelType,
   ActivityType,
-  AttachmentBuilder
+  AttachmentBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle
 } = require('discord.js');
 
 const TOKEN = process.env.DISCORD_TOKEN;
@@ -29,6 +32,7 @@ const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-banner.gif?v=6`,
   goodbye: `${BANNER_BASE}/goodbye-banner.gif?v=1`,
+  verify: `${BANNER_BASE}/verify-banner.gif?v=1`,
   download: `${BANNER_BASE}/download-banner.gif?v=6`,
   announce: `${BANNER_BASE}/announce-banner.gif?v=6`,
   roles: `${BANNER_BASE}/roles-banner.gif?v=6`,
@@ -506,6 +510,46 @@ function attachClientListeners(c) {
         }
       }
 
+      if (id.startsWith('verify:')) {
+        const parts = id.split(':');
+        const mode = parts[1]; // 'direct' or 'code'
+        const roleId = parts[2];
+        const removeRoleId = parts[3] || '';
+        const member = interaction.member;
+        if (!member || !member.roles || !roleId) return;
+
+        if (member.roles.cache.has(roleId)) {
+          return interaction.reply({ content: 'You are already verified!', ephemeral: true });
+        }
+
+        if (mode === 'code') {
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          const modal = new ModalBuilder()
+            .setCustomId(`verify_submit:${code}:${roleId}:${removeRoleId}`)
+            .setTitle(`Verify Code: ${code}`);
+          const input = new TextInputBuilder()
+            .setCustomId('verify_code_input')
+            .setLabel(`Type the code "${code}" to enter the server`)
+            .setPlaceholder(code)
+            .setStyle(TextInputStyle.Short)
+            .setMinLength(4)
+            .setMaxLength(4)
+            .setRequired(true);
+          modal.addComponents(new ActionRowBuilder().addComponents(input));
+          return interaction.showModal(modal);
+        }
+
+        try {
+          await member.roles.add(roleId);
+          if (removeRoleId && member.roles.cache.has(removeRoleId)) {
+            await member.roles.remove(removeRoleId).catch(() => {});
+          }
+          return interaction.reply({ content: `✅ Verified! You now have <@&${roleId}> and full server access.`, ephemeral: true });
+        } catch {
+          return interaction.reply({ content: 'Cannot assign the verified role — make sure the bot role is above it in Server Settings → Roles.', ephemeral: true });
+        }
+      }
+
       if (id === 'ticket:open') {
         const safeName = `ticket-${interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || interaction.user.id.slice(-4)}`;
         const existing = interaction.guild.channels.cache.find(c => c.name === safeName);
@@ -553,6 +597,29 @@ function attachClientListeners(c) {
       if (id === 'ticket:close') {
         await interaction.reply({ content: 'Closing ticket in 3 seconds...' });
         setTimeout(() => { interaction.channel.delete().catch(() => {}); }, 3000);
+      }
+    }
+
+    // Modal Submissions (Verify Code Check)
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('verify_submit:')) {
+      const parts = interaction.customId.split(':');
+      const expectedCode = parts[1];
+      const roleId = parts[2];
+      const removeRoleId = parts[3] || '';
+      const typed = String(interaction.fields.getTextInputValue('verify_code_input') || '').trim();
+      if (typed !== expectedCode) {
+        return interaction.reply({ content: `❌ Incorrect code. Please click Verify again and enter \`${expectedCode}\`.`, ephemeral: true });
+      }
+      const member = interaction.member;
+      if (!member || !member.roles || !roleId) return;
+      try {
+        await member.roles.add(roleId);
+        if (removeRoleId && member.roles.cache.has(removeRoleId)) {
+          await member.roles.remove(removeRoleId).catch(() => {});
+        }
+        return interaction.reply({ content: `✅ Verified! You now have <@&${roleId}> and full server access.`, ephemeral: true });
+      } catch {
+        return interaction.reply({ content: 'Cannot assign the verified role — make sure the bot role is above it in Server Settings → Roles.', ephemeral: true });
       }
     }
   } catch (err) {
@@ -832,6 +899,53 @@ http.createServer(async (req, res) => {
         } else {
           embed.setImage(BANNERS.roles);
         }
+        await ch.send({ embeds: [embed], components: [row], files });
+        return sendJson(req, res, 200, { ok: true });
+      }
+
+      if (req.method === 'POST' && url === '/api/actions/send-verify') {
+        const body = await readJsonBody(req);
+        const ch = await client.channels.fetch(body.channelId).catch(() => null);
+        if (!ch || !ch.isTextBased()) return sendJson(req, res, 400, { error: 'Invalid channel' });
+        const roleId = String(body.roleId || '').trim();
+        if (!roleId) return sendJson(req, res, 400, { error: 'Please select a Verified Role first' });
+        const removeRoleId = String(body.removeRoleId || '').trim();
+        const mode = body.requireCode ? 'code' : 'direct';
+        const btnLabel = String(body.buttonLabel || 'Verify & Enter Server').trim().slice(0, 80);
+
+        let color = 0x22c55e;
+        if (typeof body.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.color.trim())) {
+          color = parseInt(body.color.trim().replace('#', ''), 16);
+        }
+
+        const customId = removeRoleId ? `verify:${mode}:${roleId}:${removeRoleId}` : `verify:${mode}:${roleId}`;
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId(customId)
+            .setLabel(btnLabel)
+            .setEmoji('✅')
+            .setStyle(ButtonStyle.Success)
+        );
+        const embed = new EmbedBuilder()
+          .setColor(color)
+          .setTitle(String(body.title || 'Server Verification').slice(0, 200))
+          .setDescription(String(body.description || 'Welcome! Click the button below to verify your account and unlock full access to all channels.').slice(0, 2000))
+          .setFooter({ text: 'ASAPs · Verification System' });
+
+        const files = [];
+        const imageData = String(body.imageData || '').trim();
+        const imageUrl = String(body.imageUrl || '').trim();
+        const imageName = String(body.imageName || 'verify.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'verify.png';
+        if (imageData && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(imageData)) {
+          const buf = Buffer.from(imageData.split(',')[1], 'base64');
+          files.push(new AttachmentBuilder(buf, { name: imageName }));
+          embed.setImage(`attachment://${imageName}`);
+        } else if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+          embed.setImage(imageUrl);
+        } else {
+          embed.setImage(BANNERS.verify);
+        }
+
         await ch.send({ embeds: [embed], components: [row], files });
         return sendJson(req, res, 200, { ok: true });
       }
