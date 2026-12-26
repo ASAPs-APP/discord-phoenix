@@ -32,14 +32,15 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.8.0.0")]
-[assembly: AssemblyFileVersion("8.8.0.0")]
+[assembly: AssemblyVersion("8.9.0.0")]
+[assembly: AssemblyFileVersion("8.9.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.8";
+    const string LAUNCHER_VERSION = "8.9";
+    const string STATS_PING_URL = "https://discord-phoenix.onrender.com/api/stats/ping";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -224,6 +225,7 @@ static class Program {
             return;
         }
         bool isLaunchMode = args.Length > 0 && string.Equals(args[0], "--launch", StringComparison.OrdinalIgnoreCase);
+        SendAnonymousHeartbeatAsync();
 
         if (isLaunchMode && File.Exists(ExePath)) {
             if (TryFocusExistingInstance()) {
@@ -256,6 +258,44 @@ static class Program {
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new InstallerForm(false, null));
 #endif
+    }
+
+    static void SendAnonymousHeartbeatAsync() {
+        var t = new Thread(() => {
+            try {
+                string rawGuid = "";
+                try {
+                    using (var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
+                        .OpenSubKey(@"SOFTWARE\Microsoft\Cryptography")) {
+                        if (key != null) rawGuid = Convert.ToString(key.GetValue("MachineGuid")) ?? "";
+                    }
+                } catch { }
+                if (string.IsNullOrEmpty(rawGuid)) {
+                    rawGuid = Environment.MachineName + "|" + Environment.ProcessorCount;
+                }
+                string deviceId;
+                using (var sha = SHA256.Create()) {
+                    byte[] h = sha.ComputeHash(Encoding.UTF8.GetBytes("ASAPs-Launcher-v1|" + rawGuid));
+                    var sb = new StringBuilder(32);
+                    for (int i = 0; i < 16; i++) sb.Append(h[i].ToString("x2"));
+                    deviceId = sb.ToString();
+                }
+                string appTag = IS_SECOND ? "phoenix2" : "phoenix1";
+                string json = "{\"id\":\"" + deviceId + "\",\"app\":\"" + appTag + "\",\"version\":\"" + LAUNCHER_VERSION + "\"}";
+                byte[] data = Encoding.UTF8.GetBytes(json);
+                var req = (HttpWebRequest)WebRequest.Create(STATS_PING_URL);
+                req.Method = "POST";
+                req.ContentType = "application/json";
+                req.UserAgent = "ASAPs-Launcher/" + LAUNCHER_VERSION;
+                req.Timeout = 4000;
+                req.ReadWriteTimeout = 4000;
+                req.ContentLength = data.Length;
+                using (var s = req.GetRequestStream()) { s.Write(data, 0, data.Length); }
+                using (var resp = (HttpWebResponse)req.GetResponse()) { }
+            } catch { }
+        });
+        t.IsBackground = true;
+        t.Start();
     }
 
     static void CleanupTempLauncher() {
