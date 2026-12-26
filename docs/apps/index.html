@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://discord-phoenix.onrender.com https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch {} } try { var _s = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null'); if (_s && (_s.theme === 'light' || (_s.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.setAttribute('data-theme', 'light'); } catch {}</script>
+  <title>ASAPsAPP — Free Apps &amp; Tools</title>
+  <link rel="icon" type="image/svg+xml" href="../asaps-favicon.svg?v=3" />
+  <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d14;
+      --accent: #5865f2;
+      --surface: rgba(255, 255, 255, 0.055);
+      --surface-hover: rgba(255, 255, 255, 0.095);
+      --card: rgba(16, 19, 30, 0.84);
+      --border: rgba(255, 255, 255, 0.085);
+      --text: #f3f4f6;
+      --muted: #8b92a5;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px circle at 50% 12%, rgba(88, 101, 242, 0.16), transparent 70%),
+        radial-gradient(900px circle at 50% 100%, rgba(88, 101, 242, 0.06), transparent 60%);
+      color: var(--text);
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 132px 20px 52px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bot-splash-root { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .bot-splash-backdrop { position: absolute; inset: 0; background: #0b0d14; }
+    .bot-splash-canvas { position: relative; z-index: 1; width: 260px; height: 172px; display: block; }
+
+    .snow-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .xmas-ground-canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 138px; z-index: 2; pointer-events: none; }
+
+    /* Floating Top Navigation Bar */
+    .floating-nav {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      width: min(490px, calc(100vw - 28px));
+      height: 48px;
+      padding: 0 8px 0 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 18, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #f3f4f6;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      flex-shrink: 0;
+    }
+    .asaps-mini-canvas { width: 24px; height: 16px; display: block; pointer-events: none; }
+    .nav-links { display: flex; align-items: center; gap: 3px; }
+    .nav-link {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: #a1a8bc;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
+    .nav-link.active { color: #ffffff; background: rgba(255, 255, 255, 0.09); }
+
+    /* Top-Right Floating Auth Pill + Dropdown */
+    .floating-auth {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(16, 19, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(88, 101, 242, 0.32);
+      background: rgba(88, 101, 242, 0.16);
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .nav-user:hover { background: rgba(88, 101, 242, 0.28); border-color: rgba(88, 101, 242, 0.55); }
+    .nav-user.logged { padding: 4px 12px 4px 5px; }
+    .nav-user img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+    .user-menu-wrap { position: relative; display: inline-flex; align-items: center; }
+    .user-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      padding-top: 10px;
+      min-width: 232px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px) scale(0.97);
+      transform-origin: top right;
+      transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s ease;
+      pointer-events: none;
+    }
+    .user-menu-wrap:hover .user-dropdown,
+    .user-menu-wrap:focus-within .user-dropdown { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
+    .user-dropdown-card {
+      background: linear-gradient(180deg, rgba(20, 24, 38, 0.96) 0%, rgba(13, 16, 26, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 24px 52px -14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .user-dd-head { display: flex; align-items: center; gap: 10px; padding: 9px 10px 10px; margin-bottom: 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.065); }
+    .user-dd-head-av { position: relative; width: 32px; height: 32px; flex-shrink: 0; }
+    .user-dd-head-av img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .user-dd-head-av::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; border: 2px solid #121522; }
+    .user-dd-head-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+    .user-dd-head-name { font-size: 13px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-dd-head-handle { font-size: 11px; color: #7e879c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-dd-item {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border: none; border-radius: 10px; background: transparent; color: #d6dbe6;
+      font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .user-dd-ic {
+      width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.05); display: inline-flex; align-items: center;
+      justify-content: center; color: #9aa4bc; flex-shrink: 0;
+    }
+    .user-dd-item:hover { background: rgba(255, 255, 255, 0.065); color: #ffffff; }
+    .user-dd-item:hover .user-dd-ic { background: rgba(88, 101, 242, 0.2); border-color: rgba(88, 101, 242, 0.32); color: #c7d2fe; }
+    .user-dd-divider { height: 1px; background: rgba(255, 255, 255, 0.065); margin: 4px 6px; }
+    .user-dd-item.danger { color: #fca5a5; }
+    .user-dd-item.danger .user-dd-ic { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .user-dd-item.danger:hover { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+
+    /* Page Content */
+    .page {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.14);
+      border: 1px solid rgba(88, 101, 242, 0.28);
+      color: #c7d2fe;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4.4vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      color: #ffffff;
+    }
+    .hero .subtitle {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    /* Filter Tabs */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #a1a8bc;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .filter-pill:hover { background: var(--surface-hover); color: #fff; }
+    .filter-pill.active {
+      background: rgba(88, 101, 242, 0.22);
+      border-color: rgba(88, 101, 242, 0.48);
+      color: #ffffff;
+    }
+
+    /* Product Showcase Grid */
+    .products-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .prod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .prod-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(88, 101, 242, 0.34);
+      box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(88, 101, 242, 0.12);
+    }
+    .prod-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .prod-head-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+    .prod-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #171c2b 0%, #0d1019 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .prod-icon img { width: 32px; height: 32px; object-fit: contain; }
+    .prod-title { font-size: 16.5px; font-weight: 700; color: #fff; letter-spacing: -0.015em; }
+    .prod-cat { font-size: 11.5px; color: #7e879c; margin-top: 2px; }
+    .prod-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      color: #86efac;
+      white-space: nowrap;
+    }
+    .prod-tag.blue {
+      background: rgba(88, 101, 242, 0.16);
+      border-color: rgba(88, 101, 242, 0.34);
+      color: #c7d2fe;
+    }
+    .prod-tag.sky {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+    }
+    .prod-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .prod-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .prod-features li {
+      font-size: 12.2px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prod-features li::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #818cf8;
+      flex-shrink: 0;
+    }
+    .prod-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .prod-meta { font-size: 11.5px; color: #6b7280; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease, color 0.16s ease;
+    }
+    .btn-primary {
+      background: #5865f2;
+      color: #fff;
+      box-shadow: 0 8px 20px -8px rgba(88, 101, 242, 0.7);
+    }
+    .btn-primary:hover { background: #4752c4; transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface);
+      color: #e5e7eb;
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface-hover); color: #fff; }
+
+    /* Footer matched pixel-for-pixel to Download page */
+    .site-footer {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      margin-top: auto;
+      padding-top: 28px;
+      padding-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .asaps-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #6b7280;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .site-desc { max-width: 460px; font-size: 11px; line-height: 1.5; color: #4b5264; }
+
+    /* Light mode polish for product cards */
+    html[data-theme="light"] .prod-card { background: rgba(255,255,255,0.92); border-color: rgba(15,23,42,0.1); box-shadow: 0 16px 38px -14px rgba(15,23,42,0.14); }
+    html[data-theme="light"] .prod-title { color: #0f172a; }
+    html[data-theme="light"] .prod-features li { color: #334155; }
+    html[data-theme="light"] .prod-icon { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%); border-color: rgba(15,23,42,0.1); }
+    html[data-theme="light"] .prod-actions { border-top-color: rgba(15,23,42,0.08); }
+    html[data-theme="light"] .filter-pill { color: #475569; }
+    html[data-theme="light"] .filter-pill.active { color: #1e293b; background: rgba(88,101,242,0.14); }
+    html[data-theme="light"] .hero-badge { color: #4338ca; background: rgba(88,101,242,0.1); }
+
+    @media (max-width: 720px) {
+      .products-grid { grid-template-columns: 1fr; }
+      .floating-auth { top: 14px; right: 12px; }
+      .nav-user span { display: none; }
+      .nav-user { padding: 7px; }
+      .nav-user.logged { padding: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Real-time Procedural ASAPs Launch Splash -->
+  <div id="botSplashRoot" class="bot-splash-root" role="status" aria-label="Loading ASAPs">
+    <div id="botSplashBackdrop" class="bot-splash-backdrop" aria-hidden="true"></div>
+    <canvas id="botSplashCanvas" class="bot-splash-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="xmasGroundCanvas" class="xmas-ground-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Top Navigation Bar -->
+  <header class="floating-nav" role="banner">
+    <a class="nav-brand" href="../" aria-label="ASAPs Home">
+      <canvas id="botNavCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
+      <span>ASAPs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="../">Download</a>
+      <a class="nav-link active" href="./">Apps</a>
+      <a class="nav-link" href="../bot/">Bot</a>
+      <a class="nav-link" href="../#terms">Terms</a>
+    </nav>
+  </header>
+
+  <!-- Separate Floating Login / Account Pill (Top Right) -->
+  <div class="floating-auth">
+    <button id="navLoginBtn" class="nav-user" type="button" title="Sign in with Discord">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+      <span>Login</span>
+    </button>
+    <div id="navUserWrap" class="user-menu-wrap" hidden>
+      <button id="navUserBtn" class="nav-user logged" type="button">
+        <img id="navUserAvatar" alt="User" />
+        <span id="navUserName">User</span>
+      </button>
+      <div class="user-dropdown" role="menu">
+        <div class="user-dropdown-card">
+          <div class="user-dd-head">
+            <div class="user-dd-head-av"><img id="ddHeadAvatar" alt="" /></div>
+            <div class="user-dd-head-meta">
+              <span id="ddHeadName" class="user-dd-head-name">User</span>
+              <span id="ddHeadHandle" class="user-dd-head-handle">@username</span>
+            </div>
+          </div>
+          <button id="ddSettingsBtn" class="user-dd-item" type="button" role="menuitem">
+            <span class="user-dd-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span>Settings</span>
+          </button>
+          <div class="user-dd-divider"></div>
+          <button id="ddLogoutBtn" class="user-dd-item danger" type="button" role="menuitem">
+            <span class="user-dd-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="page">
+    <section class="hero">
+      <div class="hero-badge" data-i18n="appsBadge">100% Free · Built by ASAPs</div>
+      <h1 data-i18n="appsHeroTitle">ASAPs Free Apps &amp; Tools</h1>
+      <p class="subtitle" data-i18n="appsHeroSub">
+        Explore all free Windows builds, integrity tools, and our 24/7 Discord Bot — crafted for speed, clean design, and automatic updates.
+      </p>
+    </section>
+
+    <div class="filter-row" role="tablist">
+      <button class="filter-pill active" data-filter="all" type="button" data-i18n="fAll">All</button>
+      <button class="filter-pill" data-filter="windows" type="button" data-i18n="fWin">Windows Apps</button>
+      <button class="filter-pill" data-filter="bot" type="button" data-i18n="fBot">Discord Bot</button>
+      <button class="filter-pill" data-filter="security" type="button" data-i18n="fSec">Security</button>
+    </div>
+
+    <section class="products-grid" aria-label="ASAPs Products">
+      <!-- Product 1: Discord Phoenix -->
+      <article class="prod-card" data-cat="windows">
+        <div class="prod-top">
+          <div class="prod-head-left">
+            <div class="prod-icon"><img src="../icon.ico" alt="Discord Phoenix" /></div>
+            <div>
+              <div class="prod-title">Discord Phoenix</div>
+              <div class="prod-cat" data-i18n="p1Cat">Windows 10 / 11 (x64)</div>
+            </div>
+          </div>
+          <span class="prod-tag" data-i18n="tagFree">Free</span>
+        </div>
+        <p class="prod-desc" data-i18n="p1Desc">
+          Independent Windows Discord build with an ultra-lightweight auto-updating ASAPs Launcher, SHA-256 verification, and zero telemetry.
+        </p>
+        <ul class="prod-features">
+          <li data-i18n="p1F1">Automatic background updates from ASAPs Cloud</li>
+          <li data-i18n="p1F2">Verified SHA-256 checksum on every package</li>
+          <li data-i18n="p1F3">Clean 1-click installer &amp; Desktop shortcut</li>
+        </ul>
+        <div class="prod-actions">
+          <span class="prod-meta" id="p1Ver">Windows x64 · Auto-Update</span>
+          <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
+        </div>
+      </article>
+
+      <!-- Product 2: Discord Phoenix 2 -->
+      <article class="prod-card" data-cat="windows">
+        <div class="prod-top">
+          <div class="prod-head-left">
+            <div class="prod-icon"><img src="../icon.ico" alt="Discord Phoenix 2" /></div>
+            <div>
+              <div class="prod-title">Discord Phoenix 2</div>
+              <div class="prod-cat" data-i18n="p2Cat">Dual-Account Build (x64)</div>
+            </div>
+          </div>
+          <span class="prod-tag blue" data-i18n="tagDual">Dual App</span>
+        </div>
+        <p class="prod-desc" data-i18n="p2Desc">
+          Run a second Discord account at the exact same time — completely isolated data folder, separate tray icon, and independent updates.
+        </p>
+        <ul class="prod-features">
+          <li data-i18n="p2F1">100% isolated profile &amp; login session</li>
+          <li data-i18n="p2F2">Runs side-by-side with main Discord Phoenix</li>
+          <li data-i18n="p2F3">Own taskbar icon &amp; dynamic tray GUID</li>
+        </ul>
+        <div class="prod-actions">
+          <span class="prod-meta">Windows x64 · Standalone</span>
+          <a class="btn btn-secondary" href="../" data-i18n="btnGoDownload2">Download 2</a>
+        </div>
+      </article>
+
+      <!-- Product 3: ASAPs Discord Bot -->
+      <article class="prod-card" data-cat="bot">
+        <div class="prod-top">
+          <div class="prod-head-left">
+            <div class="prod-icon"><img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" /></div>
+            <div>
+              <div class="prod-title">ASAPs Discord Bot</div>
+              <div class="prod-cat" data-i18n="p3Cat">24/7 Cloud Bot + Web Panel</div>
+            </div>
+          </div>
+          <span class="prod-tag" data-i18n="tagOnline">24/7 Online</span>
+        </div>
+        <p class="prod-desc" data-i18n="p3Desc">
+          All-in-one Discord server companion managed completely from the web — login with Discord, edit settings, and sync live panels in one click.
+        </p>
+        <ul class="prod-features">
+          <li data-i18n="p3F1">Welcome &amp; Goodbye cards with HD animated GIF banners</li>
+          <li data-i18n="p3F2">Button Roles, Verify / Login &amp; Private Support Tickets</li>
+          <li data-i18n="p3F3">Auto-Update version alerts &amp; in-place panel editing</li>
+        </ul>
+        <div class="prod-actions">
+          <span class="prod-meta">Discord OAuth2 · Free</span>
+          <a class="btn btn-primary" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
+        </div>
+      </article>
+
+      <!-- Product 4: ASAPs Shield -->
+      <article class="prod-card" data-cat="security">
+        <div class="prod-top">
+          <div class="prod-head-left">
+            <div class="prod-icon">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+              <div class="prod-title">ASAPs Shield</div>
+              <div class="prod-cat" data-i18n="p4Cat">Integrity &amp; Auto-Repair</div>
+            </div>
+          </div>
+          <span class="prod-tag sky" data-i18n="tagIncluded">Included</span>
+        </div>
+        <p class="prod-desc" data-i18n="p4Desc">
+          Built-in file integrity guardian bundled with Discord Phoenix. Verifies every file against its SHA-256 manifest and repairs tampering automatically.
+        </p>
+        <ul class="prod-features">
+          <li data-i18n="p4F1">Real-time integrity.sha256 manifest verification</li>
+          <li data-i18n="p4F2">Strict HTTPS GitHub-only download whitelist</li>
+          <li data-i18n="p4F3">Zero background telemetry or data collection</li>
+        </ul>
+        <div class="prod-actions">
+          <span class="prod-meta" data-i18n="p4Meta">Bundled with Installer</span>
+          <a class="btn btn-secondary" href="../" data-i18n="btnGetBundle">Get Installer</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="asaps-brand">
+      <canvas id="botMiniCanvas" class="asaps-mini-canvas" aria-hidden="true"></canvas>
+      <span>ASAPs</span>
+    </div>
+    <p class="site-desc">Independent free software &amp; tools by ASAPs · Not affiliated with Discord Inc.</p>
+  </footer>
+
+  <script>
+    // Category Filter
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const f = pill.dataset.filter;
+        document.querySelectorAll('.prod-card').forEach(card => {
+          card.hidden = (f !== 'all' && card.dataset.cat !== f);
+        });
+      });
+    });
+
+    // Live release version badge
+    fetch('https://api.github.com/repos/ASAPs-APP/discord-phoenix/releases/latest')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.tag_name) {
+          const el = document.getElementById('p1Ver');
+          if (el) el.textContent = 'Windows x64 · ' + d.tag_name;
+        }
+      }).catch(() => {});
+
+    // Shared Discord Login / User Dropdown (synced via localStorage)
+    (function initAppsAuth() {
+      const SESSION_KEY = 'asaps_discord_session_v1';
+      const CLIENT_ID = '1585831192035590246';
+      const loginBtn = document.getElementById('navLoginBtn');
+      const userWrap = document.getElementById('navUserWrap');
+      const userAvatar = document.getElementById('navUserAvatar');
+      const userName = document.getElementById('navUserName');
+
+      function renderAuth() {
+        let s = null;
+        try { s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch {}
+        const u = s && s.user ? s.user : null;
+        if (u) {
+          loginBtn.hidden = true;
+          userWrap.hidden = false;
+          userAvatar.src = u.avatarUrl;
+          userName.textContent = u.globalName || u.username;
+          const ddAv = document.getElementById('ddHeadAvatar');
+          const ddNm = document.getElementById('ddHeadName');
+          const ddHd = document.getElementById('ddHeadHandle');
+          if (ddAv) ddAv.src = u.avatarUrl;
+          if (ddNm) ddNm.textContent = u.globalName || u.username;
+          if (ddHd) ddHd.textContent = '@' + u.username;
+        } else {
+          loginBtn.hidden = false;
+          userWrap.hidden = true;
+        }
+      }
+
+      loginBtn.addEventListener('click', () => {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const state = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem('asaps_oauth_state', state);
+        const basePath = window.location.pathname.replace(/apps\/?$/, '');
+        const redirectUri = window.location.origin + basePath;
+        window.location.href = `https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify%20guilds&state=${encodeURIComponent(state)}`;
+      });
+
+      document.getElementById('ddSettingsBtn').addEventListener('click', () => {
+        if (typeof window.openAsapsSiteSettings === 'function') window.openAsapsSiteSettings();
+      });
+
+      document.getElementById('ddLogoutBtn').addEventListener('click', () => {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem('asaps_bot_admin_key');
+        const curtain = document.getElementById('asapsNavCurtain');
+        if (curtain) {
+          curtain.style.pointerEvents = 'auto';
+          curtain.style.opacity = '1';
+          setTimeout(() => window.location.reload(), 180);
+        } else {
+          window.location.reload();
+        }
+      });
+
+      renderAuth();
+    })();
+  </script>
+  <script src="../site-settings.js?v=4"></script>
+  <script src="../xmas-scene.js?v=1"></script>
+  <script src="../asaps-splash.js?v=2"></script>
+</body>
+</html>
