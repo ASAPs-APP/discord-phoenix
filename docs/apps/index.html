@@ -186,16 +186,16 @@
     .user-dd-item.danger .user-dd-ic { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.16); color: #f87171; }
     .user-dd-item.danger:hover { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
 
-    /* Style 1: Apple / Linear Bento Showcase */
+    /* Style 1: Apple / Linear Bento Showcase (Large Widescreen) */
     .page {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 960px;
+      max-width: 1220px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 24px;
     }
 
     /* Hero Split Featured Card */
@@ -203,24 +203,24 @@
       width: 100%;
       background: linear-gradient(145deg, rgba(20, 24, 38, 0.88) 0%, rgba(13, 16, 26, 0.92) 100%);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 20px;
+      border-radius: 28px;
+      padding: 32px;
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      gap: 24px;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+      gap: 36px;
       align-items: center;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      box-shadow: 0 28px 68px -20px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .bento-hero-media {
       width: 100%;
       aspect-ratio: 16 / 9;
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       background: #0b0d14;
-      box-shadow: 0 14px 36px -12px rgba(88, 101, 242, 0.35);
+      box-shadow: 0 18px 44px -12px rgba(88, 101, 242, 0.4);
     }
     .bento-hero-media img {
       width: 100%;
@@ -234,7 +234,7 @@
     .bento-hero-info {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
       padding: 4px 6px;
     }
     .hero-eyebrow-row {
@@ -244,42 +244,44 @@
       gap: 10px;
     }
     .hero-eyebrow {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: #818cf8;
     }
     .bento-hero-info h1 {
-      font-size: clamp(24px, 3vw, 32px);
+      font-size: clamp(32px, 3.8vw, 44px);
       font-weight: 700;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.028em;
       color: #ffffff;
-      line-height: 1.15;
+      line-height: 1.12;
     }
     .bento-hero-desc {
-      font-size: 13.5px;
-      line-height: 1.6;
+      font-size: 15.5px;
+      line-height: 1.65;
       color: var(--muted);
     }
     .hero-bullets {
       list-style: none;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px 12px;
-      margin: 2px 0;
+      gap: 11px 16px;
+      margin: 4px 0;
     }
     .hero-bullets li {
-      font-size: 12.2px;
+      font-size: 13.8px;
+      line-height: 1.5;
       color: #cbd5e1;
       display: flex;
-      align-items: center;
-      gap: 7px;
+      align-items: flex-start;
+      gap: 9px;
     }
     .hero-bullets li::before {
       content: '';
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
+      margin-top: 7px;
       border-radius: 50%;
       background: #818cf8;
       flex-shrink: 0;
@@ -288,11 +290,16 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      padding-top: 4px;
+      gap: 12px;
+      padding-top: 8px;
+    }
+    .hero-cta-row .btn {
+      padding: 12px 24px;
+      font-size: 14.5px;
+      border-radius: 12px;
     }
     .ver-pill {
-      font-size: 11.5px;
+      font-size: 12.5px;
       color: #7e879c;
       margin-left: auto;
     }
