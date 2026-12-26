@@ -33,9 +33,9 @@ const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-promo.jpg?v=3`,
   goodbye: `${BANNER_BASE}/goodbye-promo.jpg?v=3`,
-  verify: `${BANNER_BASE}/verify-promo.jpg?v=5`,
-  download: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=5`,
-  announce: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=5`,
+  verify: `${BANNER_BASE}/verify-promo.jpg?v=6`,
+  download: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=6`,
+  announce: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=6`,
   roles: `${BANNER_BASE}/roles-promo.jpg?v=3`,
   ticket: `${BANNER_BASE}/ticket-promo.jpg?v=3`
 };
