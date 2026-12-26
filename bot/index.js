@@ -59,12 +59,12 @@ if (!TOKEN || !CLIENT_ID) {
   process.exit(1);
 }
 
-// Live mutable config (seeded from env, persisted to .bot-config.json)
+// Live mutable config (seeded from env with persistent server defaults, overridable via dashboard)
 let botConfig = {
-  updateChannelId: (process.env.UPDATE_CHANNEL_ID || '').trim(),
-  downloadPanelEnabled: false,
-  downloadPanelChannelId: '',
-  downloadPanelMessageId: '',
+  updateChannelId: (process.env.UPDATE_CHANNEL_ID || '1585838645787758642').trim(),
+  downloadPanelEnabled: true,
+  downloadPanelChannelId: (process.env.DOWNLOAD_PANEL_CHANNEL_ID || '1261392263750357032').trim(),
+  downloadPanelMessageId: (process.env.DOWNLOAD_PANEL_MESSAGE_ID || '1586207670745174168').trim(),
   downloadPanelTitle: 'Discord Phoenix — Official Download',
   rolesPanelChannelId: '',
   rolesPanelMessageId: '',
@@ -72,17 +72,17 @@ let botConfig = {
   verifyPanelMessageId: '',
   ticketPanelChannelId: '',
   ticketPanelMessageId: '',
-  welcomeEnabled: Boolean((process.env.WELCOME_CHANNEL_ID || '').trim()),
-  welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '').trim(),
+  welcomeEnabled: true,
+  welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '1583811488878035115').trim(),
   welcomeTitle: 'Welcome to {server}!',
   welcomeMessage: 'Hey {user}, welcome to **{server}**!\nYou are member **#{memberCount}** — glad to have you with us.',
-  welcomeColor: '#5865F2',
+  welcomeColor: '#94A3B8',
   welcomeImageUrl: BANNERS.welcome,
   welcomeImageData: '',
   welcomeImageName: '',
   welcomeAutoRoleId: '',
-  goodbyeEnabled: Boolean((process.env.GOODBYE_CHANNEL_ID || '').trim()),
-  goodbyeChannelId: (process.env.GOODBYE_CHANNEL_ID || '').trim(),
+  goodbyeEnabled: true,
+  goodbyeChannelId: (process.env.GOODBYE_CHANNEL_ID || '1583811422209712178').trim(),
   goodbyeTitle: 'Goodbye from {server}',
   goodbyeMessage: '**{username}** has left **{server}**.\nThank you for being part of our community — we now have **{memberCount}** members.',
   goodbyeColor: '#94A3B8',
@@ -93,7 +93,7 @@ let botConfig = {
   supportRoleId: (process.env.SUPPORT_ROLE_ID || '').trim(),
   presenceText: 'Discord Phoenix · /download',
   presenceType: 'Watching',
-  presenceStatus: 'online'
+  presenceStatus: 'dnd'
 };
 
 try {
