@@ -11,7 +11,7 @@
   <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,15 +32,16 @@
       font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(640px circle at 50% 12%, rgba(88, 101, 242, 0.16), transparent 70%),
-        radial-gradient(900px circle at 50% 100%, rgba(88, 101, 242, 0.06), transparent 60%);
+        radial-gradient(820px circle at 50% 6%, rgba(99, 102, 241, 0.22), transparent 65%),
+        radial-gradient(640px circle at 18% 44%, rgba(56, 189, 248, 0.08), transparent 60%),
+        radial-gradient(640px circle at 82% 72%, rgba(168, 85, 247, 0.08), transparent 60%);
       color: var(--text);
       min-height: 100vh;
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 132px 20px 52px;
+      padding: 138px 20px 52px;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -72,29 +73,12 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
-    .nav-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: #f3f4f6;
-      text-decoration: none;
-      font-size: 13.5px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      flex-shrink: 0;
-    }
+    .nav-brand { display: inline-flex; align-items: center; gap: 8px; color: #f3f4f6; text-decoration: none; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; flex-shrink: 0; }
     .asaps-mini-canvas { width: 24px; height: 16px; display: block; pointer-events: none; }
     .nav-links { display: flex; align-items: center; gap: 3px; }
     .nav-link {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      color: #a1a8bc;
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
+      height: 32px; padding: 0 12px; border-radius: 999px; color: #a1a8bc; text-decoration: none;
+      font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center;
       transition: color 0.16s ease, background 0.16s ease;
     }
     .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
@@ -102,33 +86,16 @@
 
     /* Top-Right Floating Auth Pill + Dropdown */
     .floating-auth {
-      position: fixed;
-      top: 18px;
-      right: 20px;
-      z-index: 45;
-      display: flex;
-      align-items: center;
-      padding: 5px;
-      border-radius: 999px;
-      background: rgba(16, 19, 30, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      position: fixed; top: 18px; right: 20px; z-index: 45;
+      display: flex; align-items: center; padding: 5px; border-radius: 999px;
+      background: rgba(16, 19, 30, 0.72); border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
       box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .nav-user {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 13px 6px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(88, 101, 242, 0.32);
-      background: rgba(88, 101, 242, 0.16);
-      color: #f3f4f6;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 10px;
+      border-radius: 999px; border: 1px solid rgba(88, 101, 242, 0.32); background: rgba(88, 101, 242, 0.16);
+      color: #f3f4f6; font-family: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
       transition: background 0.16s ease, border-color 0.16s ease;
     }
     .nav-user:hover { background: rgba(88, 101, 242, 0.28); border-color: rgba(88, 101, 242, 0.55); }
@@ -136,15 +103,8 @@
     .nav-user img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
     .user-menu-wrap { position: relative; display: inline-flex; align-items: center; }
     .user-dropdown {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      padding-top: 10px;
-      min-width: 232px;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(6px) scale(0.97);
-      transform-origin: top right;
+      position: absolute; top: 100%; right: 0; padding-top: 10px; min-width: 232px;
+      opacity: 0; visibility: hidden; transform: translateY(6px) scale(0.97); transform-origin: top right;
       transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s ease;
       pointer-events: none;
     }
@@ -152,14 +112,9 @@
     .user-menu-wrap:focus-within .user-dropdown { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
     .user-dropdown-card {
       background: linear-gradient(180deg, rgba(20, 24, 38, 0.96) 0%, rgba(13, 16, 26, 0.98) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
-      padding: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 6px;
       box-shadow: 0 24px 52px -14px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(22px);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
+      backdrop-filter: blur(22px); display: flex; flex-direction: column; gap: 2px;
     }
     .user-dd-head { display: flex; align-items: center; gap: 10px; padding: 9px 10px 10px; margin-bottom: 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.065); }
     .user-dd-head-av { position: relative; width: 32px; height: 32px; flex-shrink: 0; }
@@ -186,258 +141,302 @@
     .user-dd-item.danger .user-dd-ic { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.16); color: #f87171; }
     .user-dd-item.danger:hover { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
 
-    /* Style 1: Apple / Linear Bento Showcase (Large Widescreen) */
+    /* Main SaaS Showcase Container (LunaBot-inspired spacious dark obsidian) */
     .page {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 1220px;
+      max-width: 1140px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
+      gap: 64px;
     }
 
-    /* Hero Split Featured Card */
-    .bento-hero {
+    /* 1. Centered Glowing Hero */
+    .saas-hero {
       width: 100%;
-      background: linear-gradient(145deg, rgba(20, 24, 38, 0.88) 0%, rgba(13, 16, 26, 0.92) 100%);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      padding: 32px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
-      gap: 36px;
-      align-items: center;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 28px 68px -20px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-    .bento-hero-media {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: #0b0d14;
-      box-shadow: 0 18px 44px -12px rgba(88, 101, 242, 0.4);
-    }
-    .bento-hero-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .bento-hero:hover .bento-hero-media img { transform: scale(1.03); }
-
-    .bento-hero-info {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      padding: 4px 6px;
-    }
-    .hero-eyebrow-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .hero-eyebrow {
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #818cf8;
-    }
-    .bento-hero-info h1 {
-      font-size: clamp(32px, 3.8vw, 44px);
-      font-weight: 700;
-      letter-spacing: -0.028em;
-      color: #ffffff;
-      line-height: 1.12;
-    }
-    .bento-hero-desc {
-      font-size: 15.5px;
-      line-height: 1.65;
-      color: var(--muted);
-    }
-    .hero-bullets {
-      list-style: none;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 11px 16px;
-      margin: 4px 0;
-    }
-    .hero-bullets li {
-      font-size: 13.8px;
-      line-height: 1.5;
-      color: #cbd5e1;
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-    }
-    .hero-bullets li::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      margin-top: 7px;
-      border-radius: 50%;
-      background: #818cf8;
-      flex-shrink: 0;
-    }
-    .hero-cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      padding-top: 8px;
-    }
-    .hero-cta-row .btn {
-      padding: 12px 24px;
-      font-size: 14.5px;
-      border-radius: 12px;
-    }
-    .ver-pill {
-      font-size: 12.5px;
-      color: #7e879c;
-      margin-left: auto;
-    }
-
-    /* Bottom 3-Column Bento Grid */
-    .bento-grid {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .bento-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
-    }
-    .bento-card:hover { transform: translateY(-3px); border-color: rgba(88, 101, 242, 0.36); }
-    .bento-card.accent {
-      background: linear-gradient(160deg, rgba(88, 101, 242, 0.13) 0%, rgba(16, 19, 30, 0.88) 70%);
-      border-color: rgba(88, 101, 242, 0.26);
-    }
-    .bento-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .bento-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #171c2b 0%, #0d1019 100%);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .bento-icon img { width: 26px; height: 26px; object-fit: contain; }
-    .bento-title { font-size: 15.5px; font-weight: 700; color: #fff; letter-spacing: -0.015em; }
-    .bento-desc { font-size: 12.6px; line-height: 1.58; color: var(--muted); }
-    .bento-foot {
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .bento-meta { font-size: 11.5px; color: #6b7280; }
-
-    .prod-tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.28);
-      color: #86efac;
-      white-space: nowrap;
-    }
-    .prod-tag.blue { background: rgba(88, 101, 242, 0.16); border-color: rgba(88, 101, 242, 0.34); color: #c7d2fe; }
-    .prod-tag.sky { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); color: #bae6fd; }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      transition: background 0.16s ease, transform 0.14s ease, color 0.16s ease;
-    }
-    .btn-primary { background: #5865f2; color: #fff; box-shadow: 0 8px 20px -8px rgba(88, 101, 242, 0.7); }
-    .btn-primary:hover { background: #4752c4; transform: translateY(-1px); }
-    .btn-secondary { background: var(--surface); color: #e5e7eb; border-color: var(--border); }
-    .btn-secondary:hover { background: var(--surface-hover); color: #fff; }
-    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
-
-    /* Footer matched pixel-for-pixel to Download page */
-    .site-footer {
-      position: relative;
-      z-index: 5;
-      width: 100%;
-      margin-top: auto;
-      padding-top: 28px;
-      padding-bottom: 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 6px;
+      gap: 18px;
+      padding-top: 12px;
+    }
+    .saas-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      color: #c7d2fe;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .saas-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+    .saas-hero h1 {
+      font-size: clamp(36px, 5.4vw, 58px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      max-width: 780px;
+      background: linear-gradient(180deg, #ffffff 0%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .saas-hero-sub {
+      font-size: clamp(15px, 1.8vw, 17.5px);
+      line-height: 1.65;
+      color: var(--muted);
+      max-width: 620px;
+    }
+    .saas-hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #5865f2 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 30px -8px rgba(99, 102, 241, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -8px rgba(99, 102, 241, 0.85); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e5e7eb;
+      border-color: rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(10px);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.11); color: #ffffff; transform: translateY(-2px); }
+
+    /* 2. Glowing 4-Stat Strip */
+    .stats-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .stat-box {
+      padding: 20px 18px;
+      border-radius: 18px;
+      background: rgba(16, 19, 30, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 20%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-lbl { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+
+    /* 3. Alternating Full-Width Feature Spotlight Rows (Zig-Zag) */
+    .spotlight-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+    .spotlight-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 42px;
+      align-items: center;
+    }
+    .spotlight-row.reverse {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+    .spotlight-row.reverse .spotlight-media { order: 2; }
+    .spotlight-row.reverse .spotlight-copy { order: 1; }
+
+    .spotlight-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0b0d14;
+      box-shadow: 0 28px 70px -20px rgba(88, 101, 242, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+    }
+    .spotlight-media:hover { transform: translateY(-4px); border-color: rgba(129, 140, 248, 0.42); }
+    .spotlight-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .spotlight-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .spot-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(129, 140, 248, 0.32);
+      color: #c7d2fe;
+    }
+    .spot-tag.green { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.3); color: #86efac; }
+    .spotlight-copy h2 {
+      font-size: clamp(26px, 3.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+    .spotlight-copy p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .spot-checks {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+    .spot-checks li {
+      font-size: 13.8px;
+      color: #d6dbe8;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .spot-checks li svg { color: #818cf8; flex-shrink: 0; }
+    .spot-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
+
+    /* 4. Dual Companion Cards (Phoenix 2 + ASAPs Shield) */
+    .duo-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .duo-card {
+      padding: 26px;
+      border-radius: 22px;
+      background: rgba(16, 19, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .duo-card:hover { transform: translateY(-3px); border-color: rgba(129, 140, 248, 0.35); }
+    .duo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .duo-ic {
+      width: 46px; height: 46px; border-radius: 13px;
+      background: linear-gradient(145deg, #191f32 0%, #0e111c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .duo-ic img { width: 28px; height: 28px; object-fit: contain; }
+    .duo-card h3 { font-size: 19px; font-weight: 700; color: #fff; }
+    .duo-card p { font-size: 13.8px; line-height: 1.6; color: var(--muted); }
+
+    /* 5. Bottom Glowing CTA Banner */
+    .cta-banner {
+      width: 100%;
+      padding: 40px 28px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.2) 0%, rgba(16, 19, 30, 0.92) 65%);
+      border: 1px solid rgba(129, 140, 248, 0.28);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 24px 60px -20px rgba(88, 101, 242, 0.32);
+    }
+    .cta-banner h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+    .cta-banner p { font-size: 14.5px; color: #cbd5e1; max-width: 520px; }
+
+    /* Footer matched pixel-for-pixel to Download page */
+    .site-footer {
+      position: relative; z-index: 5; width: 100%; margin-top: auto;
+      padding-top: 36px; padding-bottom: 24px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
     }
     .asaps-brand { display: inline-flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
     .site-desc { max-width: 460px; font-size: 11px; line-height: 1.5; color: #4b5264; }
 
-    /* Light Mode support */
-    html[data-theme="light"] .bento-hero,
-    html[data-theme="light"] .bento-card {
+    /* Light Mode Support */
+    html[data-theme="light"] .saas-hero h1,
+    html[data-theme="light"] .stat-val {
+      background: linear-gradient(180deg, #0f172a 0%, #4338ca 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html[data-theme="light"] .stat-box,
+    html[data-theme="light"] .duo-card {
       background: rgba(255, 255, 255, 0.92);
       border-color: rgba(15, 23, 42, 0.1);
-      box-shadow: 0 18px 42px -16px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.12);
     }
-    html[data-theme="light"] .bento-card.accent {
-      background: linear-gradient(160deg, rgba(88, 101, 242, 0.08) 0%, rgba(255, 255, 255, 0.96) 70%);
-      border-color: rgba(88, 101, 242, 0.22);
-    }
-    html[data-theme="light"] .bento-hero-info h1,
-    html[data-theme="light"] .bento-title { color: #0f172a; }
-    html[data-theme="light"] .hero-bullets li { color: #334155; }
-    html[data-theme="light"] .bento-icon { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%); border-color: rgba(15, 23, 42, 0.1); }
-    html[data-theme="light"] .bento-foot { border-top-color: rgba(15, 23, 42, 0.08); }
+    html[data-theme="light"] .spotlight-copy h2,
+    html[data-theme="light"] .duo-card h3,
+    html[data-theme="light"] .cta-banner h2 { color: #0f172a; }
+    html[data-theme="light"] .spot-checks li,
+    html[data-theme="light"] .cta-banner p { color: #334155; }
+    html[data-theme="light"] .cta-banner { background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(255, 255, 255, 0.96) 70%); border-color: rgba(99, 102, 241, 0.24); }
+    html[data-theme="light"] .duo-ic { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%); border-color: rgba(15, 23, 42, 0.1); }
+    html[data-theme="light"] .saas-pill,
+    html[data-theme="light"] .spot-tag { color: #4338ca; background: rgba(99, 102, 241, 0.1); }
 
-    @media (max-width: 840px) {
-      .bento-hero { grid-template-columns: 1fr; }
-      .bento-grid { grid-template-columns: 1fr; }
+    @media (max-width: 860px) {
+      .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .spotlight-row,
+      .spotlight-row.reverse { grid-template-columns: 1fr; gap: 22px; }
+      .spotlight-row.reverse .spotlight-media { order: 1; }
+      .spotlight-row.reverse .spotlight-copy { order: 2; }
+      .duo-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 680px) {
       .floating-auth { top: 14px; right: 12px; }
       .nav-user span { display: none; }
       .nav-user { padding: 7px; }
       .nav-user.logged { padding: 4px; }
-      .hero-bullets { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -500,85 +499,115 @@
   </div>
 
   <main class="page">
-    <!-- Hero Split Featured Card (Style 1 · Bento) -->
-    <section class="bento-hero" aria-label="Discord Phoenix Featured">
-      <div class="bento-hero-media">
-        <img src="../banners/discord-phoenix-promo.jpg" alt="Discord Phoenix — Windows x64" />
+    <!-- 1. Centered Glowing SaaS Hero -->
+    <section class="saas-hero">
+      <div class="saas-pill">
+        <span class="saas-pill-dot"></span>
+        <span id="p1Ver" data-i18n="appsBadge">100% Free · Built by ASAPs</span>
       </div>
-      <div class="bento-hero-info">
-        <div class="hero-eyebrow-row">
-          <span class="hero-eyebrow" data-i18n="p1Cat">Windows 10 / 11 (x64)</span>
-          <span class="prod-tag" data-i18n="tagFree">Free</span>
-        </div>
-        <h1>Discord Phoenix</h1>
-        <p class="bento-hero-desc" data-i18n="p1Desc">
-          A fast, clean Windows 10 / 11 (x64) Discord build powered by ASAPs Launcher — designed for smooth performance, automatic updates, and verified security.
-        </p>
-        <ul class="hero-bullets">
-          <li data-i18n="p1F1">Fast &amp; lightweight — quick launch with low RAM usage</li>
-          <li data-i18n="p1F2">Auto-Update — ASAPs Launcher updates automatically on launch</li>
-          <li data-i18n="p1F4">ASAPs Shield — verified SHA-256 checksums &amp; auto-repair</li>
-          <li data-i18n="p1F6">100% Free &amp; Private — zero ads, zero telemetry</li>
-        </ul>
-        <div class="hero-cta-row">
-          <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
-          <a class="btn btn-secondary" href="../" data-i18n="btnGoDownload2">Download 2</a>
-          <span class="ver-pill" id="p1Ver">Windows x64</span>
-        </div>
+      <h1 data-i18n="appsHeroTitle">ASAPs Free Apps &amp; Tools</h1>
+      <p class="saas-hero-sub" data-i18n="appsHeroSub">
+        Explore all free Windows builds, integrity tools, and our 24/7 Discord Bot — crafted for speed, clean design, and automatic updates.
+      </p>
+      <div class="saas-hero-cta">
+        <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
+        <a class="btn btn-secondary" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
       </div>
     </section>
 
-    <!-- Bottom 3-Column Bento Grid -->
-    <section class="bento-grid" aria-label="ASAPs Suite">
-      <!-- Bento 1: Discord Phoenix 2 -->
-      <article class="bento-card">
-        <div class="bento-card-top">
-          <div class="bento-icon"><img src="../icon.ico" alt="Discord Phoenix 2" /></div>
-          <span class="prod-tag blue" data-i18n="tagDual">Dual App</span>
-        </div>
-        <div class="bento-title">Discord Phoenix 2</div>
-        <p class="bento-desc" data-i18n="p2Desc">
-          Run a second Discord account at the exact same time — completely isolated data folder, separate tray icon, and independent updates.
-        </p>
-        <div class="bento-foot">
-          <span class="bento-meta">Windows x64</span>
-          <a class="btn btn-secondary btn-sm" href="../" data-i18n="btnGoDownload2">Download 2</a>
-        </div>
-      </article>
+    <!-- 2. 4-Stat Strip -->
+    <section class="stats-strip" aria-label="Highlights">
+      <div class="stat-box">
+        <div class="stat-val">100%</div>
+        <div class="stat-lbl" data-i18n="tagFree">Free</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">Auto</div>
+        <div class="stat-lbl">ASAPs Launcher</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">SHA-256</div>
+        <div class="stat-lbl">ASAPs Shield</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">24/7</div>
+        <div class="stat-lbl" data-i18n="tagOnline">24/7 Online</div>
+      </div>
+    </section>
 
-      <!-- Bento 2: ASAPs Discord Bot -->
-      <article class="bento-card accent">
-        <div class="bento-card-top">
-          <div class="bento-icon"><img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" /></div>
-          <span class="prod-tag" data-i18n="tagOnline">24/7 Online</span>
+    <!-- 3. Alternating Widescreen Feature Spotlights -->
+    <section class="spotlight-list">
+      <!-- Row 1: Discord Phoenix -->
+      <article class="spotlight-row">
+        <div class="spotlight-media">
+          <img src="../banners/discord-phoenix-promo.jpg" alt="Discord Phoenix — Windows x64" />
         </div>
-        <div class="bento-title">ASAPs Discord Bot</div>
-        <p class="bento-desc" data-i18n="p3Desc">
-          All-in-one Discord server companion managed completely from the web — login with Discord, edit settings, and sync live panels in one click.
-        </p>
-        <div class="bento-foot">
-          <span class="bento-meta">Web Control Panel</span>
-          <a class="btn btn-primary btn-sm" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
-        </div>
-      </article>
-
-      <!-- Bento 3: ASAPs Shield -->
-      <article class="bento-card">
-        <div class="bento-card-top">
-          <div class="bento-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <div class="spotlight-copy">
+          <span class="spot-tag" data-i18n="p1Cat">Windows 10 / 11 (x64)</span>
+          <h2>Discord Phoenix</h2>
+          <p data-i18n="p1Desc">A fast, clean Windows 10 / 11 (x64) Discord build powered by ASAPs Launcher — designed for smooth performance, automatic updates, and verified security.</p>
+          <ul class="spot-checks">
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1F1">Fast &amp; lightweight — quick launch with low RAM usage</span></li>
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1F2">Auto-Update — ASAPs Launcher updates automatically on launch</span></li>
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1F4">ASAPs Shield — verified SHA-256 checksums &amp; auto-repair</span></li>
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p1F6">100% Free &amp; Private — zero ads, zero telemetry</span></li>
+          </ul>
+          <div class="spot-actions">
+            <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
+            <a class="btn btn-secondary" href="../" data-i18n="btnGoDownload2">Download 2</a>
           </div>
-          <span class="prod-tag sky" data-i18n="tagIncluded">Included</span>
-        </div>
-        <div class="bento-title">ASAPs Shield</div>
-        <p class="bento-desc" data-i18n="p4Desc">
-          Built-in file integrity guardian bundled with Discord Phoenix. Verifies every file against its SHA-256 manifest and repairs tampering automatically.
-        </p>
-        <div class="bento-foot">
-          <span class="bento-meta" data-i18n="p4Meta">Bundled with Installer</span>
-          <a class="btn btn-secondary btn-sm" href="../" data-i18n="btnGetBundle">Get Installer</a>
         </div>
       </article>
+
+      <!-- Row 2: ASAPs Discord Bot (Reversed Zig-Zag) -->
+      <article class="spotlight-row reverse">
+        <div class="spotlight-media">
+          <img src="../banners/asaps-bot-promo.jpg" alt="ASAPs Discord Bot — 24/7 Cloud Bot" />
+        </div>
+        <div class="spotlight-copy">
+          <span class="spot-tag green" data-i18n="p3Cat">24/7 Cloud Bot + Web Panel</span>
+          <h2>ASAPs Discord Bot</h2>
+          <p data-i18n="p3Desc">All-in-one Discord server companion managed completely from the web — login with Discord, edit settings, and sync live panels in one click.</p>
+          <ul class="spot-checks">
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3F1">Welcome &amp; Goodbye cards with HD animated GIF banners</span></li>
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3F2">Button Roles, Verify / Login &amp; Private Support Tickets</span></li>
+            <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span data-i18n="p3F3">Auto-Update version alerts &amp; in-place panel editing</span></li>
+          </ul>
+          <div class="spot-actions">
+            <a class="btn btn-primary" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. Companion Feature Cards -->
+    <section class="duo-grid">
+      <article class="duo-card">
+        <div class="duo-head">
+          <div class="duo-ic"><img src="../icon.ico" alt="Discord Phoenix 2" /></div>
+          <span class="spot-tag" data-i18n="tagDual">Dual App</span>
+        </div>
+        <h3>Discord Phoenix 2</h3>
+        <p data-i18n="p2Desc">Run a second Discord account at the exact same time — completely isolated data folder, separate tray icon, and independent updates.</p>
+      </article>
+      <article class="duo-card">
+        <div class="duo-head">
+          <div class="duo-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <span class="spot-tag green" data-i18n="tagIncluded">Included</span>
+        </div>
+        <h3>ASAPs Shield</h3>
+        <p data-i18n="p4Desc">Built-in file integrity guardian bundled with Discord Phoenix. Verifies every file against its SHA-256 manifest and repairs tampering automatically.</p>
+      </article>
+    </section>
+
+    <!-- 5. Bottom CTA Banner -->
+    <section class="cta-banner">
+      <h2>Discord Phoenix · ASAPs</h2>
+      <p data-i18n="p1F6">100% Free &amp; Private — zero ads, zero telemetry</p>
+      <div class="saas-hero-cta">
+        <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
+        <a class="btn btn-secondary" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
+      </div>
     </section>
   </main>
 
@@ -596,7 +625,7 @@
       .then(d => {
         if (d && d.tag_name) {
           const el = document.getElementById('p1Ver');
-          if (el) el.textContent = 'Windows x64 · ' + d.tag_name;
+          if (el) el.textContent = 'ASAPs · Discord Phoenix ' + d.tag_name + ' · Free';
         }
       }).catch(() => {});
 
