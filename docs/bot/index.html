@@ -2095,7 +2095,11 @@ Click the button below to open a private ticket with our staff team.</textarea>
         if (s.online) {
           statusDot.className = 'dot online';
           const ver = s.release ? ` · v${s.release.version}` : '';
-          statusText.textContent = `Online · ${s.ping} ms · ${s.guildCount} Server${s.guildCount === 1 ? '' : 's'}${ver}`;
+          const pcs = s.launcherStats ? ` · ${s.launcherStats.totalDevices} PCs` : '';
+          statusText.textContent = `Online · ${s.ping} ms · ${s.guildCount} Server${s.guildCount === 1 ? '' : 's'}${pcs}${ver}`;
+          if (s.launcherStats) {
+            statusText.title = `Launcher PCs: ${s.launcherStats.totalDevices} total · ${s.launcherStats.active24h} active (24h) · ${s.launcherStats.onlineNow} online now`;
+          }
           if (s.tag) botNameTitle.textContent = s.tag.split('#')[0];
           if (s.avatar) botAvatarImg.src = s.avatar;
         } else {
