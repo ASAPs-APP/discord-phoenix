@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://discord-phoenix.onrender.com https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch {} } try { var _s = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null'); if (_s && (_s.theme === 'light' || (_s.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.setAttribute('data-theme', 'light'); } catch {}</script>
-  <title>ASAPsAPP — Free Apps &amp; Tools</title>
+  <title>ASAPsAPP — Apps &amp; Features</title>
   <link rel="icon" type="image/svg+xml" href="../asaps-favicon.svg?v=3" />
   <link rel="alternate icon" type="image/x-icon" href="../asaps.ico?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -186,151 +186,173 @@
     .user-dd-item.danger .user-dd-ic { background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.16); color: #f87171; }
     .user-dd-item.danger:hover { background: rgba(239, 68, 68, 0.14); color: #fecaca; }
 
-    /* Page Content */
+    /* Style 1: Apple / Linear Bento Showcase */
     .page {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 880px;
+      max-width: 960px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
+      gap: 20px;
     }
 
-    .hero {
-      text-align: center;
-      max-width: 560px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 13px;
-      border-radius: 999px;
-      background: rgba(88, 101, 242, 0.14);
-      border: 1px solid rgba(88, 101, 242, 0.28);
-      color: #c7d2fe;
-      font-size: 12px;
-      font-weight: 500;
-    }
-    .hero h1 {
-      font-size: clamp(28px, 4.4vw, 38px);
-      font-weight: 700;
-      letter-spacing: -0.028em;
-      color: #ffffff;
-    }
-    .hero .subtitle {
-      font-size: 14.5px;
-      line-height: 1.6;
-      color: var(--muted);
-    }
-
-    /* Filter Tabs */
-    .filter-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-    .filter-pill {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: #a1a8bc;
-      border-radius: 999px;
-      padding: 7px 15px;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-    }
-    .filter-pill:hover { background: var(--surface-hover); color: #fff; }
-    .filter-pill.active {
-      background: rgba(88, 101, 242, 0.22);
-      border-color: rgba(88, 101, 242, 0.48);
-      color: #ffffff;
-    }
-
-    /* Product Showcase Grid */
-    .products-grid {
+    /* Hero Split Featured Card */
+    .bento-hero {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .prod-card {
-      background: var(--card);
+      background: linear-gradient(145deg, rgba(20, 24, 38, 0.88) 0%, rgba(13, 16, 26, 0.92) 100%);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      border-radius: 24px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
     }
-    .prod-card:hover {
-      transform: translateY(-3px);
-      border-color: rgba(88, 101, 242, 0.34);
-      box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(88, 101, 242, 0.12);
-    }
-    .prod-card.featured {
-      grid-column: span 2;
-      padding: 18px;
-    }
-    .prod-banner {
+    .bento-hero-media {
       width: 100%;
       aspect-ratio: 16 / 9;
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       background: #0b0d14;
-      position: relative;
+      box-shadow: 0 14px 36px -12px rgba(88, 101, 242, 0.35);
     }
-    .prod-banner img {
+    .bento-hero-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .prod-card:hover .prod-banner img { transform: scale(1.025); }
-    @media (max-width: 720px) {
-      .prod-card.featured { grid-column: span 1; }
-    }
-    .prod-top {
+    .bento-hero:hover .bento-hero-media img { transform: scale(1.03); }
+
+    .bento-hero-info {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 12px;
+      padding: 4px 6px;
     }
-    .prod-head-left {
+    .hero-eyebrow-row {
       display: flex;
       align-items: center;
-      gap: 13px;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .prod-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #818cf8;
+    }
+    .bento-hero-info h1 {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+    .bento-hero-desc {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .hero-bullets {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 12px;
+      margin: 2px 0;
+    }
+    .hero-bullets li {
+      font-size: 12.2px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hero-bullets li::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #818cf8;
+      flex-shrink: 0;
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .ver-pill {
+      font-size: 11.5px;
+      color: #7e879c;
+      margin-left: auto;
+    }
+
+    /* Bottom 3-Column Bento Grid */
+    .bento-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .bento-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    }
+    .bento-card:hover { transform: translateY(-3px); border-color: rgba(88, 101, 242, 0.36); }
+    .bento-card.accent {
+      background: linear-gradient(160deg, rgba(88, 101, 242, 0.13) 0%, rgba(16, 19, 30, 0.88) 70%);
+      border-color: rgba(88, 101, 242, 0.26);
+    }
+    .bento-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bento-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
       background: linear-gradient(145deg, #171c2b 0%, #0d1019 100%);
       border: 1px solid rgba(255, 255, 255, 0.09);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      overflow: hidden;
     }
-    .prod-icon img { width: 32px; height: 32px; object-fit: contain; }
-    .prod-title { font-size: 16.5px; font-weight: 700; color: #fff; letter-spacing: -0.015em; }
-    .prod-cat { font-size: 11.5px; color: #7e879c; margin-top: 2px; }
+    .bento-icon img { width: 26px; height: 26px; object-fit: contain; }
+    .bento-title { font-size: 15.5px; font-weight: 700; color: #fff; letter-spacing: -0.015em; }
+    .bento-desc { font-size: 12.6px; line-height: 1.58; color: var(--muted); }
+    .bento-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bento-meta { font-size: 11.5px; color: #6b7280; }
+
     .prod-tag {
       font-size: 11px;
       font-weight: 600;
@@ -341,65 +363,15 @@
       color: #86efac;
       white-space: nowrap;
     }
-    .prod-tag.blue {
-      background: rgba(88, 101, 242, 0.16);
-      border-color: rgba(88, 101, 242, 0.34);
-      color: #c7d2fe;
-    }
-    .prod-tag.sky {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: #bae6fd;
-    }
-    .prod-desc {
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--muted);
-    }
-    .prod-features {
-      list-style: none;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 16px;
-      margin-top: 2px;
-    }
-    .prod-card:not(.featured) .prod-features {
-      grid-template-columns: 1fr;
-    }
-    @media (max-width: 620px) {
-      .prod-features { grid-template-columns: 1fr; }
-    }
-    .prod-features li {
-      font-size: 12.2px;
-      color: #cbd5e1;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .prod-features li::before {
-      content: '';
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #818cf8;
-      flex-shrink: 0;
-    }
-    .prod-actions {
-      margin-top: auto;
-      padding-top: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .prod-meta { font-size: 11.5px; color: #6b7280; }
+    .prod-tag.blue { background: rgba(88, 101, 242, 0.16); border-color: rgba(88, 101, 242, 0.34); color: #c7d2fe; }
+    .prod-tag.sky { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.3); color: #bae6fd; }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      padding: 8px 15px;
+      padding: 8px 16px;
       border-radius: 10px;
       border: 1px solid transparent;
       font-family: inherit;
@@ -409,18 +381,11 @@
       cursor: pointer;
       transition: background 0.16s ease, transform 0.14s ease, color 0.16s ease;
     }
-    .btn-primary {
-      background: #5865f2;
-      color: #fff;
-      box-shadow: 0 8px 20px -8px rgba(88, 101, 242, 0.7);
-    }
+    .btn-primary { background: #5865f2; color: #fff; box-shadow: 0 8px 20px -8px rgba(88, 101, 242, 0.7); }
     .btn-primary:hover { background: #4752c4; transform: translateY(-1px); }
-    .btn-secondary {
-      background: var(--surface);
-      color: #e5e7eb;
-      border-color: var(--border);
-    }
+    .btn-secondary { background: var(--surface); color: #e5e7eb; border-color: var(--border); }
     .btn-secondary:hover { background: var(--surface-hover); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 9px; }
 
     /* Footer matched pixel-for-pixel to Download page */
     .site-footer {
@@ -436,33 +401,36 @@
       text-align: center;
       gap: 6px;
     }
-    .asaps-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: #6b7280;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-    }
+    .asaps-brand { display: inline-flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
     .site-desc { max-width: 460px; font-size: 11px; line-height: 1.5; color: #4b5264; }
 
-    /* Light mode polish for product cards */
-    html[data-theme="light"] .prod-card { background: rgba(255,255,255,0.92); border-color: rgba(15,23,42,0.1); box-shadow: 0 16px 38px -14px rgba(15,23,42,0.14); }
-    html[data-theme="light"] .prod-title { color: #0f172a; }
-    html[data-theme="light"] .prod-features li { color: #334155; }
-    html[data-theme="light"] .prod-icon { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%); border-color: rgba(15,23,42,0.1); }
-    html[data-theme="light"] .prod-actions { border-top-color: rgba(15,23,42,0.08); }
-    html[data-theme="light"] .filter-pill { color: #475569; }
-    html[data-theme="light"] .filter-pill.active { color: #1e293b; background: rgba(88,101,242,0.14); }
-    html[data-theme="light"] .hero-badge { color: #4338ca; background: rgba(88,101,242,0.1); }
+    /* Light Mode support */
+    html[data-theme="light"] .bento-hero,
+    html[data-theme="light"] .bento-card {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 18px 42px -16px rgba(15, 23, 42, 0.14);
+    }
+    html[data-theme="light"] .bento-card.accent {
+      background: linear-gradient(160deg, rgba(88, 101, 242, 0.08) 0%, rgba(255, 255, 255, 0.96) 70%);
+      border-color: rgba(88, 101, 242, 0.22);
+    }
+    html[data-theme="light"] .bento-hero-info h1,
+    html[data-theme="light"] .bento-title { color: #0f172a; }
+    html[data-theme="light"] .hero-bullets li { color: #334155; }
+    html[data-theme="light"] .bento-icon { background: linear-gradient(145deg, #ffffff 0%, #e8eef9 100%); border-color: rgba(15, 23, 42, 0.1); }
+    html[data-theme="light"] .bento-foot { border-top-color: rgba(15, 23, 42, 0.08); }
 
-    @media (max-width: 720px) {
-      .products-grid { grid-template-columns: 1fr; }
+    @media (max-width: 840px) {
+      .bento-hero { grid-template-columns: 1fr; }
+      .bento-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
       .floating-auth { top: 14px; right: 12px; }
       .nav-user span { display: none; }
       .nav-user { padding: 7px; }
       .nav-user.logged { padding: 4px; }
+      .hero-bullets { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -525,134 +493,83 @@
   </div>
 
   <main class="page">
-    <section class="hero">
-      <div class="hero-badge" data-i18n="appsBadge">100% Free · Built by ASAPs</div>
-      <h1 data-i18n="appsHeroTitle">ASAPs Free Apps &amp; Tools</h1>
-      <p class="subtitle" data-i18n="appsHeroSub">
-        Explore all free Windows builds, integrity tools, and our 24/7 Discord Bot — crafted for speed, clean design, and automatic updates.
-      </p>
-    </section>
-
-    <div class="filter-row" role="tablist">
-      <button class="filter-pill active" data-filter="all" type="button" data-i18n="fAll">All</button>
-      <button class="filter-pill" data-filter="windows" type="button" data-i18n="fWin">Windows Apps</button>
-      <button class="filter-pill" data-filter="bot" type="button" data-i18n="fBot">Discord Bot</button>
-      <button class="filter-pill" data-filter="security" type="button" data-i18n="fSec">Security</button>
-    </div>
-
-    <section class="products-grid" aria-label="ASAPs Products">
-      <!-- Product 1: Discord Phoenix (Featured with HD Promo Banner) -->
-      <article class="prod-card featured" data-cat="windows">
-        <div class="prod-banner">
-          <img src="../banners/discord-phoenix-promo.jpg" alt="Discord Phoenix — Windows x64" loading="lazy" />
-        </div>
-        <div class="prod-top">
-          <div class="prod-head-left">
-            <div class="prod-icon"><img src="../icon.ico" alt="Discord Phoenix" /></div>
-            <div>
-              <div class="prod-title">Discord Phoenix</div>
-              <div class="prod-cat" data-i18n="p1Cat">Windows 10 / 11 (x64)</div>
-            </div>
-          </div>
+    <!-- Hero Split Featured Card (Style 1 · Bento) -->
+    <section class="bento-hero" aria-label="Discord Phoenix Featured">
+      <div class="bento-hero-media">
+        <img src="../banners/discord-phoenix-promo.jpg" alt="Discord Phoenix — Windows x64" />
+      </div>
+      <div class="bento-hero-info">
+        <div class="hero-eyebrow-row">
+          <span class="hero-eyebrow" data-i18n="p1Cat">Windows 10 / 11 (x64)</span>
           <span class="prod-tag" data-i18n="tagFree">Free</span>
         </div>
-        <p class="prod-desc" data-i18n="p1Desc">
-          Independent Windows Discord build with an ultra-lightweight auto-updating ASAPs Launcher, SHA-256 verification, and zero telemetry.
+        <h1>Discord Phoenix</h1>
+        <p class="bento-hero-desc" data-i18n="p1Desc">
+          A fast, clean Windows 10 / 11 (x64) Discord build powered by ASAPs Launcher — designed for smooth performance, automatic updates, and verified security.
         </p>
-        <ul class="prod-features">
+        <ul class="hero-bullets">
           <li data-i18n="p1F1">Fast &amp; lightweight — quick launch with low RAM usage</li>
           <li data-i18n="p1F2">Auto-Update — ASAPs Launcher updates automatically on launch</li>
-          <li data-i18n="p1F3">Dual Account — supports running Discord Phoenix 2 side-by-side</li>
           <li data-i18n="p1F4">ASAPs Shield — verified SHA-256 checksums &amp; auto-repair</li>
-          <li data-i18n="p1F5">HTTPS GitHub-only downloads — blocks tampered packages</li>
           <li data-i18n="p1F6">100% Free &amp; Private — zero ads, zero telemetry</li>
         </ul>
-        <div class="prod-actions">
-          <span class="prod-meta" id="p1Ver">Windows x64 · Auto-Update</span>
+        <div class="hero-cta-row">
           <a class="btn btn-primary" href="../" data-i18n="btnGoDownload">Download</a>
+          <a class="btn btn-secondary" href="../" data-i18n="btnGoDownload2">Download 2</a>
+          <span class="ver-pill" id="p1Ver">Windows x64</span>
         </div>
-      </article>
+      </div>
+    </section>
 
-      <!-- Product 2: Discord Phoenix 2 -->
-      <article class="prod-card" data-cat="windows">
-        <div class="prod-top">
-          <div class="prod-head-left">
-            <div class="prod-icon"><img src="../icon.ico" alt="Discord Phoenix 2" /></div>
-            <div>
-              <div class="prod-title">Discord Phoenix 2</div>
-              <div class="prod-cat" data-i18n="p2Cat">Dual-Account Build (x64)</div>
-            </div>
-          </div>
+    <!-- Bottom 3-Column Bento Grid -->
+    <section class="bento-grid" aria-label="ASAPs Suite">
+      <!-- Bento 1: Discord Phoenix 2 -->
+      <article class="bento-card">
+        <div class="bento-card-top">
+          <div class="bento-icon"><img src="../icon.ico" alt="Discord Phoenix 2" /></div>
           <span class="prod-tag blue" data-i18n="tagDual">Dual App</span>
         </div>
-        <p class="prod-desc" data-i18n="p2Desc">
+        <div class="bento-title">Discord Phoenix 2</div>
+        <p class="bento-desc" data-i18n="p2Desc">
           Run a second Discord account at the exact same time — completely isolated data folder, separate tray icon, and independent updates.
         </p>
-        <ul class="prod-features">
-          <li data-i18n="p2F1">100% isolated profile &amp; login session</li>
-          <li data-i18n="p2F2">Runs side-by-side with main Discord Phoenix</li>
-          <li data-i18n="p2F3">Own taskbar icon &amp; dynamic tray GUID</li>
-        </ul>
-        <div class="prod-actions">
-          <span class="prod-meta">Windows x64 · Standalone</span>
-          <a class="btn btn-secondary" href="../" data-i18n="btnGoDownload2">Download 2</a>
+        <div class="bento-foot">
+          <span class="bento-meta">Windows x64</span>
+          <a class="btn btn-secondary btn-sm" href="../" data-i18n="btnGoDownload2">Download 2</a>
         </div>
       </article>
 
-      <!-- Product 3: ASAPs Discord Bot (Featured with HD Promo Banner) -->
-      <article class="prod-card featured" data-cat="bot">
-        <div class="prod-banner">
-          <img src="../banners/asaps-bot-promo.jpg" alt="ASAPs Discord Bot — 24/7 Cloud Bot" loading="lazy" />
-        </div>
-        <div class="prod-top">
-          <div class="prod-head-left">
-            <div class="prod-icon"><img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" /></div>
-            <div>
-              <div class="prod-title">ASAPs Discord Bot</div>
-              <div class="prod-cat" data-i18n="p3Cat">24/7 Cloud Bot + Web Panel</div>
-            </div>
-          </div>
+      <!-- Bento 2: ASAPs Discord Bot -->
+      <article class="bento-card accent">
+        <div class="bento-card-top">
+          <div class="bento-icon"><img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" /></div>
           <span class="prod-tag" data-i18n="tagOnline">24/7 Online</span>
         </div>
-        <p class="prod-desc" data-i18n="p3Desc">
+        <div class="bento-title">ASAPs Discord Bot</div>
+        <p class="bento-desc" data-i18n="p3Desc">
           All-in-one Discord server companion managed completely from the web — login with Discord, edit settings, and sync live panels in one click.
         </p>
-        <ul class="prod-features">
-          <li data-i18n="p3F1">Welcome &amp; Goodbye cards with HD animated GIF banners</li>
-          <li data-i18n="p3F2">Button Roles, Verify / Login &amp; Private Support Tickets</li>
-          <li data-i18n="p3F3">Auto-Update version alerts &amp; in-place panel editing</li>
-        </ul>
-        <div class="prod-actions">
-          <span class="prod-meta">Discord OAuth2 · Free</span>
-          <a class="btn btn-primary" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
+        <div class="bento-foot">
+          <span class="bento-meta">Web Control Panel</span>
+          <a class="btn btn-primary btn-sm" href="../bot/" data-i18n="btnOpenBot">Open Bot Page</a>
         </div>
       </article>
 
-      <!-- Product 4: ASAPs Shield -->
-      <article class="prod-card" data-cat="security">
-        <div class="prod-top">
-          <div class="prod-head-left">
-            <div class="prod-icon">
-              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-            <div>
-              <div class="prod-title">ASAPs Shield</div>
-              <div class="prod-cat" data-i18n="p4Cat">Integrity &amp; Auto-Repair</div>
-            </div>
+      <!-- Bento 3: ASAPs Shield -->
+      <article class="bento-card">
+        <div class="bento-card-top">
+          <div class="bento-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           </div>
           <span class="prod-tag sky" data-i18n="tagIncluded">Included</span>
         </div>
-        <p class="prod-desc" data-i18n="p4Desc">
+        <div class="bento-title">ASAPs Shield</div>
+        <p class="bento-desc" data-i18n="p4Desc">
           Built-in file integrity guardian bundled with Discord Phoenix. Verifies every file against its SHA-256 manifest and repairs tampering automatically.
         </p>
-        <ul class="prod-features">
-          <li data-i18n="p4F1">Real-time integrity.sha256 manifest verification</li>
-          <li data-i18n="p4F2">Strict HTTPS GitHub-only download whitelist</li>
-          <li data-i18n="p4F3">Zero background telemetry or data collection</li>
-        </ul>
-        <div class="prod-actions">
-          <span class="prod-meta" data-i18n="p4Meta">Bundled with Installer</span>
-          <a class="btn btn-secondary" href="../" data-i18n="btnGetBundle">Get Installer</a>
+        <div class="bento-foot">
+          <span class="bento-meta" data-i18n="p4Meta">Bundled with Installer</span>
+          <a class="btn btn-secondary btn-sm" href="../" data-i18n="btnGetBundle">Get Installer</a>
         </div>
       </article>
     </section>
@@ -667,19 +584,6 @@
   </footer>
 
   <script>
-    // Category Filter
-    document.querySelectorAll('.filter-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        const f = pill.dataset.filter;
-        document.querySelectorAll('.prod-card').forEach(card => {
-          card.hidden = (f !== 'all' && card.dataset.cat !== f);
-        });
-      });
-    });
-
-    // Live release version badge
     fetch('https://api.github.com/repos/ASAPs-APP/discord-phoenix/releases/latest')
       .then(r => r.ok ? r.json() : null)
       .then(d => {
@@ -689,7 +593,6 @@
         }
       }).catch(() => {});
 
-    // Shared Discord Login / User Dropdown (synced via localStorage)
     (function initAppsAuth() {
       const SESSION_KEY = 'asaps_discord_session_v1';
       const CLIENT_ID = '1585831192035590246';
