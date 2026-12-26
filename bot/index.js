@@ -28,7 +28,7 @@ const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = (process.env.GUILD_ID || '').trim();
 const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 
-const SITE_URL = 'https://asaps-app.github.io/discord-phoenix/';
+const SITE_URL = 'https://asaps.pages.dev/';
 const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
 const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-promo.jpg?v=3`,
@@ -49,6 +49,8 @@ const BRAND_COLOR = 0x5865f2;
 
 const ALLOWED_ORIGINS = new Set([
   'https://asaps-app.github.io',
+  'https://asaps.pages.dev',
+  'https://asapsapp.pages.dev',
   'https://asaps.is-a.dev',
   'http://localhost:3000',
   'http://127.0.0.1:3000'
