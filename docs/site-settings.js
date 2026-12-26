@@ -48,6 +48,7 @@
       done: 'Done',
       signedIn: 'Signed in with Discord',
       navDownload: 'Download',
+      navApps: 'Apps',
       navBot: 'Bot',
       navTerms: 'Terms',
       navLogin: 'Login',
@@ -68,7 +69,37 @@
       card3Title: 'Welcome & Button Roles',
       card3Desc: 'Greet new members with a clean ASAPs welcome embed and let them toggle roles with a single click.',
       card4Title: 'Private Support Tickets',
-      card4Desc: 'Create private support channels per user with staff permissions and a one-click Close Ticket button.'
+      card4Desc: 'Create private support channels per user with staff permissions and a one-click Close Ticket button.',
+      appsBadge: '100% Free · Built by ASAPs',
+      appsHeroTitle: 'ASAPs Free Apps & Tools',
+      appsHeroSub: 'Explore all free Windows builds, integrity tools, and our 24/7 Discord Bot — crafted for speed, clean design, and automatic updates.',
+      fAll: 'All', fWin: 'Windows Apps', fBot: 'Discord Bot', fSec: 'Security',
+      tagFree: 'Free', tagDual: 'Dual App', tagOnline: '24/7 Online', tagIncluded: 'Included',
+      p1Cat: 'Windows 10 / 11 (x64)',
+      p1Desc: 'Independent Windows Discord build with an ultra-lightweight auto-updating ASAPs Launcher, SHA-256 verification, and zero telemetry.',
+      p1F1: 'Automatic background updates from ASAPs Cloud',
+      p1F2: 'Verified SHA-256 checksum on every package',
+      p1F3: 'Clean 1-click installer & Desktop shortcut',
+      btnGoDownload: 'Download',
+      p2Cat: 'Dual-Account Build (x64)',
+      p2Desc: 'Run a second Discord account at the exact same time — completely isolated data folder, separate tray icon, and independent updates.',
+      p2F1: '100% isolated profile & login session',
+      p2F2: 'Runs side-by-side with main Discord Phoenix',
+      p2F3: 'Own taskbar icon & dynamic tray GUID',
+      btnGoDownload2: 'Download 2',
+      p3Cat: '24/7 Cloud Bot + Web Panel',
+      p3Desc: 'All-in-one Discord server companion managed completely from the web — login with Discord, edit settings, and sync live panels in one click.',
+      p3F1: 'Welcome & Goodbye cards with HD animated GIF banners',
+      p3F2: 'Button Roles, Verify / Login & Private Support Tickets',
+      p3F3: 'Auto-Update version alerts & in-place panel editing',
+      btnOpenBot: 'Open Bot Page',
+      p4Cat: 'Integrity & Auto-Repair',
+      p4Desc: 'Built-in file integrity guardian bundled with Discord Phoenix. Verifies every file against its SHA-256 manifest and repairs tampering automatically.',
+      p4F1: 'Real-time integrity.sha256 manifest verification',
+      p4F2: 'Strict HTTPS GitHub-only download whitelist',
+      p4F3: 'Zero background telemetry or data collection',
+      p4Meta: 'Bundled with Installer',
+      btnGetBundle: 'Get Installer'
     },
     th: {
       wsTitle: 'ตั้งค่าเว็บไซต์',
@@ -83,6 +114,7 @@
       done: 'เสร็จสิ้น',
       signedIn: 'เข้าสู่ระบบด้วย Discord แล้ว',
       navDownload: 'ดาวน์โหลด',
+      navApps: 'แอปทั้งหมด',
       navBot: 'บอท',
       navTerms: 'ข้อตกลง',
       navLogin: 'เข้าสู่ระบบ',
@@ -103,7 +135,37 @@
       card3Title: 'ต้อนรับและปุ่มรับยศ',
       card3Desc: 'ส่งการ์ดต้อนรับคนเข้า-ออกอัตโนมัติ พร้อมระบบปุ่มกดรับยศและยืนยันตัวตนในคลิกเดียว',
       card4Title: 'ระบบ Ticket ส่วนตัว',
-      card4Desc: 'เปิดห้องสอบถามส่วนตัวสำหรับสมาชิกแต่ละคน พร้อมสิทธิ์ทีมงานและปุ่มปิดห้องในคลิกเดียว'
+      card4Desc: 'เปิดห้องสอบถามส่วนตัวสำหรับสมาชิกแต่ละคน พร้อมสิทธิ์ทีมงานและปุ่มปิดห้องในคลิกเดียว',
+      appsBadge: 'แจกฟรี 100% · พัฒนาโดย ASAPs',
+      appsHeroTitle: 'รวมแอปและเครื่องมือแจกฟรีจาก ASAPs',
+      appsHeroSub: 'รวมทุกโปรแกรม Windows ระบบป้องกันไฟล์ และบอท Discord 24 ชม. ที่เราพัฒนาและแจกฟรี พร้อมอัปเดตอัตโนมัติ',
+      fAll: 'ทั้งหมด', fWin: 'แอป Windows', fBot: 'บอท Discord', fSec: 'ความปลอดภัย',
+      tagFree: 'แจกฟรี', tagDual: 'เปิด 2 จอ', tagOnline: 'ออนไลน์ 24 ชม.', tagIncluded: 'ติดมากับแอป',
+      p1Cat: 'สำหรับ Windows 10 / 11 (x64)',
+      p1Desc: 'Discord Phoenix สำหรับ Windows พร้อมตัว Launcher น้ำหนักเบา อัปเดตอัตโนมัติ ตรวจ SHA-256 ทุกไฟล์ และไม่เก็บข้อมูลส่วนตัว',
+      p1F1: 'อัปเดตเวอร์ชันใหม่อัตโนมัติจาก ASAPs Cloud',
+      p1F2: 'ตรวจลายเซ็น SHA-256 ครบทุกไฟล์ก่อนติดตั้ง',
+      p1F3: 'ติดตั้งง่ายในคลิกเดียว พร้อมไอคอนบนหน้าจอ',
+      btnGoDownload: 'ไปหน้าดาวน์โหลด',
+      p2Cat: 'เปิดบัญชีที่ 2 พร้อมกัน (x64)',
+      p2Desc: 'เปิดใช้งาน Discord บัญชีที่ 2 พร้อมกันได้ทันที แยกโฟลเดอร์ข้อมูลและไอคอนทาสก์บาร์อิสระไม่ชนกับตัวหลัก',
+      p2F1: 'แยกโปรไฟล์และเซสชันล็อกอินอิสระ 100%',
+      p2F2: 'เปิดคู่กับ Discord Phoenix ตัวหลักได้เลย',
+      p2F3: 'มีไอคอนทาสก์บาร์และระบบแจ้งเตือนแยกเฉพาะตัว',
+      btnGoDownload2: 'ดาวน์โหลดตัวที่ 2',
+      p3Cat: 'บอท 24 ชม. + เว็บควบคุม',
+      p3Desc: 'บอทจัดการเซิร์ฟเวอร์ครบวงจร คุมทุกอย่างผ่านหน้าเว็บด้วยการล็อกอิน Discord แก้ไขแล้วอัปเดตสดในห้องทันที',
+      p3F1: 'การ์ดต้อนรับ / คนออก พร้อมแบนเนอร์ GIF HD ขยับได้',
+      p3F2: 'ปุ่มรับยศ, ระบบยืนยันตัวตน Verify และห้อง Ticket ส่วนตัว',
+      p3F3: 'แจ้งเตือนอัปเดตอัตโนมัติและแก้การ์ดเดิมในห้องได้ทันที',
+      btnOpenBot: 'เปิดหน้าบอท',
+      p4Cat: 'ตรวจจับและซ่อมไฟล์อัตโนมัติ',
+      p4Desc: 'ระบบเกราะป้องกันไฟล์ที่ติดมาพร้อมตัวติดตั้ง ตรวจความถูกต้องของไฟล์ด้วย SHA-256 และซ่อมแซมอัตโนมัติหากไฟล์เสียหาย',
+      p4F1: 'ตรวจไฟล์เทียบกับ integrity.sha256 แบบเรียลไทม์',
+      p4F2: 'ล็อกการดาวน์โหลดเฉพาะ HTTPS จาก GitHub เท่านั้น',
+      p4F3: 'ไม่มีการเก็บข้อมูลหรือส่ง Telemetry ออกนอกเครื่อง',
+      p4Meta: 'รวมอยู่ในตัวติดตั้งฟรี',
+      btnGetBundle: 'รับตัวติดตั้งฟรี'
     }
   };
 
@@ -121,9 +183,14 @@
     setText('#navTerms', t.navTerms);
     document.querySelectorAll('.nav-links a.nav-link').forEach(a => {
       const href = a.getAttribute('href') || '';
-      if (href === 'bot/' || href === './') a.textContent = t.navBot;
+      if (href === 'bot/' || href === '../bot/' || (href === './' && window.location.pathname.includes('/bot'))) a.textContent = t.navBot;
+      else if (href === 'apps/' || href === '../apps/' || (href === './' && window.location.pathname.includes('/apps'))) a.textContent = t.navApps;
       else if (href === '../') a.textContent = t.navDownload;
       else if (href === '../#terms') a.textContent = t.navTerms;
+    });
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (k && t[k]) el.textContent = t[k];
     });
     const loginSpan = document.querySelector('#navLoginBtn span');
     if (loginSpan) loginSpan.textContent = t.navLogin;
