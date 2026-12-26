@@ -2304,6 +2304,19 @@ Click the button below to open a private ticket with our staff team.</textarea>
       document.getElementById('cfgPresStatus').value = currentConfig.presenceStatus || prefs.cfgPresStatus || 'online';
       document.getElementById('cfgPresText').value = currentConfig.presenceText || prefs.cfgPresText || '';
 
+      const upgradeOldBanner = u => {
+        if (typeof u !== 'string') return u;
+        return u
+          .replace(/\/welcome-banner\.gif(\?[^"]*)?/i, '/welcome-promo.jpg?v=1')
+          .replace(/\/goodbye-banner\.gif(\?[^"]*)?/i, '/goodbye-promo.jpg?v=1')
+          .replace(/\/verify-banner\.gif(\?[^"]*)?/i, '/verify-promo.jpg?v=1')
+          .replace(/\/roles-banner\.gif(\?[^"]*)?/i, '/roles-promo.jpg?v=1')
+          .replace(/\/ticket-banner\.gif(\?[^"]*)?/i, '/ticket-promo.jpg?v=1')
+          .replace(/\/announce-banner\.gif(\?[^"]*)?/i, '/asaps-bot-promo.jpg?v=1')
+          .replace(/\/download-banner\.gif(\?[^"]*)?/i, '/discord-phoenix-promo.jpg?v=1');
+      };
+      if (currentConfig.welcomeImageUrl) currentConfig.welcomeImageUrl = upgradeOldBanner(currentConfig.welcomeImageUrl);
+      if (currentConfig.goodbyeImageUrl) currentConfig.goodbyeImageUrl = upgradeOldBanner(currentConfig.goodbyeImageUrl);
       // Populate Welcome Tab
       document.getElementById('welEnabled').checked = Boolean(currentConfig.welcomeEnabled);
       applySelectIfOptionExists('welChannel', currentConfig.welcomeChannelId || prefs.welChannel);
