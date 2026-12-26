@@ -47,6 +47,7 @@
       langDesc: 'Switch interface language across the site',
       done: 'Done',
       signedIn: 'Signed in with Discord',
+      navHome: 'Home',
       navDownload: 'Download',
       navApps: 'Apps',
       navBot: 'Bot',
@@ -116,6 +117,7 @@
       langDesc: 'เปลี่ยนภาษาการแสดงผลทั้งเว็บไซต์',
       done: 'เสร็จสิ้น',
       signedIn: 'เข้าสู่ระบบด้วย Discord แล้ว',
+      navHome: 'หน้าหลัก',
       navDownload: 'ดาวน์โหลด',
       navApps: 'แอปทั้งหมด',
       navBot: 'บอท',
@@ -189,10 +191,11 @@
     setText('#navTerms', t.navTerms);
     document.querySelectorAll('.nav-links a.nav-link').forEach(a => {
       const href = a.getAttribute('href') || '';
-      if (href === 'bot/' || href === '../bot/' || (href === './' && window.location.pathname.includes('/bot'))) a.textContent = t.navBot;
-      else if (href === 'apps/' || href === '../apps/' || (href === './' && window.location.pathname.includes('/apps'))) a.textContent = t.navApps;
-      else if (href === '../') a.textContent = t.navDownload;
-      else if (href === '../#terms') a.textContent = t.navTerms;
+      const p = window.location.pathname;
+      if (href === 'bot/' || href === '../bot/' || (href === './' && p.includes('/bot'))) a.textContent = t.navBot;
+      else if (href === 'download/' || href === '../download/' || (href === './' && p.includes('/download'))) a.textContent = t.navDownload;
+      else if (href.includes('#terms')) a.textContent = t.navTerms;
+      else if (href === '../' || (href === './' && !p.includes('/bot') && !p.includes('/download'))) a.textContent = t.navHome;
     });
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const k = el.getAttribute('data-i18n');
