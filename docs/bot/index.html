@@ -1542,12 +1542,12 @@
             <div class="field">
               <label for="annImageUrl">Image (URL or Upload PNG / JPG / GIF / WEBP)</label>
               <div class="img-upload-row">
-                <input id="annImageUrl" type="text" value="https://asaps-app.github.io/discord-phoenix/banners/discord-phoenix-promo.jpg?v=4" placeholder="https://... or click Upload Image" />
+                <input id="annImageUrl" type="text" value="https://asaps-app.github.io/discord-phoenix/banners/discord-phoenix-promo.jpg?v=5" placeholder="https://... or click Upload Image" />
                 <input id="annImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden />
                 <button id="annUploadBtn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap">Upload Image</button>
               </div>
               <div id="annImgPreviewBox" class="img-preview-box">
-                <img id="annImgPreview" src="https://asaps-app.github.io/discord-phoenix/banners/discord-phoenix-promo.jpg?v=4" alt="Preview" />
+                <img id="annImgPreview" src="https://asaps-app.github.io/discord-phoenix/banners/discord-phoenix-promo.jpg?v=5" alt="Preview" />
                 <button id="annImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
               </div>
             </div>
@@ -2312,8 +2312,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
           .replace(/\/verify-(banner\.gif|promo\.jpg)(\?[^"]*)?/i, '/verify-promo.jpg?v=4')
           .replace(/\/roles-(banner\.gif|promo\.jpg)(\?[^"]*)?/i, '/roles-promo.jpg?v=3')
           .replace(/\/ticket-(banner\.gif|promo\.jpg)(\?[^"]*)?/i, '/ticket-promo.jpg?v=3')
-          .replace(/\/announce-banner\.gif(\?[^"]*)?/i, '/discord-phoenix-promo.jpg?v=4')
-          .replace(/\/download-banner\.gif(\?[^"]*)?/i, '/discord-phoenix-promo.jpg?v=4');
+          .replace(/\/announce-banner\.gif(\?[^"]*)?/i, '/discord-phoenix-promo.jpg?v=5')
+          .replace(/\/download-banner\.gif(\?[^"]*)?/i, '/discord-phoenix-promo.jpg?v=5');
       };
       if (currentConfig.welcomeImageUrl) currentConfig.welcomeImageUrl = upgradeOldBanner(currentConfig.welcomeImageUrl);
       if (currentConfig.goodbyeImageUrl) currentConfig.goodbyeImageUrl = upgradeOldBanner(currentConfig.goodbyeImageUrl);
