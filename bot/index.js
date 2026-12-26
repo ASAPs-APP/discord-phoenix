@@ -34,8 +34,8 @@ const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-promo.jpg?v=3`,
   goodbye: `${BANNER_BASE}/goodbye-promo.jpg?v=3`,
   verify: `${BANNER_BASE}/verify-promo.jpg?v=4`,
-  download: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=3`,
-  announce: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=3`,
+  download: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=4`,
+  announce: `${BANNER_BASE}/discord-phoenix-promo.jpg?v=4`,
   roles: `${BANNER_BASE}/roles-promo.jpg?v=3`,
   ticket: `${BANNER_BASE}/ticket-promo.jpg?v=3`
 };
