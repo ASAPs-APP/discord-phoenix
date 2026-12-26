@@ -61,9 +61,16 @@ if (!TOKEN || !CLIENT_ID) {
 // Live mutable config (seeded from env, persisted to .bot-config.json)
 let botConfig = {
   updateChannelId: (process.env.UPDATE_CHANNEL_ID || '').trim(),
+  downloadPanelEnabled: false,
   downloadPanelChannelId: '',
   downloadPanelMessageId: '',
   downloadPanelTitle: 'Discord Phoenix — Official Download',
+  rolesPanelChannelId: '',
+  rolesPanelMessageId: '',
+  verifyPanelChannelId: '',
+  verifyPanelMessageId: '',
+  ticketPanelChannelId: '',
+  ticketPanelMessageId: '',
   welcomeEnabled: Boolean((process.env.WELCOME_CHANNEL_ID || '').trim()),
   welcomeChannelId: (process.env.WELCOME_CHANNEL_ID || '').trim(),
   welcomeTitle: 'Welcome to {server}!',
@@ -188,6 +195,34 @@ async function registerCommands() {
     await rest.put(Routes.applicationCommands(CLIENT_ID), { body: commands });
     console.log('[ASAPs Bot] Registered global slash commands');
   }
+}
+
+async function upsertPanelMessage(ch, existingChannelId, existingMessageId, payload) {
+  if (existingMessageId && existingChannelId === ch.id) {
+    try {
+      const oldMsg = await ch.messages.fetch(existingMessageId).catch(() => null);
+      if (oldMsg) {
+        await oldMsg.edit(payload);
+        return oldMsg.id;
+      }
+    } catch {}
+  }
+  const sent = await ch.send(payload);
+  return sent.id;
+}
+
+function buildEmbedImageFiles(imageData, imageUrl, defaultName) {
+  const files = [];
+  const safeName = String(defaultName || 'banner.png').replace(/[^a-zA-Z0-9._-]/g, '_') || 'banner.png';
+  const buf = decodeSafeImageData(imageData);
+  if (buf) {
+    files.push(new AttachmentBuilder(buf, { name: safeName }));
+    return { files, embedImage: `attachment://${safeName}` };
+  }
+  if (imageUrl && isSafeImageUrl(imageUrl)) {
+    return { files, embedImage: imageUrl };
+  }
+  return { files, embedImage: null };
 }
 
 async function refreshDownloadPanelMessage(info) {
@@ -1013,6 +1048,129 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.presenceText === 'string') botConfig.presenceText = body.presenceText.trim().slice(0, 120);
         if (typeof body.presenceType === 'string') botConfig.presenceType = body.presenceType.trim();
         if (typeof body.presenceStatus === 'string') botConfig.presenceStatus = body.presenceStatus.trim();
+        if (typeof body.downloadPanelEnabled === 'boolean') botConfig.downloadPanelEnabled = body.downloadPanelEnabled;
+
+        // Auto-sync live Discord panels (create once, edit in-place on future saves!)
+        const sync = body.syncPanels && typeof body.syncPanels === 'object' ? body.syncPanels : null;
+        if (sync) {
+          // 1. Official Download Panel
+          if (sync.download && sync.download.enabled && isSnowflake(sync.download.channelId)) {
+            const ch = await client.channels.fetch(sync.download.channelId).catch(() => null);
+            const acc = assertChannelAccess(auth, ch);
+            if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+            let verLine = 'Windows 10 / 11 (x64) · Auto-Update';
+            try {
+              const info = cachedRelease || await fetchReleaseInfo();
+              if (info) verLine = `Discord Phoenix \`v${info.version}\` · Launcher \`v${info.launcher_version}\``;
+            } catch {}
+            const pTitle = String(sync.download.title || 'Discord Phoenix — Official Download').trim().slice(0, 200);
+            const embed = new EmbedBuilder()
+              .setColor(BRAND_COLOR)
+              .setTitle(pTitle)
+              .setDescription(`${verLine}\n\nClick the button below to visit the official website.`)
+              .setImage(BANNERS.download)
+              .setFooter({ text: 'ASAPs · Official Download (Auto-Updated)' })
+              .setTimestamp();
+            const msgId = await upsertPanelMessage(ch, botConfig.downloadPanelChannelId, botConfig.downloadPanelMessageId, {
+              embeds: [embed], components: buildDownloadComponents(), allowedMentions: { parse: [] }
+            });
+            botConfig.downloadPanelEnabled = true;
+            botConfig.downloadPanelChannelId = ch.id;
+            botConfig.downloadPanelMessageId = msgId;
+            botConfig.downloadPanelTitle = pTitle;
+          }
+
+          // 2. Button Roles Panel
+          if (sync.roles && isSnowflake(sync.roles.channelId) && Array.isArray(sync.roles.roles) && sync.roles.roles.length > 0) {
+            const ch = await client.channels.fetch(sync.roles.channelId).catch(() => null);
+            const acc = assertChannelAccess(auth, ch);
+            if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+            const validRoles = sync.roles.roles.filter(r => isSnowflake(r && r.roleId)).slice(0, 5);
+            if (validRoles.length > 0) {
+              const row = new ActionRowBuilder();
+              for (const r of validRoles) {
+                const btn = new ButtonBuilder()
+                  .setCustomId(`role:${String(r.roleId)}`)
+                  .setLabel(String(r.label || 'Role').slice(0, 80))
+                  .setStyle(ButtonStyle.Secondary);
+                if (r.emoji) btn.setEmoji(String(r.emoji).trim());
+                row.addComponents(btn);
+              }
+              const embed = new EmbedBuilder()
+                .setColor(BRAND_COLOR)
+                .setTitle(String(sync.roles.title || 'Select Your Roles').slice(0, 200))
+                .setDescription(String(sync.roles.description || 'Click a button below to add or remove a role.').slice(0, 1500))
+                .setFooter({ text: 'ASAPs · Role Manager' });
+              const img = buildEmbedImageFiles(sync.roles.imageData, sync.roles.imageUrl, sync.roles.imageName || 'roles.png');
+              if (img.embedImage) embed.setImage(img.embedImage);
+              const msgId = await upsertPanelMessage(ch, botConfig.rolesPanelChannelId, botConfig.rolesPanelMessageId, {
+                embeds: [embed], components: [row], files: img.files, allowedMentions: { parse: [] }
+              });
+              botConfig.rolesPanelChannelId = ch.id;
+              botConfig.rolesPanelMessageId = msgId;
+            }
+          }
+
+          // 3. Verify / Login Panel
+          if (sync.verify && isSnowflake(sync.verify.channelId) && isSnowflake(sync.verify.roleId)) {
+            const ch = await client.channels.fetch(sync.verify.channelId).catch(() => null);
+            const acc = assertChannelAccess(auth, ch);
+            if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+            const removeRoleId = isSnowflake(sync.verify.removeRoleId) ? String(sync.verify.removeRoleId).trim() : '';
+            const mode = sync.verify.requireCode ? 'code' : 'direct';
+            const customId = removeRoleId ? `verify:${mode}:${sync.verify.roleId}:${removeRoleId}` : `verify:${mode}:${sync.verify.roleId}`;
+            let vColor = 0x22c55e;
+            if (typeof sync.verify.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(sync.verify.color.trim())) {
+              vColor = parseInt(sync.verify.color.trim().replace('#', ''), 16);
+            }
+            const row = new ActionRowBuilder().addComponents(
+              new ButtonBuilder()
+                .setCustomId(customId)
+                .setLabel(String(sync.verify.buttonLabel || 'Verify & Enter Server').trim().slice(0, 80))
+                .setEmoji('✅')
+                .setStyle(ButtonStyle.Success)
+            );
+            const embed = new EmbedBuilder()
+              .setColor(vColor)
+              .setTitle(String(sync.verify.title || 'Server Verification').slice(0, 200))
+              .setDescription(String(sync.verify.description || 'Welcome! Click the button below to verify your account and unlock full access to all channels.').slice(0, 2000))
+              .setFooter({ text: 'ASAPs · Verification System' });
+            const img = buildEmbedImageFiles(sync.verify.imageData, sync.verify.imageUrl, sync.verify.imageName || 'verify.png');
+            if (img.embedImage) embed.setImage(img.embedImage);
+            const msgId = await upsertPanelMessage(ch, botConfig.verifyPanelChannelId, botConfig.verifyPanelMessageId, {
+              embeds: [embed], components: [row], files: img.files, allowedMentions: { parse: [] }
+            });
+            botConfig.verifyPanelChannelId = ch.id;
+            botConfig.verifyPanelMessageId = msgId;
+          }
+
+          // 4. Support Ticket Panel
+          if (sync.ticket && isSnowflake(sync.ticket.channelId)) {
+            const ch = await client.channels.fetch(sync.ticket.channelId).catch(() => null);
+            const acc = assertChannelAccess(auth, ch);
+            if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
+            const row = new ActionRowBuilder().addComponents(
+              new ButtonBuilder()
+                .setCustomId('ticket:open')
+                .setLabel(String(sync.ticket.buttonLabel || 'Open Support Ticket').slice(0, 80))
+                .setEmoji('🎫')
+                .setStyle(ButtonStyle.Primary)
+            );
+            const embed = new EmbedBuilder()
+              .setColor(BRAND_COLOR)
+              .setTitle(String(sync.ticket.title || 'ASAPs Support').slice(0, 200))
+              .setDescription(String(sync.ticket.description || 'Need help with Discord Phoenix, ASAPs Launcher, or server questions?\nClick the button below to open a private ticket with our staff team.').slice(0, 1500))
+              .setFooter({ text: 'ASAPs · Support Ticket System' });
+            const img = buildEmbedImageFiles(sync.ticket.imageData, sync.ticket.imageUrl, sync.ticket.imageName || 'ticket.png');
+            if (img.embedImage) embed.setImage(img.embedImage);
+            const msgId = await upsertPanelMessage(ch, botConfig.ticketPanelChannelId, botConfig.ticketPanelMessageId, {
+              embeds: [embed], components: [row], files: img.files, allowedMentions: { parse: [] }
+            });
+            botConfig.ticketPanelChannelId = ch.id;
+            botConfig.ticketPanelMessageId = msgId;
+          }
+        }
+
         saveConfig();
         applyPresence();
         return sendJson(req, res, 200, { ok: true, config: botConfig, welcomeIntentActive });
