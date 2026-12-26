@@ -1627,7 +1627,7 @@
             </div>
             <div class="row-actions">
               <button id="testWelBtn" class="btn btn-secondary btn-sm" type="button">Test Welcome</button>
-              <button id="saveWelBtn" class="btn btn-primary btn-sm" type="button">Save Welcome Settings</button>
+              <span></span>
             </div>
           </div>
 
@@ -1688,7 +1688,7 @@
             </div>
             <div class="row-actions">
               <button id="testByeBtn" class="btn btn-secondary btn-sm" type="button">Test Goodbye</button>
-              <button id="saveByeBtn" class="btn btn-primary btn-sm" type="button">Save Goodbye Settings</button>
+              <span></span>
             </div>
           </div>
         </div>
@@ -1914,7 +1914,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
             </div>
             <div class="row-actions">
               <button id="forceUpdateBtn" class="btn btn-secondary btn-sm" type="button">Broadcast Latest Update Now</button>
-              <button id="saveCfgBtn" class="btn btn-primary btn-sm" type="button">Save Bot Settings</button>
+              <span></span>
             </div>
           </div>
         </div>
@@ -2980,8 +2980,9 @@ Click the button below to open a private ticket with our staff team.</textarea>
       return res;
     }
 
-    document.getElementById('saveWelBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('saveWelBtn');
+    const saveWelBtnEl = document.getElementById('saveWelBtn');
+    if (saveWelBtnEl) saveWelBtnEl.addEventListener('click', async () => {
+      const btn = saveWelBtnEl;
       btn.disabled = true;
       try {
         await saveWelcomeConfig();
@@ -3099,8 +3100,9 @@ Click the button below to open a private ticket with our staff team.</textarea>
       return res;
     }
 
-    document.getElementById('saveByeBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('saveByeBtn');
+    const saveByeBtnEl = document.getElementById('saveByeBtn');
+    if (saveByeBtnEl) saveByeBtnEl.addEventListener('click', async () => {
+      const btn = saveByeBtnEl;
       btn.disabled = true;
       try {
         await saveGoodbyeConfig();
@@ -3130,7 +3132,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
     });
 
     // Action: Save Settings
-    document.getElementById('saveCfgBtn').addEventListener('click', async () => {
+    const saveCfgBtnEl = document.getElementById('saveCfgBtn');
+    if (saveCfgBtnEl) saveCfgBtnEl.addEventListener('click', async () => {
       try {
         const res = await apiFetch('/api/config', {
           method: 'POST',
