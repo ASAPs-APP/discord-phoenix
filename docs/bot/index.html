@@ -293,6 +293,98 @@
       line-height: 1.5;
       color: #4b5264;
     }
+    /* Discord-style Floating Unsaved Changes Bar */
+    .unsaved-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 95;
+      width: min(640px, calc(100vw - 32px));
+      padding: 11px 14px 11px 18px;
+      border-radius: 12px;
+      background: rgba(17, 19, 24, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 18px 46px -10px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 26px);
+      transition: transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .unsaved-bar.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    .unsaved-bar.shake {
+      border-color: rgba(239, 68, 68, 0.72);
+      background: rgba(42, 18, 22, 0.96);
+      animation: unsavedShake 0.38s ease;
+    }
+    @keyframes unsavedShake {
+      0%, 100% { transform: translate(-50%, 0); }
+      20% { transform: translate(calc(-50% - 7px), 0); }
+      40% { transform: translate(calc(-50% + 7px), 0); }
+      60% { transform: translate(calc(-50% - 5px), 0); }
+      80% { transform: translate(calc(-50% + 4px), 0); }
+    }
+    .unsaved-msg {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #f3f4f6;
+      line-height: 1.35;
+    }
+    .unsaved-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .unsaved-reset {
+      border: none;
+      background: transparent;
+      color: #93a3ff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: color 0.14s ease, background 0.14s ease;
+    }
+    .unsaved-reset:hover { color: #c7d2fe; background: rgba(147, 163, 255, 0.1); text-decoration: underline; }
+    .unsaved-save {
+      border: none;
+      background: #248046;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px -4px rgba(36, 128, 70, 0.65);
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .unsaved-save:hover { background: #1a6334; }
+    .unsaved-save:active { transform: scale(0.97); }
+    .unsaved-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    html[data-theme="light"] .unsaved-bar {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(15, 23, 42, 0.14);
+      box-shadow: 0 18px 46px -12px rgba(15, 23, 42, 0.25);
+    }
+    html[data-theme="light"] .unsaved-msg { color: #0f172a; }
+    html[data-theme="light"] .unsaved-reset { color: #4f46e5; }
+    @media (max-width: 520px) {
+      .unsaved-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
+      .unsaved-actions { justify-content: flex-end; }
+    }
     [hidden] { display: none !important; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1839,6 +1931,14 @@ Click the button below to open a private ticket with our staff team.</textarea>
     <p class="site-desc">Independent companion bot for Discord Phoenix · Not affiliated with Discord Inc.</p>
   </footer>
 
+  <div id="unsavedBar" class="unsaved-bar" role="status" aria-live="polite">
+    <span id="unsavedMsg" class="unsaved-msg">Careful — you have unsaved changes!</span>
+    <div class="unsaved-actions">
+      <button id="unsavedResetBtn" class="unsaved-reset" type="button">Reset</button>
+      <button id="unsavedSaveBtn" class="unsaved-save" type="button">Save Changes</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status"></div>
 
   <script>
@@ -2222,11 +2322,135 @@ Click the button below to open a private ticket with our staff team.</textarea>
       }
 
       document.querySelectorAll('select').forEach(syncCustomSelect);
+      captureConfigSnapshot();
     }
 
+    // Discord-style Unsaved Changes Bar tracker
+    const unsavedBar = document.getElementById('unsavedBar');
+    const unsavedMsg = document.getElementById('unsavedMsg');
+    const unsavedResetBtn = document.getElementById('unsavedResetBtn');
+    const unsavedSaveBtn = document.getElementById('unsavedSaveBtn');
+    let savedSnapshot = '';
+    let hasUnsavedChanges = false;
+
+    const TRACKED_CONFIG_IDS = [
+      'welEnabled', 'welChannel', 'welAutoRole', 'welTitle', 'welMessage', 'welColor', 'welImageUrl',
+      'byeEnabled', 'byeChannel', 'byeTitle', 'byeMessage', 'byeColor', 'byeImageUrl',
+      'tkCategory', 'tkSupportRole',
+      'cfgPresType', 'cfgPresStatus', 'cfgPresText', 'cfgUpdateCh'
+    ];
+
+    function getCurrentConfigStateString() {
+      const obj = {};
+      for (const id of TRACKED_CONFIG_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        obj[id] = el.type === 'checkbox' ? el.checked : String(el.value || '');
+      }
+      obj.__welData = welUploadedData ? welUploadedData.length : 0;
+      obj.__byeData = byeUploadedData ? byeUploadedData.length : 0;
+      return JSON.stringify(obj);
+    }
+
+    function syncUnsavedLabels() {
+      const isTh = document.documentElement.lang === 'th';
+      unsavedMsg.textContent = isTh
+        ? 'ระวัง — คุณมีการเปลี่ยนแปลงที่ไม่ได้บันทึก'
+        : 'Careful — you have unsaved changes!';
+      unsavedResetBtn.textContent = isTh ? 'รีเซ็ต' : 'Reset';
+      unsavedSaveBtn.textContent = isTh ? 'บันทึกการเปลี่ยนแปลง' : 'Save Changes';
+    }
+
+    function captureConfigSnapshot() {
+      savedSnapshot = getCurrentConfigStateString();
+      hasUnsavedChanges = false;
+      unsavedBar.classList.remove('show', 'shake');
+    }
+
+    function checkUnsavedChanges() {
+      if (!savedSnapshot || dashboardBody.hidden) return;
+      const overlay = document.getElementById('adminOverlay');
+      if (!overlay || !overlay.classList.contains('open')) {
+        unsavedBar.classList.remove('show');
+        return;
+      }
+      hasUnsavedChanges = getCurrentConfigStateString() !== savedSnapshot;
+      if (hasUnsavedChanges) {
+        syncUnsavedLabels();
+        unsavedBar.classList.add('show');
+      } else {
+        unsavedBar.classList.remove('show', 'shake');
+      }
+    }
+
+    function triggerUnsavedShake() {
+      syncUnsavedLabels();
+      unsavedBar.classList.add('show');
+      unsavedBar.classList.remove('shake');
+      void unsavedBar.offsetWidth;
+      unsavedBar.classList.add('shake');
+      setTimeout(() => unsavedBar.classList.remove('shake'), 650);
+    }
+
+    unsavedResetBtn.addEventListener('click', () => {
+      const activeGuild = guildsData.find(x => x.id === guildSelect.value) || guildsData[0];
+      if (activeGuild) populateGuildControls(activeGuild);
+      showToast(document.documentElement.lang === 'th' ? 'รีเซ็ตการเปลี่ยนแปลงแล้ว' : 'Changes reset', 'ok');
+    });
+
+    unsavedSaveBtn.addEventListener('click', async () => {
+      unsavedSaveBtn.disabled = true;
+      try {
+        const rawWelUrl = document.getElementById('welImageUrl').value.trim();
+        const rawByeUrl = document.getElementById('byeImageUrl').value.trim();
+        const res = await apiFetch('/api/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            welcomeEnabled: document.getElementById('welEnabled').checked,
+            welcomeChannelId: document.getElementById('welChannel').value,
+            welcomeAutoRoleId: document.getElementById('welAutoRole').value,
+            welcomeTitle: document.getElementById('welTitle').value,
+            welcomeMessage: document.getElementById('welMessage').value,
+            welcomeColor: document.getElementById('welColor').value,
+            welcomeImageUrl: welUploadedData ? '' : rawWelUrl,
+            welcomeImageData: welUploadedData,
+            welcomeImageName: welUploadedName,
+            goodbyeEnabled: document.getElementById('byeEnabled').checked,
+            goodbyeChannelId: document.getElementById('byeChannel').value,
+            goodbyeTitle: document.getElementById('byeTitle').value,
+            goodbyeMessage: document.getElementById('byeMessage').value,
+            goodbyeColor: document.getElementById('byeColor').value,
+            goodbyeImageUrl: byeUploadedData ? '' : rawByeUrl,
+            goodbyeImageData: byeUploadedData,
+            goodbyeImageName: byeUploadedName,
+            ticketCategoryId: document.getElementById('tkCategory').value,
+            supportRoleId: document.getElementById('tkSupportRole').value,
+            presenceType: document.getElementById('cfgPresType').value,
+            presenceStatus: document.getElementById('cfgPresStatus').value,
+            presenceText: document.getElementById('cfgPresText').value,
+            updateChannelId: document.getElementById('cfgUpdateCh').value
+          })
+        });
+        currentConfig = res.config || currentConfig;
+        saveLocalBotCfg(currentConfig);
+        saveLocalPrefs();
+        captureConfigSnapshot();
+        showToast(document.documentElement.lang === 'th' ? 'บันทึกการเปลี่ยนแปลงเรียบร้อย!' : 'All changes saved!', 'ok');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        unsavedSaveBtn.disabled = false;
+      }
+    });
+
     // Auto-save form selections locally whenever the user edits anything
-    dashboardBody.addEventListener('change', saveLocalPrefs);
-    dashboardBody.addEventListener('input', saveLocalPrefs);
+    dashboardBody.addEventListener('change', () => { saveLocalPrefs(); checkUnsavedChanges(); });
+    dashboardBody.addEventListener('input', () => { saveLocalPrefs(); checkUnsavedChanges(); });
+    dashboardBody.addEventListener('click', e => {
+      if (e.target && (e.target.classList.contains('color-dot') || e.target.classList.contains('img-clear-btn'))) {
+        setTimeout(checkUnsavedChanges, 20);
+      }
+    });
 
     async function unlockDashboard(keyToTry, silent) {
       const usingDiscord = Boolean(discordSession && discordSession.token);
@@ -2752,6 +2976,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
       currentConfig = res.config || currentConfig;
       saveLocalBotCfg(currentConfig);
       saveLocalPrefs();
+      captureConfigSnapshot();
       return res;
     }
 
@@ -2870,6 +3095,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
       currentConfig = res.config || currentConfig;
       saveLocalBotCfg(currentConfig);
       saveLocalPrefs();
+      captureConfigSnapshot();
       return res;
     }
 
@@ -2918,6 +3144,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
         currentConfig = res.config || currentConfig;
         saveLocalBotCfg(currentConfig);
         saveLocalPrefs();
+        captureConfigSnapshot();
         showToast('Bot settings saved & applied live!', 'ok');
       } catch (err) { showToast(err.message, 'err'); }
     });
@@ -2941,8 +3168,14 @@ Click the button below to open a private ticket with our staff team.</textarea>
     function openAdminPanel() {
       adminOverlay.classList.add('open');
       adminOverlay.setAttribute('aria-hidden', 'false');
+      checkUnsavedChanges();
     }
     function closeAdminPanel() {
+      if (hasUnsavedChanges) {
+        triggerUnsavedShake();
+        return;
+      }
+      unsavedBar.classList.remove('show', 'shake');
       adminOverlay.classList.remove('open');
       adminOverlay.setAttribute('aria-hidden', 'true');
     }
