@@ -29,7 +29,7 @@ const GUILD_ID = (process.env.GUILD_ID || '').trim();
 const DASHBOARD_KEY = (process.env.DASHBOARD_KEY || '').trim();
 
 const SITE_URL = 'https://asaps.pages.dev/';
-const BANNER_BASE = 'https://asaps-app.github.io/discord-phoenix/banners';
+const BANNER_BASE = 'https://asaps.pages.dev/banners';
 const BANNERS = {
   welcome: `${BANNER_BASE}/welcome-promo.jpg?v=3`,
   goodbye: `${BANNER_BASE}/goodbye-promo.jpg?v=3`,
