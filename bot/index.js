@@ -1241,7 +1241,8 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(body.color.trim())) {
           color = parseInt(body.color.trim().replace('#', ''), 16);
         }
-        const embed = new EmbedBuilder().setColor(color).setFooter({ text: 'ASAPs · Announcement' }).setTimestamp();
+        const footerText = String(body.footer || 'ASAPs · Official Announcement').trim().slice(0, 120);
+        const embed = new EmbedBuilder().setColor(color).setFooter({ text: footerText }).setTimestamp();
         if (title) embed.setTitle(title);
         if (message) embed.setDescription(message);
         if (thumbnailUrl && isSafeImageUrl(thumbnailUrl)) embed.setThumbnail(thumbnailUrl);
@@ -1255,9 +1256,26 @@ const server = http.createServer(async (req, res) => {
           embed.setImage(imageUrl);
         }
 
+        const components = [];
+        if (Array.isArray(body.buttons) && body.buttons.length > 0) {
+          const row = new ActionRowBuilder();
+          let added = 0;
+          for (const b of body.buttons.slice(0, 5)) {
+            if (!b || !b.label || !b.url || !isSafeImageUrl(String(b.url).trim())) continue;
+            const btn = new ButtonBuilder()
+              .setLabel(String(b.label).trim().slice(0, 80))
+              .setStyle(ButtonStyle.Link)
+              .setURL(String(b.url).trim());
+            if (b.emoji) btn.setEmoji(String(b.emoji).trim());
+            row.addComponents(btn);
+            added++;
+          }
+          if (added > 0) components.push(row);
+        }
+
         const mention = body.pingEveryone ? '@everyone' : undefined;
         const allowedMentions = body.pingEveryone ? { parse: ['everyone'] } : { parse: [] };
-        await ch.send({ content: mention, embeds: [embed], files, allowedMentions });
+        await ch.send({ content: mention, embeds: [embed], components, files, allowedMentions });
         return sendJson(req, res, 200, { ok: true });
       }
 
