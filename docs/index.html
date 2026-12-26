@@ -7,6 +7,23 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://discord-phoenix.onrender.com https://api.github.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch {} } try { var _s = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null'); if (_s && (_s.theme === 'light' || (_s.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.setAttribute('data-theme', 'light'); } catch {}</script>
   <title>ASAPsAPP</title>
+  <meta name="description" content="Discord Phoenix for Windows 10/11 (x64) — fast, lightweight, auto-updating build with ASAPs Shield SHA-256 verification, Dual Account support, and 24/7 ASAPs Discord Bot." />
+  <meta name="keywords" content="Discord Phoenix, ASAPs, ASAPsAPP, ASAPs Launcher, ASAPs Shield, Discord Windows x64, Discord 2 accounts, Discord Bot, บอท Discord, ดิสคอร์ดลื่น" />
+  <link rel="canonical" href="https://asaps.pages.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ASAPsAPP" />
+  <meta property="og:title" content="ASAPsAPP — Discord Phoenix &amp; 24/7 Discord Bot" />
+  <meta property="og:description" content="Fast, lightweight &amp; auto-updating Windows Discord build with SHA-256 ASAPs Shield, Dual Account support, and 24/7 Web-Managed Discord Bot." />
+  <meta property="og:url" content="https://asaps.pages.dev/" />
+  <meta property="og:image" content="https://asaps.pages.dev/banners/discord-phoenix-promo.jpg?v=7" />
+  <meta property="og:image:width" content="1344" />
+  <meta property="og:image:height" content="756" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ASAPsAPP — Discord Phoenix &amp; 24/7 Discord Bot" />
+  <meta name="twitter:description" content="Fast, lightweight &amp; auto-updating Windows Discord build + 24/7 Web-Managed Discord Bot." />
+  <meta name="twitter:image" content="https://asaps.pages.dev/banners/discord-phoenix-promo.jpg?v=7" />
+  <meta name="theme-color" content="#5865F2" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Discord Phoenix (ASAPsAPP)","operatingSystem":"Windows 10, Windows 11 (x64)","applicationCategory":"CommunicationApplication","url":"https://asaps.pages.dev/","image":"https://asaps.pages.dev/banners/discord-phoenix-promo.jpg?v=7","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <link rel="icon" type="image/svg+xml" href="asaps-favicon.svg?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -543,6 +560,49 @@
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .stage-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -8px rgba(99, 102, 241, 0.88); }
+    .stage-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .stage-share-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; border-color: rgba(129, 140, 248, 0.45); }
+    .sponsor-link {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      background: rgba(255, 255, 255, 0.03);
+      color: #8b92a5;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .sponsor-link:hover { color: #e2e8f0; border-color: rgba(129, 140, 248, 0.35); background: rgba(99, 102, 241, 0.1); }
+    html[data-theme="light"] .stage-share-btn { background: rgba(15, 23, 42, 0.05); border-color: rgba(15, 23, 42, 0.1); color: #334155; }
+    html[data-theme="light"] .stage-share-btn:hover { background: rgba(15, 23, 42, 0.09); color: #0f172a; }
+    html[data-theme="light"] .sponsor-link { background: rgba(15, 23, 42, 0.04); border-color: rgba(15, 23, 42, 0.1); color: #475569; }
     .stage-counter {
       font-size: 11.5px;
       font-weight: 600;
@@ -723,11 +783,17 @@
         <div id="stageChips" class="stage-chips"></div>
       </div>
       <div class="stage-cta-col">
-        <a id="stageCta" class="stage-btn" href="download/">
-          <span id="stageCtaText">Download</span>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
-        <div id="stageCounter" class="stage-counter">01 / 03</div>
+        <div class="stage-cta-row">
+          <button id="stageShareBtn" class="stage-share-btn" type="button" title="Share ASAPsAPP">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="stageShareText">Share</span>
+          </button>
+          <a id="stageCta" class="stage-btn" href="download/">
+            <span id="stageCtaText">Download</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+        </div>
+        <div id="stageCounter" class="stage-counter">01 / 04</div>
       </div>
     </section>
   </main>
@@ -738,6 +804,10 @@
       <span>ASAPs</span>
     </div>
     <p class="site-desc">Independent software &amp; tools by ASAPs · Not affiliated with Discord Inc.</p>
+    <a class="sponsor-link" href="bot/" title="Sponsor or partner with ASAPsAPP">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span id="sponsorLinkText">Sponsor &amp; Partner with ASAPs</span>
+    </a>
   </footer>
 
   <script>
@@ -992,6 +1062,25 @@
             renderSlide(current);
           }
         }).catch(() => {});
+
+      const shareBtn = document.getElementById('stageShareBtn');
+      const shareTxt = document.getElementById('stageShareText');
+      if (shareBtn) {
+        shareBtn.addEventListener('click', async () => {
+          const url = 'https://asaps.pages.dev/';
+          const lang = getLang();
+          if (navigator.share) {
+            try { await navigator.share({ title: 'ASAPsAPP — Discord Phoenix & 24/7 Bot', text: 'Discord Phoenix for Windows x64 + 24/7 ASAPs Discord Bot', url }); return; } catch {}
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            if (shareTxt) {
+              shareTxt.textContent = lang === 'th' ? 'คัดลอกลิงก์แล้ว!' : 'Copied!';
+              setTimeout(() => { shareTxt.textContent = getLang() === 'th' ? 'แชร์' : 'Share'; }, 1800);
+            }
+          } catch {}
+        });
+      }
 
       renderSlide(0, false);
       requestAnimationFrame(() => moveDockIndicator(0));
