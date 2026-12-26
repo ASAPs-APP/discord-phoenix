@@ -186,8 +186,9 @@
     }
     html[data-theme="light"] .cinema-eyebrow { color: #4338ca; }
 
-    /* 1. Studio Channel Switcher Dock (Ultra-Compact & Centered Between Stage and Info Bar) */
+    /* 1. Studio Channel Switcher Dock (Ultra-Compact + Smooth Sliding Pill) */
     .stage-dock {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 2px;
@@ -198,9 +199,25 @@
       backdrop-filter: blur(18px);
       box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.65);
       max-width: 100%;
-      overflow-x: auto;
+      overflow: hidden;
+    }
+    .dock-indicator {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 0;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.24);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      box-shadow: 0 0 14px -4px rgba(99, 102, 241, 0.7);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), width 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, width;
     }
     .dock-btn {
+      position: relative;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -214,20 +231,16 @@
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: color 0.32s ease;
     }
-    .dock-btn:hover { color: #e2e8f0; background: rgba(255, 255, 255, 0.05); }
-    .dock-btn.active {
-      color: #ffffff;
-      background: rgba(88, 101, 242, 0.22);
-      border-color: rgba(129, 140, 248, 0.42);
-      box-shadow: 0 0 12px -4px rgba(99, 102, 241, 0.65);
-    }
+    .dock-btn:hover { color: #e2e8f0; }
+    .dock-btn.active { color: #ffffff; }
     .dock-num {
       font-size: 9px;
       font-weight: 700;
       opacity: 0.65;
       letter-spacing: 0.04em;
+      transition: color 0.32s ease, opacity 0.32s ease;
     }
     .dock-btn.active .dock-num { color: #a5b4fc; opacity: 1; }
 
@@ -309,14 +322,31 @@
       position: absolute;
       inset: 0;
       opacity: 0;
-      transform: scale(1.035);
-      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translate3d(3.2%, 0, 0) scale(1.022);
+      filter: blur(6px);
+      transition:
+        opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
+      will-change: opacity, transform, filter;
+    }
+    .slide-media.exit-left {
+      opacity: 0;
+      transform: translate3d(-3.2%, 0, 0) scale(0.985);
+      filter: blur(5px);
+    }
+    .slide-media.exit-right {
+      opacity: 0;
+      transform: translate3d(3.2%, 0, 0) scale(0.985);
+      filter: blur(5px);
     }
     .slide-media.active {
       opacity: 1;
-      transform: scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0px);
       pointer-events: auto;
+      z-index: 2;
     }
     .slide-media img {
       width: 100%;
@@ -420,6 +450,12 @@
       flex-direction: column;
       gap: 9px;
       min-width: 0;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stage-bar.is-switching .stage-info,
+    .stage-bar.is-switching .stage-cta-col {
+      opacity: 0;
+      transform: translateY(5px);
     }
     .stage-head-row {
       display: flex;
@@ -487,6 +523,7 @@
       align-items: flex-end;
       gap: 8px;
       flex-shrink: 0;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .stage-btn {
       display: inline-flex;
@@ -530,8 +567,9 @@
       box-shadow: 0 18px 42px -16px rgba(15, 23, 42, 0.14);
     }
     html[data-theme="light"] .dock-btn { color: #64748b; }
-    html[data-theme="light"] .dock-btn:hover { color: #0f172a; background: rgba(15, 23, 42, 0.05); }
-    html[data-theme="light"] .dock-btn.active { color: #4338ca; background: rgba(99, 102, 241, 0.12); border-color: rgba(99, 102, 241, 0.35); box-shadow: none; }
+    html[data-theme="light"] .dock-btn:hover { color: #0f172a; }
+    html[data-theme="light"] .dock-btn.active { color: #4338ca; }
+    html[data-theme="light"] .dock-indicator { background: rgba(99, 102, 241, 0.12); border-color: rgba(99, 102, 241, 0.35); box-shadow: none; }
     html[data-theme="light"] .stage-title { color: #0f172a; }
     html[data-theme="light"] .chip { background: rgba(15, 23, 42, 0.045); border-color: rgba(15, 23, 42, 0.08); color: #334155; }
     html[data-theme="light"] .stage-pill { color: #4338ca; background: rgba(99, 102, 241, 0.1); }
@@ -662,7 +700,8 @@
     </div>
 
     <!-- 2. Compact Studio Switcher Dock (Between Stage and Info Bar) -->
-    <div class="stage-dock" role="tablist" aria-label="ASAPs Products">
+    <div id="stageDock" class="stage-dock" role="tablist" aria-label="ASAPs Products">
+      <div id="dockIndicator" class="dock-indicator" aria-hidden="true"></div>
       <button class="dock-btn active" type="button" role="tab" aria-selected="true" data-slide="0">
         <span class="dock-num">01</span><span>Discord Phoenix</span>
       </button>
@@ -776,6 +815,8 @@
       }
 
       const dockBtns = document.querySelectorAll('.dock-btn');
+      const dockIndicator = document.getElementById('dockIndicator');
+      const stageBar = document.querySelector('.stage-bar');
       const panels = document.querySelectorAll('[data-slide-panel]');
       const titleEl = document.getElementById('stageTitle');
       const cinemaSubEl = document.getElementById('cinemaSub');
@@ -785,25 +826,22 @@
       const ctaEl = document.getElementById('stageCta');
       const ctaTextEl = document.getElementById('stageCtaText');
       const counterEl = document.getElementById('stageCounter');
+      let swapTimer = null;
 
-      function renderSlide(idx) {
-        current = (idx + SLIDES.length) % SLIDES.length;
-        const slide = SLIDES[current];
-        const lang = getLang();
+      function moveDockIndicator(idx) {
+        const btn = dockBtns[idx];
+        if (!btn || !dockIndicator) return;
+        dockIndicator.style.width = btn.offsetWidth + 'px';
+        dockIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+      }
+
+      function applyBarCopy(slide, lang) {
         const copy = slide[lang] || slide.en;
         if (cinemaSubEl) {
           cinemaSubEl.textContent = lang === 'th'
             ? 'รวมแอป Windows และบอท Discord ออนไลน์ 24 ชม.'
             : 'Lightweight Windows builds & 24/7 Discord automation';
         }
-
-        document.documentElement.style.setProperty('--stage-glow', slide.glow);
-        dockBtns.forEach((b, i) => {
-          b.classList.toggle('active', i === current);
-          b.setAttribute('aria-selected', i === current ? 'true' : 'false');
-        });
-        panels.forEach((p, i) => p.classList.toggle('active', i === current));
-
         titleEl.textContent = copy.title;
         pillEl.textContent = copy.pill();
         pillEl.className = 'stage-pill' + (slide.pillGreen ? ' green' : '');
@@ -824,6 +862,46 @@
           chipsEl.appendChild(span);
         });
       }
+
+      function renderSlide(idx, animateText = true) {
+        const prev = current;
+        const next = (idx + SLIDES.length) % SLIDES.length;
+        const dir = (next === 0 && prev === SLIDES.length - 1) ? 1
+          : (prev === 0 && next === SLIDES.length - 1) ? -1
+          : (next >= prev ? 1 : -1);
+        current = next;
+        const slide = SLIDES[current];
+        const lang = getLang();
+
+        document.documentElement.style.setProperty('--stage-glow', slide.glow);
+        dockBtns.forEach((b, i) => {
+          b.classList.toggle('active', i === current);
+          b.setAttribute('aria-selected', i === current ? 'true' : 'false');
+        });
+        moveDockIndicator(current);
+
+        panels.forEach((p, i) => {
+          p.classList.remove('active', 'exit-left', 'exit-right');
+          if (i === current) {
+            p.classList.add('active');
+          } else if (i === prev && prev !== current) {
+            p.classList.add(dir >= 0 ? 'exit-left' : 'exit-right');
+          }
+        });
+
+        clearTimeout(swapTimer);
+        if (animateText && prev !== current && stageBar) {
+          stageBar.classList.add('is-switching');
+          swapTimer = setTimeout(() => {
+            applyBarCopy(slide, lang);
+            stageBar.classList.remove('is-switching');
+          }, 150);
+        } else {
+          applyBarCopy(slide, lang);
+        }
+      }
+
+      window.addEventListener('resize', () => moveDockIndicator(current));
 
       dockBtns.forEach(b => b.addEventListener('click', () => { renderSlide(Number(b.dataset.slide)); resetAuto(); }));
       document.getElementById('prevSlideBtn').addEventListener('click', () => { renderSlide(current - 1); resetAuto(); });
@@ -897,7 +975,8 @@
           }
         }).catch(() => {});
 
-      renderSlide(0);
+      renderSlide(0, false);
+      requestAnimationFrame(() => moveDockIndicator(0));
     })();
 
     (function initMainAuth() {
