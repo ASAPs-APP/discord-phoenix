@@ -358,10 +358,16 @@
     }
     .prod-features {
       list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
       margin-top: 2px;
+    }
+    .prod-card:not(.featured) .prod-features {
+      grid-template-columns: 1fr;
+    }
+    @media (max-width: 620px) {
+      .prod-features { grid-template-columns: 1fr; }
     }
     .prod-features li {
       font-size: 12.2px;
@@ -554,9 +560,12 @@
           Independent Windows Discord build with an ultra-lightweight auto-updating ASAPs Launcher, SHA-256 verification, and zero telemetry.
         </p>
         <ul class="prod-features">
-          <li data-i18n="p1F1">Automatic background updates from ASAPs Cloud</li>
-          <li data-i18n="p1F2">Verified SHA-256 checksum on every package</li>
-          <li data-i18n="p1F3">Clean 1-click installer &amp; Desktop shortcut</li>
+          <li data-i18n="p1F1">Fast &amp; lightweight — quick launch with low RAM usage</li>
+          <li data-i18n="p1F2">Auto-Update — ASAPs Launcher updates automatically on launch</li>
+          <li data-i18n="p1F3">Dual Account — supports running Discord Phoenix 2 side-by-side</li>
+          <li data-i18n="p1F4">ASAPs Shield — verified SHA-256 checksums &amp; auto-repair</li>
+          <li data-i18n="p1F5">HTTPS GitHub-only downloads — blocks tampered packages</li>
+          <li data-i18n="p1F6">100% Free &amp; Private — zero ads, zero telemetry</li>
         </ul>
         <div class="prod-actions">
           <span class="prod-meta" id="p1Ver">Windows x64 · Auto-Update</span>
@@ -740,7 +749,7 @@
       renderAuth();
     })();
   </script>
-  <script src="../site-settings.js?v=4"></script>
+  <script src="../site-settings.js?v=5"></script>
   <script src="../xmas-scene.js?v=1"></script>
   <script src="../asaps-splash.js?v=2"></script>
 </body>
