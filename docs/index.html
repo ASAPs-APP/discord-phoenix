@@ -37,7 +37,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 96px 20px 44px;
+      padding: 84px 20px 44px;
       transition: background-image 0.5s ease;
       -webkit-font-smoothing: antialiased;
     }
@@ -133,13 +133,59 @@
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 1020px;
+      max-width: 940px;
       margin: auto 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 14px;
     }
+
+    /* Compact Minimal Studio Header */
+    .cinema-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+    .cinema-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a5b4fc;
+    }
+    .cinema-eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+    .cinema-heading {
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      background: linear-gradient(180deg, #ffffff 10%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .cinema-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    html[data-theme="light"] .cinema-heading {
+      background: linear-gradient(180deg, #0f172a 10%, #4338ca 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html[data-theme="light"] .cinema-eyebrow { color: #4338ca; }
 
     /* 1. Studio Channel Switcher Dock (Ultra-Compact & Centered Between Stage and Info Bar) */
     .stage-dock {
@@ -553,6 +599,16 @@
 
   <!-- Minimalist Interactive Cinema Stage (Main Page) -->
   <main class="cinema-wrap">
+    <!-- Compact Minimal Studio Header -->
+    <header class="cinema-header">
+      <div class="cinema-eyebrow">
+        <span class="cinema-eyebrow-dot"></span>
+        <span>ASAPs STUDIO · 100% FREE</span>
+      </div>
+      <h1 id="cinemaHeading" class="cinema-heading">ASAPs Free Apps</h1>
+      <p id="cinemaSub" class="cinema-sub">Lightweight Windows builds &amp; 24/7 Discord automation</p>
+    </header>
+
     <!-- 1. 3D Mouse-Tilt Holographic Viewport -->
     <div class="stage-outer">
       <button id="prevSlideBtn" class="stage-nav-arrow prev" type="button" aria-label="Previous">
@@ -709,6 +765,7 @@
       const dockBtns = document.querySelectorAll('.dock-btn');
       const panels = document.querySelectorAll('[data-slide-panel]');
       const titleEl = document.getElementById('stageTitle');
+      const cinemaSubEl = document.getElementById('cinemaSub');
       const pillEl = document.getElementById('stagePill');
       const descEl = document.getElementById('stageDesc');
       const chipsEl = document.getElementById('stageChips');
@@ -721,6 +778,11 @@
         const slide = SLIDES[current];
         const lang = getLang();
         const copy = slide[lang] || slide.en;
+        if (cinemaSubEl) {
+          cinemaSubEl.textContent = lang === 'th'
+            ? 'รวมแอป Windows แจกฟรีและบอท Discord ออนไลน์ 24 ชม.'
+            : 'Lightweight Windows builds & 24/7 Discord automation';
+        }
 
         document.documentElement.style.setProperty('--stage-glow', slide.glow);
         dockBtns.forEach((b, i) => {
