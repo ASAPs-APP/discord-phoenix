@@ -1479,21 +1479,26 @@
         <!-- Tab 1: Announce & Download -->
         <div id="tab-announce" class="tab-pane active">
           <div class="section">
-            <h3>Send Official Download Panel</h3>
-            <p class="hint">Post the Discord Phoenix download card with Download, Download 2, and Website buttons into any channel.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Official Download Panel</h3>
+                <p class="hint" style="margin-bottom:0">Auto-posted and updated in-place whenever a new Discord Phoenix build is released.</p>
+              </div>
+              <label class="toggle-switch">
+                <input id="dlEnabled" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enabled</span>
+              </label>
+            </div>
             <div class="form-grid">
               <div class="field">
                 <label for="dlChannel">Channel</label>
-                <select id="dlChannel" class="ch-select"></select>
+                <select id="dlChannel" class="ch-select-opt"></select>
               </div>
               <div class="field">
-                <label for="dlTitle">Custom Title (optional)</label>
+                <label for="dlTitle">Custom Title</label>
                 <input id="dlTitle" type="text" value="Discord Phoenix — Official Download" placeholder="Discord Phoenix — Official Download" />
               </div>
-            </div>
-            <div class="row-actions">
-              <span></span>
-              <button id="sendDlBtn" class="btn btn-primary btn-sm" type="button">Send Download Panel</button>
             </div>
           </div>
 
@@ -1696,12 +1701,21 @@
         <!-- Tab 3: Button Roles -->
         <div id="tab-roles" class="tab-pane">
           <div class="section">
-            <h3>Post Button Role Panel</h3>
-            <p class="hint">Pick up to 5 roles from your server and post a self-assign button panel.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Button Role Panel</h3>
+                <p class="hint" style="margin-bottom:0">Pick up to 5 roles — saving automatically posts or updates the panel in-place in Discord.</p>
+              </div>
+              <label class="toggle-switch">
+                <input id="rolesEnabled" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enabled</span>
+              </label>
+            </div>
             <div class="form-grid">
               <div class="field">
                 <label for="roleChannel">Channel</label>
-                <select id="roleChannel" class="ch-select"></select>
+                <select id="roleChannel" class="ch-select-opt"></select>
               </div>
               <div class="field">
                 <label for="roleTitle">Panel Title</label>
@@ -1738,23 +1752,26 @@
                 <button id="roleImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
               </div>
             </div>
-            <div class="row-actions">
-              <span></span>
-              <button id="sendRolesBtn" class="btn btn-primary btn-sm" type="button">Post Role Panel</button>
-            </div>
           </div>
 
           <div class="section">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
               <div>
                 <h3>Verify / Login System</h3>
-                <p class="hint" style="margin-bottom:0">Let new members click Verify to receive their Member role and enter the server.</p>
+                <p class="hint" style="margin-bottom:0">Auto-posted &amp; updated in-place when you Save Changes.</p>
               </div>
-              <label class="toggle-switch" title="Require typing a 4-digit code in a popup to block spam bots">
-                <input id="verRequireCode" type="checkbox" />
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-                <span>Code Check</span>
-              </label>
+              <div style="display:flex;align-items:center;gap:12px">
+                <label class="toggle-switch" title="Require typing a 4-digit code in a popup to block spam bots">
+                  <input id="verRequireCode" type="checkbox" />
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span>Code Check</span>
+                </label>
+                <label class="toggle-switch">
+                  <input id="verEnabled" type="checkbox" />
+                  <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  <span>Enabled</span>
+                </label>
+              </div>
             </div>
             <div class="form-grid">
               <div class="field">
@@ -1815,22 +1832,27 @@
                 <button id="verImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
               </div>
             </div>
-            <div class="row-actions">
-              <span></span>
-              <button id="sendVerifyBtn" class="btn btn-primary btn-sm" type="button">Post Verify Panel</button>
-            </div>
           </div>
         </div>
 
         <!-- Tab 3: Support Tickets -->
         <div id="tab-ticket" class="tab-pane">
           <div class="section">
-            <h3>Support Ticket System</h3>
-            <p class="hint">Configure where private tickets are created and post the Open Ticket panel.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div>
+                <h3>Support Ticket System</h3>
+                <p class="hint" style="margin-bottom:0">Auto-posted &amp; updated in-place when you Save Changes.</p>
+              </div>
+              <label class="toggle-switch">
+                <input id="tkEnabled" type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enabled</span>
+              </label>
+            </div>
             <div class="form-grid">
               <div class="field">
                 <label for="tkChannel">Panel Channel</label>
-                <select id="tkChannel" class="ch-select"></select>
+                <select id="tkChannel" class="ch-select-opt"></select>
               </div>
               <div class="field">
                 <label for="tkCategory">Ticket Category</label>
@@ -1867,10 +1889,6 @@ Click the button below to open a private ticket with our staff team.</textarea>
                 <img id="tkImgPreview" src="https://asaps-app.github.io/discord-phoenix/banners/ticket-banner.gif?v=6" alt="Ticket Panel Banner Preview" />
                 <button id="tkImgClear" class="img-clear-btn" type="button" title="Remove image">&times;</button>
               </div>
-            </div>
-            <div class="row-actions">
-              <span></span>
-              <button id="sendTicketBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Post Ticket Panel</button>
             </div>
           </div>
         </div>
@@ -2202,13 +2220,13 @@ Click the button below to open a private ticket with our staff team.</textarea>
     }
 
     const PERSIST_IDS = [
-      'dlChannel', 'dlTitle',
+      'dlEnabled', 'dlChannel', 'dlTitle',
       'annChannel', 'annTitle', 'annMessage', 'annColor', 'annEveryone',
       'welEnabled', 'welChannel', 'welAutoRole', 'welTitle', 'welMessage', 'welColor',
       'byeEnabled', 'byeChannel', 'byeTitle', 'byeMessage', 'byeColor',
-      'roleChannel', 'roleTitle', 'roleDesc',
-      'verChannel', 'verRole', 'verRemoveRole', 'verRequireCode', 'verBtnLabel', 'verTitle', 'verDesc', 'verColor',
-      'tkChannel', 'tkCategory', 'tkSupportRole', 'tkBtnLabel', 'tkTitle', 'tkDesc',
+      'rolesEnabled', 'roleChannel', 'roleTitle', 'roleDesc',
+      'verEnabled', 'verChannel', 'verRole', 'verRemoveRole', 'verRequireCode', 'verBtnLabel', 'verTitle', 'verDesc', 'verColor',
+      'tkEnabled', 'tkChannel', 'tkCategory', 'tkSupportRole', 'tkBtnLabel', 'tkTitle', 'tkDesc',
       'cfgUpdateCh', 'cfgPresType', 'cfgPresStatus', 'cfgPresText'
     ];
 
@@ -2252,13 +2270,17 @@ Click the button below to open a private ticket with our staff team.</textarea>
       document.querySelectorAll('.role-select-opt').forEach(el => fillSelect(el, roleItems, true, currentConfig.supportRoleId || prefs.tkSupportRole));
 
       // Restore last picked channels & text across Announce, Roles, Tickets
-      applySelectIfOptionExists('dlChannel', prefs.dlChannel);
+      document.getElementById('dlEnabled').checked = Boolean(currentConfig.downloadPanelEnabled || prefs.dlEnabled);
+      document.getElementById('rolesEnabled').checked = Boolean(currentConfig.rolesPanelMessageId || prefs.rolesEnabled);
+      document.getElementById('verEnabled').checked = Boolean(currentConfig.verifyPanelMessageId || prefs.verEnabled);
+      document.getElementById('tkEnabled').checked = Boolean(currentConfig.ticketPanelMessageId || prefs.tkEnabled);
+      applySelectIfOptionExists('dlChannel', currentConfig.downloadPanelChannelId || prefs.dlChannel);
       applySelectIfOptionExists('annChannel', prefs.annChannel);
-      applySelectIfOptionExists('roleChannel', prefs.roleChannel);
-      applySelectIfOptionExists('verChannel', prefs.verChannel);
+      applySelectIfOptionExists('roleChannel', currentConfig.rolesPanelChannelId || prefs.roleChannel);
+      applySelectIfOptionExists('verChannel', currentConfig.verifyPanelChannelId || prefs.verChannel);
       applySelectIfOptionExists('verRole', prefs.verRole);
       applySelectIfOptionExists('verRemoveRole', prefs.verRemoveRole);
-      applySelectIfOptionExists('tkChannel', prefs.tkChannel);
+      applySelectIfOptionExists('tkChannel', currentConfig.ticketPanelChannelId || prefs.tkChannel);
       if (typeof prefs.verRequireCode === 'boolean') document.getElementById('verRequireCode').checked = prefs.verRequireCode;
       if (prefs.verBtnLabel) document.getElementById('verBtnLabel').value = prefs.verBtnLabel;
       if (prefs.verTitle) document.getElementById('verTitle').value = prefs.verTitle;
@@ -2334,9 +2356,12 @@ Click the button below to open a private ticket with our staff team.</textarea>
     let hasUnsavedChanges = false;
 
     const TRACKED_CONFIG_IDS = [
+      'dlEnabled', 'dlChannel', 'dlTitle',
       'welEnabled', 'welChannel', 'welAutoRole', 'welTitle', 'welMessage', 'welColor', 'welImageUrl',
       'byeEnabled', 'byeChannel', 'byeTitle', 'byeMessage', 'byeColor', 'byeImageUrl',
-      'tkCategory', 'tkSupportRole',
+      'rolesEnabled', 'roleChannel', 'roleTitle', 'roleDesc', 'roleImageUrl',
+      'verEnabled', 'verChannel', 'verRole', 'verRemoveRole', 'verRequireCode', 'verBtnLabel', 'verTitle', 'verDesc', 'verColor', 'verImageUrl',
+      'tkEnabled', 'tkChannel', 'tkCategory', 'tkSupportRole', 'tkBtnLabel', 'tkTitle', 'tkDesc', 'tkImageUrl',
       'cfgPresType', 'cfgPresStatus', 'cfgPresText', 'cfgUpdateCh'
     ];
 
@@ -2347,8 +2372,12 @@ Click the button below to open a private ticket with our staff team.</textarea>
         if (!el) continue;
         obj[id] = el.type === 'checkbox' ? el.checked : String(el.value || '');
       }
+      obj.__roles = selectedRoles;
       obj.__welData = welUploadedData ? welUploadedData.length : 0;
       obj.__byeData = byeUploadedData ? byeUploadedData.length : 0;
+      obj.__roleData = roleUploadedData ? roleUploadedData.length : 0;
+      obj.__verData = verUploadedData ? verUploadedData.length : 0;
+      obj.__tkData = tkUploadedData ? tkUploadedData.length : 0;
       return JSON.stringify(obj);
     }
 
@@ -2403,9 +2432,60 @@ Click the button below to open a private ticket with our staff team.</textarea>
       try {
         const rawWelUrl = document.getElementById('welImageUrl').value.trim();
         const rawByeUrl = document.getElementById('byeImageUrl').value.trim();
+        const rawRoleUrl = document.getElementById('roleImageUrl').value.trim();
+        const rawVerUrl = document.getElementById('verImageUrl').value.trim();
+        const rawTkUrl = document.getElementById('tkImageUrl').value.trim();
+
+        const syncPanels = {};
+        if (document.getElementById('dlEnabled').checked && document.getElementById('dlChannel').value) {
+          syncPanels.download = {
+            enabled: true,
+            channelId: document.getElementById('dlChannel').value,
+            title: document.getElementById('dlTitle').value
+          };
+        }
+        if (document.getElementById('rolesEnabled').checked && document.getElementById('roleChannel').value && selectedRoles.length > 0) {
+          syncPanels.roles = {
+            channelId: document.getElementById('roleChannel').value,
+            title: document.getElementById('roleTitle').value,
+            description: document.getElementById('roleDesc').value,
+            roles: selectedRoles,
+            imageUrl: roleUploadedData ? '' : rawRoleUrl,
+            imageData: roleUploadedData,
+            imageName: roleUploadedName
+          };
+        }
+        if (document.getElementById('verEnabled').checked && document.getElementById('verChannel').value && document.getElementById('verRole').value) {
+          syncPanels.verify = {
+            channelId: document.getElementById('verChannel').value,
+            roleId: document.getElementById('verRole').value,
+            removeRoleId: document.getElementById('verRemoveRole').value,
+            requireCode: document.getElementById('verRequireCode').checked,
+            title: document.getElementById('verTitle').value,
+            description: document.getElementById('verDesc').value,
+            buttonLabel: document.getElementById('verBtnLabel').value,
+            color: document.getElementById('verColor').value,
+            imageUrl: verUploadedData ? '' : rawVerUrl,
+            imageData: verUploadedData,
+            imageName: verUploadedName
+          };
+        }
+        if (document.getElementById('tkEnabled').checked && document.getElementById('tkChannel').value) {
+          syncPanels.ticket = {
+            channelId: document.getElementById('tkChannel').value,
+            title: document.getElementById('tkTitle').value,
+            description: document.getElementById('tkDesc').value,
+            buttonLabel: document.getElementById('tkBtnLabel').value,
+            imageUrl: tkUploadedData ? '' : rawTkUrl,
+            imageData: tkUploadedData,
+            imageName: tkUploadedName
+          };
+        }
+
         const res = await apiFetch('/api/config', {
           method: 'POST',
           body: JSON.stringify({
+            downloadPanelEnabled: document.getElementById('dlEnabled').checked,
             welcomeEnabled: document.getElementById('welEnabled').checked,
             welcomeChannelId: document.getElementById('welChannel').value,
             welcomeAutoRoleId: document.getElementById('welAutoRole').value,
@@ -2428,7 +2508,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
             presenceType: document.getElementById('cfgPresType').value,
             presenceStatus: document.getElementById('cfgPresStatus').value,
             presenceText: document.getElementById('cfgPresText').value,
-            updateChannelId: document.getElementById('cfgUpdateCh').value
+            updateChannelId: document.getElementById('cfgUpdateCh').value,
+            syncPanels
           })
         });
         currentConfig = res.config || currentConfig;
@@ -2546,8 +2627,9 @@ Click the button below to open a private ticket with our staff team.</textarea>
       });
     });
 
-    // Action: Send Download Panel
-    document.getElementById('sendDlBtn').addEventListener('click', async () => {
+    // Action: Send Download Panel (legacy guard)
+    const sendDlBtnEl = document.getElementById('sendDlBtn');
+    if (sendDlBtnEl) sendDlBtnEl.addEventListener('click', async () => {
       try {
         const res = await apiFetch('/api/actions/send-download', {
           method: 'POST',
@@ -2660,6 +2742,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
         rm.addEventListener('click', () => {
           selectedRoles.splice(idx, 1);
           renderRoleChips();
+          checkUnsavedChanges();
         });
         chip.appendChild(lbl);
         chip.appendChild(rm);
@@ -2679,6 +2762,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
       });
       document.getElementById('roleEmoji').value = '';
       renderRoleChips();
+      checkUnsavedChanges();
     });
 
     // Role Panel Image Upload
@@ -2727,7 +2811,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
       }
     });
 
-    document.getElementById('sendRolesBtn').addEventListener('click', async () => {
+    const sendRolesBtnEl = document.getElementById('sendRolesBtn');
+    if (sendRolesBtnEl) sendRolesBtnEl.addEventListener('click', async () => {
       try {
         const rawUrl = roleImageUrl.value.trim();
         await apiFetch('/api/actions/send-roles', {
@@ -2812,8 +2897,9 @@ Click the button below to open a private ticket with our staff team.</textarea>
       }
     });
 
-    document.getElementById('sendVerifyBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('sendVerifyBtn');
+    const sendVerifyBtnEl = document.getElementById('sendVerifyBtn');
+    if (sendVerifyBtnEl) sendVerifyBtnEl.addEventListener('click', async () => {
+      const btn = sendVerifyBtnEl;
       btn.disabled = true;
       try {
         const rawUrl = verImageUrl.value.trim();
@@ -2889,7 +2975,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
     });
 
     // Action: Ticket Panel
-    document.getElementById('sendTicketBtn').addEventListener('click', async () => {
+    const sendTicketBtnEl = document.getElementById('sendTicketBtn');
+    if (sendTicketBtnEl) sendTicketBtnEl.addEventListener('click', async () => {
       try {
         const rawUrl = tkImageUrl.value.trim();
         await apiFetch('/api/actions/send-ticket', {
