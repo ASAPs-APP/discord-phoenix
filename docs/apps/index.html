@@ -281,6 +281,30 @@
       border-color: rgba(88, 101, 242, 0.34);
       box-shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(88, 101, 242, 0.12);
     }
+    .prod-card.featured {
+      grid-column: span 2;
+      padding: 18px;
+    }
+    .prod-banner {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0b0d14;
+      position: relative;
+    }
+    .prod-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .prod-card:hover .prod-banner img { transform: scale(1.025); }
+    @media (max-width: 720px) {
+      .prod-card.featured { grid-column: span 1; }
+    }
     .prod-top {
       display: flex;
       align-items: flex-start;
@@ -511,8 +535,11 @@
     </div>
 
     <section class="products-grid" aria-label="ASAPs Products">
-      <!-- Product 1: Discord Phoenix -->
-      <article class="prod-card" data-cat="windows">
+      <!-- Product 1: Discord Phoenix (Featured with HD Promo Banner) -->
+      <article class="prod-card featured" data-cat="windows">
+        <div class="prod-banner">
+          <img src="../banners/discord-phoenix-promo.jpg" alt="Discord Phoenix — Windows x64" loading="lazy" />
+        </div>
         <div class="prod-top">
           <div class="prod-head-left">
             <div class="prod-icon"><img src="../icon.ico" alt="Discord Phoenix" /></div>
@@ -563,8 +590,11 @@
         </div>
       </article>
 
-      <!-- Product 3: ASAPs Discord Bot -->
-      <article class="prod-card" data-cat="bot">
+      <!-- Product 3: ASAPs Discord Bot (Featured with HD Promo Banner) -->
+      <article class="prod-card featured" data-cat="bot">
+        <div class="prod-banner">
+          <img src="../banners/asaps-bot-promo.jpg" alt="ASAPs Discord Bot — 24/7 Cloud Bot" loading="lazy" />
+        </div>
         <div class="prod-top">
           <div class="prod-head-left">
             <div class="prod-icon"><img src="../asaps-favicon.svg?v=3" alt="ASAPs Bot" /></div>
