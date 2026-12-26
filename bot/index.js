@@ -44,6 +44,7 @@ const SETUP1_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest
 const SETUP2_URL = 'https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download/DiscordPhoenix2Setup.exe';
 const STATE_FILE = path.join(__dirname, '.last-release.json');
 const CONFIG_FILE = path.join(__dirname, '.bot-config.json');
+const STATS_FILE = path.join(__dirname, '.launcher-stats.json');
 const BRAND_COLOR = 0x5865f2;
 
 const ALLOWED_ORIGINS = new Set([
@@ -109,6 +110,50 @@ function saveConfig() {
   try {
     fs.writeFileSync(CONFIG_FILE, JSON.stringify(botConfig, null, 2));
   } catch {}
+}
+
+// Anonymous Launcher Device Counter (stores hashed device IDs + timestamps only — zero PII)
+let launcherDevices = {};
+try {
+  if (fs.existsSync(STATS_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      launcherDevices = parsed;
+    }
+  }
+} catch {}
+
+let statsSaveTimer = null;
+function scheduleSaveStats() {
+  if (statsSaveTimer) return;
+  statsSaveTimer = setTimeout(() => {
+    statsSaveTimer = null;
+    try { fs.writeFileSync(STATS_FILE, JSON.stringify(launcherDevices)); } catch {}
+  }, 5000);
+}
+
+function getLauncherStats() {
+  const now = Date.now();
+  const entries = Object.values(launcherDevices);
+  let active24h = 0;
+  let onlineNow = 0;
+  let phoenix1 = 0;
+  let phoenix2 = 0;
+  for (const d of entries) {
+    if (!d || typeof d.lastSeen !== 'number') continue;
+    const age = now - d.lastSeen;
+    if (age <= 24 * 60 * 60 * 1000) active24h++;
+    if (age <= 15 * 60 * 1000) onlineNow++;
+    if (d.app === 'phoenix2') phoenix2++;
+    else phoenix1++;
+  }
+  return {
+    totalDevices: entries.length,
+    active24h,
+    onlineNow,
+    phoenix1,
+    phoenix2
+  };
 }
 
 let welcomeIntentActive = true;
@@ -455,6 +500,7 @@ function attachClientListeners(c) {
         const upSec = Math.floor(process.uptime());
         const hrs = Math.floor(upSec / 3600);
         const mins = Math.floor((upSec % 3600) / 60);
+        const st = getLauncherStats();
         const embed = new EmbedBuilder()
           .setColor(0x4ade80)
           .setTitle('ASAPs Bot Status')
@@ -462,7 +508,8 @@ function attachClientListeners(c) {
             { name: 'Status', value: '🟢 Online', inline: true },
             { name: 'Ping', value: `\`${client.ws.ping} ms\``, inline: true },
             { name: 'Uptime', value: `\`${hrs}h ${mins}m\``, inline: true },
-            { name: 'Servers', value: `\`${client.guilds.cache.size}\``, inline: true }
+            { name: 'Servers', value: `\`${client.guilds.cache.size}\``, inline: true },
+            { name: 'Launcher PCs', value: `\`${st.totalDevices}\` total · \`${st.active24h}\` 24h · \`${st.onlineNow}\` now`, inline: false }
           )
           .setFooter({ text: 'ASAPs · Discord Bot' })
           .setTimestamp();
@@ -882,8 +929,41 @@ const server = http.createServer(async (req, res) => {
       guildCount: client.isReady() ? client.guilds.cache.size : 0,
       welcomeIntentActive,
       dashboardConfigured: Boolean(DASHBOARD_KEY),
-      release: cachedRelease ? { version: cachedRelease.version, launcher_version: cachedRelease.launcher_version } : null
+      release: cachedRelease ? { version: cachedRelease.version, launcher_version: cachedRelease.launcher_version } : null,
+      launcherStats: getLauncherStats()
     });
+  }
+
+  // Anonymous Launcher Device Heartbeat (one-way hashed machine ID only, rate-limited)
+  if (req.method === 'POST' && url === '/api/stats/ping') {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(rateHits, 'ping:' + ip, 20, 60 * 1000)) {
+      return sendJson(req, res, 429, { error: 'Rate limited' });
+    }
+    try {
+      const body = await readJsonBody(req);
+      const id = String(body.id || '').trim().toLowerCase();
+      if (!/^[a-f0-9]{16,64}$/.test(id)) {
+        return sendJson(req, res, 400, { error: 'Invalid device id' });
+      }
+      const app = body.app === 'phoenix2' ? 'phoenix2' : 'phoenix1';
+      const version = String(body.version || '').trim().slice(0, 32);
+      const now = Date.now();
+      const existing = launcherDevices[id];
+      if (!existing && Object.keys(launcherDevices).length >= 50000) {
+        return sendJson(req, res, 200, { ok: true });
+      }
+      launcherDevices[id] = {
+        firstSeen: existing && typeof existing.firstSeen === 'number' ? existing.firstSeen : now,
+        lastSeen: now,
+        app,
+        version
+      };
+      scheduleSaveStats();
+      return sendJson(req, res, 200, { ok: true });
+    } catch {
+      return sendJson(req, res, 400, { error: 'Bad request' });
+    }
   }
 
   // Rate limit all /api/ routes (except public status)
