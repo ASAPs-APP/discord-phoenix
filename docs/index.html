@@ -292,6 +292,19 @@
     }
     .stage-screen:hover .stage-sheen { opacity: 1; }
 
+    /* Subtle 2px auto-slide progress bar at bottom of screen */
+    .stage-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: 0%;
+      z-index: 8;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(129, 140, 248, 0.55), #a5b4fc, #ffffff);
+      box-shadow: 0 0 10px rgba(129, 140, 248, 0.8);
+    }
+
     .slide-media {
       position: absolute;
       inset: 0;
@@ -616,6 +629,7 @@
 
       <div id="stageScreen" class="stage-screen">
         <div class="stage-sheen" aria-hidden="true"></div>
+        <div id="stageProgress" class="stage-progress" aria-hidden="true"></div>
 
         <!-- Slide 0: Discord Phoenix -->
         <div class="slide-media active" data-slide-panel="0">
@@ -811,14 +825,50 @@
         });
       }
 
-      dockBtns.forEach(b => b.addEventListener('click', () => renderSlide(Number(b.dataset.slide))));
-      document.getElementById('prevSlideBtn').addEventListener('click', () => renderSlide(current - 1));
-      document.getElementById('nextSlideBtn').addEventListener('click', () => renderSlide(current + 1));
+      dockBtns.forEach(b => b.addEventListener('click', () => { renderSlide(Number(b.dataset.slide)); resetAuto(); }));
+      document.getElementById('prevSlideBtn').addEventListener('click', () => { renderSlide(current - 1); resetAuto(); });
+      document.getElementById('nextSlideBtn').addEventListener('click', () => { renderSlide(current + 1); resetAuto(); });
 
       window.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft') renderSlide(current - 1);
-        if (e.key === 'ArrowRight') renderSlide(current + 1);
+        if (e.key === 'ArrowLeft') { renderSlide(current - 1); resetAuto(); }
+        if (e.key === 'ArrowRight') { renderSlide(current + 1); resetAuto(); }
       });
+
+      // Smooth 5s Auto-Slide with pause-on-hover + subtle progress bar
+      const AUTO_MS = 5000;
+      const progEl = document.getElementById('stageProgress');
+      const cinemaEl = document.querySelector('.cinema-wrap');
+      let paused = false;
+      let elapsed = 0;
+      let lastTick = performance.now();
+
+      function resetAuto() {
+        elapsed = 0;
+        if (progEl) progEl.style.width = '0%';
+      }
+
+      if (cinemaEl) {
+        cinemaEl.addEventListener('mouseenter', () => { paused = true; });
+        cinemaEl.addEventListener('mouseleave', () => { paused = false; lastTick = performance.now(); });
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) lastTick = performance.now();
+      });
+
+      function tickAuto(now) {
+        const dt = Math.min(100, Math.max(0, now - lastTick));
+        lastTick = now;
+        if (!paused && !document.hidden) {
+          elapsed += dt;
+          if (progEl) progEl.style.width = Math.min(100, (elapsed / AUTO_MS) * 100).toFixed(2) + '%';
+          if (elapsed >= AUTO_MS) {
+            elapsed = 0;
+            renderSlide(current + 1);
+          }
+        }
+        requestAnimationFrame(tickAuto);
+      }
+      requestAnimationFrame(tickAuto);
 
       const screen = document.getElementById('stageScreen');
       screen.addEventListener('mousemove', e => {
