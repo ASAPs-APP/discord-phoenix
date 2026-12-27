@@ -644,10 +644,30 @@
       .stage-nav-arrow.next { right: 10px; }
     }
     @media (max-width: 680px) {
-      .floating-auth { top: 14px; right: 12px; }
+      .floating-auth { top: 60px; right: 10px; }
       .nav-user span { display: none; }
-      .nav-user { padding: 7px; }
+      .nav-user { padding: 6px; }
       .nav-user.logged { padding: 4px; }
+      .cinema-wrap { gap: 12px; }
+      .cinema-eyebrow { font-size: 10px; }
+      .cinema-heading { font-size: 24px; }
+      .cinema-sub { font-size: 12px; padding: 0 6px; }
+      .stage-screen { border-radius: 16px; }
+      .stage-nav-arrow { width: 30px; height: 30px; }
+      .stage-nav-arrow svg { width: 15px; height: 15px; }
+      .stage-nav-arrow.prev { left: 6px; }
+      .stage-nav-arrow.next { right: 6px; }
+      .stage-dock { max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; }
+      .stage-dock::-webkit-scrollbar { display: none; }
+      .stage-bar { padding: 15px 16px; border-radius: 18px; gap: 12px; }
+      .stage-title { font-size: 20px; }
+      .stage-desc { font-size: 13px; }
+      .chip { font-size: 11.2px; padding: 4px 9px; }
+      .stage-cta-col { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+      .stage-cta-row { width: 100%; }
+      .stage-btn { flex: 1; padding: 11px 16px; font-size: 13.5px; }
+      .stage-share-btn { height: 42px; padding: 0 12px; font-size: 12.5px; }
+      .stage-counter { text-align: center; }
     }
   </style>
 </head>
@@ -1055,6 +1075,27 @@
       screen.addEventListener('mouseleave', () => {
         screen.style.transform = 'rotateX(0deg) rotateY(0deg)';
       });
+
+      // Touch swipe left/right support for mobile phones
+      let touchStartX = 0;
+      let touchStartY = 0;
+      screen.addEventListener('touchstart', e => {
+        if (!e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        paused = true;
+      }, { passive: true });
+      screen.addEventListener('touchend', e => {
+        paused = false;
+        lastTick = performance.now();
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          renderSlide(dx < 0 ? current + 1 : current - 1);
+          resetAuto();
+        }
+      }, { passive: true });
 
       window.addEventListener('storage', () => renderSlide(current));
       new MutationObserver(() => renderSlide(current)).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
