@@ -723,6 +723,20 @@
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
 
+    /* Ultra-Clean Borderless UI Mode across Home, Download & Bot pages */
+    .floating-nav, .floating-auth, .nav-user, .user-dropdown-card, .user-dd-ic,
+    .asaps-lang-card, .asaps-ws-card, .asaps-ws-acct, .asaps-ws-seg, .asaps-ws-btn-primary,
+    .stage-dock, .dock-indicator, .stage-screen, .stage-bar, .stage-nav-arrow, .stage-share-btn,
+    .stage-pill, .chip, .sponsor-link, .nav-liquid-pill,
+    .card, .cmd-box, .status-pill, .btn, .pill, .panel-card, .panel-section, .modal-card, .profile-card,
+    .unsaved-bar, .toast, .cselect-btn, .cselect-menu, .tab {
+      border-color: transparent !important;
+    }
+    .stage-dock.is-dragging .dock-indicator,
+    .floating-nav .nav-links.is-dragging .nav-liquid-pill {
+      border-color: rgba(255, 255, 255, 0.45) !important;
+    }
+
     /* Global Smooth Motion System across Home, Download & Bot pages */
     html { scroll-behavior: smooth; }
     body {
