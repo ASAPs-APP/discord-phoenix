@@ -525,9 +525,11 @@
     .asaps-lang-check { opacity: 0; color: #818cf8; flex-shrink: 0; }
     .asaps-lang-opt.active .asaps-lang-check { opacity: 1; }
 
-    /* Draggable Liquid Glass Bubble on Top Floating Navbar (all pages) */
+    /* Draggable iOS 26 Liquid Glass Magnifying Lens Bubble on Top Floating Navbar (all pages) */
+    .floating-nav { overflow: visible !important; }
     .floating-nav .nav-links {
       position: relative;
+      overflow: visible !important;
       touch-action: none;
     }
     .floating-nav .nav-links .nav-link {
@@ -556,21 +558,40 @@
       transition:
         transform 0.52s cubic-bezier(0.34, 1.48, 0.64, 1),
         width 0.46s cubic-bezier(0.34, 1.38, 0.64, 1),
+        background 0.2s ease,
+        border-color 0.2s ease,
         box-shadow 0.24s ease;
       will-change: transform, width;
     }
     html[data-theme="light"] .nav-liquid-pill {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(224, 231, 255, 0.72) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(224, 231, 255, 0.72) 100%);
       border-color: rgba(99, 102, 241, 0.28);
       box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.26), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
     }
     .floating-nav .nav-links.is-dragging { cursor: grabbing; }
     .floating-nav .nav-links.is-dragging .nav-liquid-pill {
-      transition: width 0.14s ease, box-shadow 0.18s ease;
+      z-index: 12;
+      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.28) 0%, rgba(165, 180, 252, 0.1) 45%, rgba(56, 189, 248, 0.12) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.64);
+      backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
+      -webkit-backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
+      transition: width 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
       box-shadow:
-        0 0 24px -2px rgba(129, 140, 248, 0.85),
-        inset 0 2px 2px rgba(255, 255, 255, 0.55),
-        inset 0 -2px 5px rgba(56, 189, 248, 0.35);
+        0 14px 32px -6px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(125, 211, 252, 0.35),
+        inset 0 2.5px 3px rgba(255, 255, 255, 0.78),
+        inset 0 -3px 6px rgba(125, 211, 252, 0.42),
+        inset 2px 0 4px rgba(167, 139, 250, 0.35),
+        inset -2px 0 4px rgba(56, 189, 248, 0.35);
+    }
+    html[data-theme="light"] .floating-nav .nav-links.is-dragging .nav-liquid-pill {
+      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.68) 0%, rgba(224, 242, 254, 0.26) 55%, rgba(199, 210, 254, 0.28) 100%);
+      border-color: rgba(255, 255, 255, 0.94);
+      box-shadow:
+        0 12px 28px -6px rgba(15, 23, 42, 0.22),
+        0 0 0 1px rgba(99, 102, 241, 0.22),
+        inset 0 2.5px 3px rgba(255, 255, 255, 0.98),
+        inset 0 -3px 6px rgba(147, 197, 253, 0.55);
     }
 
     /* Website Settings Modal */
@@ -1105,13 +1126,18 @@
       const relX = e.clientX - rect.left;
       hoveredItem = closestItem(relX);
       const w = hoveredItem.offsetWidth;
-      const left = Math.max(0, Math.min(rect.width - w, relX - w / 2));
-      const stretch = Math.min(0.24, Math.abs(vx) * 0.14);
-      const sx = (1.05 + stretch).toFixed(3);
-      const sy = (1.1 - stretch * 0.45).toFixed(3);
+      const rawLeft = relX - w / 2;
+      const maxL = rect.width - w;
+      let elasticLeft = rawLeft;
+      if (rawLeft < 0) elasticLeft = -Math.min(26, -rawLeft * 0.36);
+      else if (rawLeft > maxL) elasticLeft = maxL + Math.min(26, (rawLeft - maxL) * 0.36);
+
+      const stretch = Math.min(0.28, Math.abs(vx) * 0.16);
+      const sx = (1.22 + stretch).toFixed(3);
+      const sy = (1.56 - stretch * 0.45).toFixed(3);
 
       pill.style.width = w + 'px';
-      pill.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+      pill.style.transform = `translate3d(${elasticLeft.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
     });
 
     function finishDrag(e) {
