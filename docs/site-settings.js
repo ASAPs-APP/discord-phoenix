@@ -571,27 +571,27 @@
     .floating-nav .nav-links.is-dragging { cursor: grabbing; }
     .floating-nav .nav-links.is-dragging .nav-liquid-pill {
       z-index: 12;
-      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.28) 0%, rgba(165, 180, 252, 0.1) 45%, rgba(56, 189, 248, 0.12) 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.64);
-      backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
-      -webkit-backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
-      transition: width 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(125, 211, 252, 0.09) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.68);
+      backdrop-filter: brightness(1.12) contrast(1.05);
+      -webkit-backdrop-filter: brightness(1.12) contrast(1.05);
+      transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
       box-shadow:
-        0 14px 32px -6px rgba(0, 0, 0, 0.55),
-        0 0 0 1px rgba(125, 211, 252, 0.35),
-        inset 0 2.5px 3px rgba(255, 255, 255, 0.78),
-        inset 0 -3px 6px rgba(125, 211, 252, 0.42),
-        inset 2px 0 4px rgba(167, 139, 250, 0.35),
-        inset -2px 0 4px rgba(56, 189, 248, 0.35);
+        0 12px 28px -6px rgba(0, 0, 0, 0.48),
+        0 0 0 1px rgba(125, 211, 252, 0.28),
+        inset 0 2px 2px rgba(255, 255, 255, 0.72),
+        inset 0 -2.5px 4px rgba(125, 211, 252, 0.35);
     }
     html[data-theme="light"] .floating-nav .nav-links.is-dragging .nav-liquid-pill {
-      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.68) 0%, rgba(224, 242, 254, 0.26) 55%, rgba(199, 210, 254, 0.28) 100%);
-      border-color: rgba(255, 255, 255, 0.94);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(191, 219, 254, 0.18) 100%);
+      border-color: rgba(255, 255, 255, 0.95);
+      backdrop-filter: brightness(1.06) contrast(1.04);
+      -webkit-backdrop-filter: brightness(1.06) contrast(1.04);
       box-shadow:
-        0 12px 28px -6px rgba(15, 23, 42, 0.22),
-        0 0 0 1px rgba(99, 102, 241, 0.22),
-        inset 0 2.5px 3px rgba(255, 255, 255, 0.98),
-        inset 0 -3px 6px rgba(147, 197, 253, 0.55);
+        0 10px 24px -6px rgba(15, 23, 42, 0.18),
+        0 0 0 1px rgba(99, 102, 241, 0.2),
+        inset 0 2px 2px rgba(255, 255, 255, 0.96),
+        inset 0 -2.5px 4px rgba(147, 197, 253, 0.45);
     }
 
     /* Website Settings Modal */
@@ -1083,9 +1083,10 @@
     let dragging = false;
     let moved = false;
     let startX = 0;
-    let lastX = 0;
-    let lastT = 0;
-    let hoveredItem = null;
+    let curX = 0, tgtX = 0;
+    let curW = 64, tgtW = 64;
+    let curSx = 1, curSy = 1;
+    let rafId = 0;
 
     function closestItem(relX) {
       let best = items[0];
@@ -1098,14 +1099,29 @@
       return best;
     }
 
+    function tickNav() {
+      if (!dragging || !moved) { rafId = 0; return; }
+      const dx = tgtX - curX;
+      curX += dx * 0.28;
+      curW += (tgtW - curW) * 0.22;
+      const velStretch = Math.min(0.22, Math.abs(dx) * 0.006);
+      curSx += ((1.18 + velStretch) - curSx) * 0.24;
+      curSy += ((1.48 - velStretch * 0.35) - curSy) * 0.24;
+      pill.style.width = curW.toFixed(1) + 'px';
+      pill.style.transform = `translate3d(${curX.toFixed(2)}px, 0, 0) scale(${curSx.toFixed(3)}, ${curSy.toFixed(3)})`;
+      rafId = requestAnimationFrame(tickNav);
+    }
+
     navLinks.addEventListener('pointerdown', e => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       dragging = true;
       moved = false;
       startX = e.clientX;
-      lastX = e.clientX;
-      lastT = performance.now();
-      hoveredItem = getActiveItem();
+      const active = getActiveItem();
+      curX = active ? active.offsetLeft : 0;
+      curW = active ? active.offsetWidth : 64;
+      tgtX = curX; tgtW = curW;
+      curSx = 1; curSy = 1;
     });
 
     navLinks.addEventListener('pointermove', e => {
@@ -1114,30 +1130,19 @@
         moved = true;
         navLinks.classList.add('is-dragging');
         try { navLinks.setPointerCapture(e.pointerId); } catch {}
+        if (!rafId) rafId = requestAnimationFrame(tickNav);
       }
       if (!moved) return;
-      const now = performance.now();
-      const dt = Math.max(8, now - lastT);
-      const vx = (e.clientX - lastX) / dt;
-      lastX = e.clientX;
-      lastT = now;
 
       const rect = navLinks.getBoundingClientRect();
       const relX = e.clientX - rect.left;
-      hoveredItem = closestItem(relX);
-      const w = hoveredItem.offsetWidth;
-      const rawLeft = relX - w / 2;
-      const maxL = rect.width - w;
-      let elasticLeft = rawLeft;
-      if (rawLeft < 0) elasticLeft = -Math.min(26, -rawLeft * 0.36);
-      else if (rawLeft > maxL) elasticLeft = maxL + Math.min(26, (rawLeft - maxL) * 0.36);
-
-      const stretch = Math.min(0.28, Math.abs(vx) * 0.16);
-      const sx = (1.22 + stretch).toFixed(3);
-      const sy = (1.56 - stretch * 0.45).toFixed(3);
-
-      pill.style.width = w + 'px';
-      pill.style.transform = `translate3d(${elasticLeft.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+      const hovered = closestItem(relX);
+      tgtW = hovered.offsetWidth;
+      const rawLeft = relX - tgtW / 2;
+      const maxL = rect.width - tgtW;
+      if (rawLeft < 0) tgtX = -Math.min(24, -rawLeft * 0.32);
+      else if (rawLeft > maxL) tgtX = maxL + Math.min(24, (rawLeft - maxL) * 0.32);
+      else tgtX = rawLeft;
     });
 
     function finishDrag(e) {
@@ -1145,6 +1150,7 @@
       const wasDrag = moved;
       dragging = false;
       moved = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       navLinks.classList.remove('is-dragging');
       if (wasDrag) {
         try { navLinks.releasePointerCapture(e.pointerId); } catch {}
