@@ -534,6 +534,59 @@
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
 
+    /* Global Smooth Motion System across Home, Download & Bot pages */
+    html { scroll-behavior: smooth; }
+    body {
+      transition: background-color 0.38s ease, color 0.32s ease;
+    }
+    @keyframes asapsSmoothEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .cinema-wrap, .page, .site-footer {
+      animation: asapsSmoothEnter 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .site-footer { animation-delay: 0.1s; }
+    .btn, .stage-btn, .stage-share-btn, .stage-nav-arrow, .nav-link, .tab, .dock-btn, .asaps-quick-btn, .sponsor-link, .user-dd-item {
+      transition:
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.24s ease,
+        background-color 0.24s ease,
+        border-color 0.24s ease,
+        box-shadow 0.26s ease,
+        color 0.22s ease,
+        opacity 0.22s ease;
+    }
+    .btn:active, .stage-btn:active, .stage-share-btn:active, .dock-btn:active, .tab:active, .asaps-quick-btn:active, .sponsor-link:active {
+      transform: scale(0.965) !important;
+    }
+    .card, .stage-bar, .stage-dock, .cmd-box, .panel-card, .modal-card, .profile-card, .asaps-ws-card {
+      transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.32s ease,
+        background-color 0.32s ease,
+        border-color 0.28s ease,
+        box-shadow 0.32s ease;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .panel-overlay, .modal-overlay, .profile-overlay, .asaps-ws-overlay {
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .panel-overlay:not(.open) .panel-card,
+    .profile-overlay:not(.open) .profile-card,
+    .asaps-ws-overlay:not(.open) .asaps-ws-card {
+      transform: translateY(10px) scale(0.97);
+    }
+    .panel-overlay.open .panel-card,
+    .profile-overlay.open .profile-card,
+    .asaps-ws-overlay.open .asaps-ws-card {
+      transform: translateY(0) scale(1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cinema-wrap, .page, .site-footer { animation: none !important; }
+    }
+
     /* Fluid Responsive Layout: Smoothly animate navbar & profile pill collapse on resize */
     .floating-nav, .floating-auth, .nav-user, .nav-link, .asaps-quick-btn {
       transition:
