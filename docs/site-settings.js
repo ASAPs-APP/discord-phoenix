@@ -525,6 +525,54 @@
     .asaps-lang-check { opacity: 0; color: #818cf8; flex-shrink: 0; }
     .asaps-lang-opt.active .asaps-lang-check { opacity: 1; }
 
+    /* Draggable Liquid Glass Bubble on Top Floating Navbar (all pages) */
+    .floating-nav .nav-links {
+      position: relative;
+      touch-action: none;
+    }
+    .floating-nav .nav-links .nav-link {
+      position: relative;
+      z-index: 1;
+    }
+    .floating-nav .nav-links.has-liquid .nav-link.active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .nav-liquid-pill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(129, 140, 248, 0.18) 60%, rgba(56, 189, 248, 0.12) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 4px 16px -4px rgba(88, 101, 242, 0.45),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
+        inset 0 -1.5px 3px rgba(88, 101, 242, 0.25);
+      pointer-events: none;
+      z-index: 0;
+      transform-origin: center center;
+      transition:
+        transform 0.52s cubic-bezier(0.34, 1.48, 0.64, 1),
+        width 0.46s cubic-bezier(0.34, 1.38, 0.64, 1),
+        box-shadow 0.24s ease;
+      will-change: transform, width;
+    }
+    html[data-theme="light"] .nav-liquid-pill {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(224, 231, 255, 0.72) 100%);
+      border-color: rgba(99, 102, 241, 0.28);
+      box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.26), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+    }
+    .floating-nav .nav-links.is-dragging { cursor: grabbing; }
+    .floating-nav .nav-links.is-dragging .nav-liquid-pill {
+      transition: width 0.14s ease, box-shadow 0.18s ease;
+      box-shadow:
+        0 0 24px -2px rgba(129, 140, 248, 0.85),
+        inset 0 2px 2px rgba(255, 255, 255, 0.55),
+        inset 0 -2px 5px rgba(56, 189, 248, 0.35);
+    }
+
     /* Website Settings Modal */
     .asaps-ws-overlay {
       position: fixed;
@@ -989,10 +1037,124 @@
     syncQuickButtons();
   }
 
+  function mountLiquidNavbar() {
+    const navLinks = document.querySelector('.floating-nav .nav-links');
+    if (!navLinks || navLinks.querySelector('.nav-liquid-pill')) return;
+    const items = Array.from(navLinks.querySelectorAll('.nav-link'));
+    if (items.length < 2) return;
+
+    const pill = document.createElement('div');
+    pill.className = 'nav-liquid-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    navLinks.insertBefore(pill, navLinks.firstChild);
+    navLinks.classList.add('has-liquid');
+
+    function getActiveItem() {
+      return navLinks.querySelector('.nav-link.active') || items[0];
+    }
+
+    function snapTo(el) {
+      if (!el) return;
+      pill.style.width = el.offsetWidth + 'px';
+      pill.style.transform = `translate3d(${el.offsetLeft}px, 0, 0) scale(1, 1)`;
+    }
+
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let hoveredItem = null;
+
+    function closestItem(relX) {
+      let best = items[0];
+      let bestD = Infinity;
+      for (const it of items) {
+        const c = it.offsetLeft + it.offsetWidth / 2;
+        const d = Math.abs(relX - c);
+        if (d < bestD) { bestD = d; best = it; }
+      }
+      return best;
+    }
+
+    navLinks.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      lastX = e.clientX;
+      lastT = performance.now();
+      hoveredItem = getActiveItem();
+      navLinks.classList.add('is-dragging');
+      try { navLinks.setPointerCapture(e.pointerId); } catch {}
+      const w = hoveredItem.offsetWidth;
+      const rect = navLinks.getBoundingClientRect();
+      const left = Math.max(0, Math.min(rect.width - w, e.clientX - rect.left - w / 2));
+      pill.style.width = w + 'px';
+      pill.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0) scale(1.06, 1.1)`;
+    });
+
+    navLinks.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      if (Math.abs(e.clientX - startX) > 6) moved = true;
+      const now = performance.now();
+      const dt = Math.max(8, now - lastT);
+      const vx = (e.clientX - lastX) / dt;
+      lastX = e.clientX;
+      lastT = now;
+
+      const rect = navLinks.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      hoveredItem = closestItem(relX);
+      const w = hoveredItem.offsetWidth;
+      const left = Math.max(0, Math.min(rect.width - w, relX - w / 2));
+      const stretch = Math.min(0.24, Math.abs(vx) * 0.14);
+      const sx = (1.05 + stretch).toFixed(3);
+      const sy = (1.1 - stretch * 0.45).toFixed(3);
+
+      pill.style.width = w + 'px';
+      pill.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+    });
+
+    function finishDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      navLinks.classList.remove('is-dragging');
+      try { navLinks.releasePointerCapture(e.pointerId); } catch {}
+      const rect = navLinks.getBoundingClientRect();
+      const target = closestItem(e.clientX - rect.left);
+      snapTo(target);
+      if (moved && target && !target.classList.contains('active')) {
+        setTimeout(() => {
+          if (target.tagName === 'A' && target.getAttribute('href')) {
+            target.click();
+          } else {
+            target.click();
+          }
+        }, 160);
+      }
+    }
+
+    navLinks.addEventListener('pointerup', finishDrag);
+    navLinks.addEventListener('pointercancel', () => {
+      dragging = false;
+      navLinks.classList.remove('is-dragging');
+      snapTo(getActiveItem());
+    });
+
+    // Keep liquid pill synced on language switch, resize, or active class change
+    window.addEventListener('resize', () => snapTo(getActiveItem()));
+    new MutationObserver(() => requestAnimationFrame(() => snapTo(getActiveItem())))
+      .observe(navLinks, { subtree: true, attributes: true, attributeFilter: ['class'], characterData: true, childList: true });
+    requestAnimationFrame(() => snapTo(getActiveItem()));
+    setTimeout(() => snapTo(getActiveItem()), 260);
+  }
+
   function initOnReady() {
     mountQuickControls();
     applyLanguage(current.lang);
     syncQuickButtons();
+    mountLiquidNavbar();
   }
 
   if (document.readyState === 'loading') {
