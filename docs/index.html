@@ -931,6 +931,10 @@
             ? 'รวมแอป Windows และบอท Discord ออนไลน์ 24 ชม.'
             : 'Lightweight Windows builds & 24/7 Discord automation';
         }
+        const shEl = document.getElementById('stageShareText');
+        if (shEl) shEl.textContent = lang === 'th' ? 'แชร์' : 'Share';
+        const spEl = document.getElementById('sponsorLinkText');
+        if (spEl) spEl.textContent = lang === 'th' ? 'สนับสนุน & ลงโฆษณากับ ASAPs' : 'Sponsor & Partner with ASAPs';
         titleEl.textContent = copy.title;
         pillEl.textContent = copy.pill();
         pillEl.className = 'stage-pill' + (slide.pillGreen ? ' green' : '');
