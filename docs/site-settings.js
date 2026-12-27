@@ -1085,18 +1085,16 @@
       lastX = e.clientX;
       lastT = performance.now();
       hoveredItem = getActiveItem();
-      navLinks.classList.add('is-dragging');
-      try { navLinks.setPointerCapture(e.pointerId); } catch {}
-      const w = hoveredItem.offsetWidth;
-      const rect = navLinks.getBoundingClientRect();
-      const left = Math.max(0, Math.min(rect.width - w, e.clientX - rect.left - w / 2));
-      pill.style.width = w + 'px';
-      pill.style.transform = `translate3d(${left.toFixed(1)}px, 0, 0) scale(1.06, 1.1)`;
     });
 
     navLinks.addEventListener('pointermove', e => {
       if (!dragging) return;
-      if (Math.abs(e.clientX - startX) > 6) moved = true;
+      if (!moved && Math.abs(e.clientX - startX) > 6) {
+        moved = true;
+        navLinks.classList.add('is-dragging');
+        try { navLinks.setPointerCapture(e.pointerId); } catch {}
+      }
+      if (!moved) return;
       const now = performance.now();
       const dt = Math.max(8, now - lastT);
       const vx = (e.clientX - lastX) / dt;
@@ -1118,20 +1116,18 @@
 
     function finishDrag(e) {
       if (!dragging) return;
+      const wasDrag = moved;
       dragging = false;
+      moved = false;
       navLinks.classList.remove('is-dragging');
-      try { navLinks.releasePointerCapture(e.pointerId); } catch {}
-      const rect = navLinks.getBoundingClientRect();
-      const target = closestItem(e.clientX - rect.left);
-      snapTo(target);
-      if (moved && target && !target.classList.contains('active')) {
-        setTimeout(() => {
-          if (target.tagName === 'A' && target.getAttribute('href')) {
-            target.click();
-          } else {
-            target.click();
-          }
-        }, 160);
+      if (wasDrag) {
+        try { navLinks.releasePointerCapture(e.pointerId); } catch {}
+        const rect = navLinks.getBoundingClientRect();
+        const target = closestItem(e.clientX - rect.left);
+        snapTo(target);
+        if (target && !target.classList.contains('active')) {
+          setTimeout(() => target.click(), 160);
+        }
       }
     }
 
