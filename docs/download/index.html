@@ -1120,13 +1120,13 @@
 
       function openTerms(downloadUrl) {
         pendingDownloadUrl = downloadUrl || null;
-        let isTh = false;
-        try { isTh = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null')?.lang === 'th'; } catch {}
+        let lang = 'en';
+        try { lang = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null')?.lang || 'en'; } catch {}
         if (pendingDownloadUrl) {
-          btnOkLabel.textContent = isTh ? 'ยอมรับและดาวน์โหลด' : 'Accept & Download';
+          btnOkLabel.textContent = lang === 'th' ? 'ยอมรับและดาวน์โหลด' : (lang === 'zh' ? '同意并下载' : 'Accept & Download');
           btnCancel.hidden = false;
         } else {
-          btnOkLabel.textContent = isTh ? 'เข้าใจแล้ว' : 'I Understand';
+          btnOkLabel.textContent = lang === 'th' ? 'เข้าใจแล้ว' : (lang === 'zh' ? '我知道了' : 'I Understand');
           btnCancel.hidden = true;
         }
         modal.classList.add('open');
