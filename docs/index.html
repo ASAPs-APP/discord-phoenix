@@ -204,34 +204,51 @@
     }
     html[data-theme="light"] .cinema-eyebrow { color: #4338ca; }
 
-    /* 1. Studio Channel Switcher Dock (Ultra-Compact + Smooth Sliding Pill) */
+    /* 1. Studio Channel Switcher Dock (Draggable Liquid Glass Bubble) */
     .stage-dock {
       position: relative;
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      padding: 2px;
+      padding: 3px;
       border-radius: 999px;
-      background: rgba(16, 19, 30, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.085);
+      background: rgba(16, 19, 30, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       backdrop-filter: blur(18px);
-      box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       max-width: 100%;
       overflow: hidden;
+      touch-action: none;
+      cursor: grab;
     }
+    .stage-dock.is-dragging { cursor: grabbing; }
     .dock-indicator {
       position: absolute;
-      top: 2px;
-      bottom: 2px;
+      top: 3px;
+      bottom: 3px;
       left: 0;
       border-radius: 999px;
-      background: rgba(88, 101, 242, 0.24);
-      border: 1px solid rgba(129, 140, 248, 0.45);
-      box-shadow: 0 0 14px -4px rgba(99, 102, 241, 0.7);
+      background: linear-gradient(180deg, rgba(129, 140, 248, 0.34) 0%, rgba(88, 101, 242, 0.22) 55%, rgba(56, 189, 248, 0.16) 100%);
+      border: 1px solid rgba(165, 180, 252, 0.52);
+      box-shadow:
+        0 0 18px -4px rgba(99, 102, 241, 0.78),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+        inset 0 -2px 4px rgba(88, 101, 242, 0.3);
       pointer-events: none;
       z-index: 0;
-      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), width 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+      transition:
+        transform 0.52s cubic-bezier(0.34, 1.48, 0.64, 1),
+        width 0.46s cubic-bezier(0.34, 1.38, 0.64, 1),
+        box-shadow 0.25s ease;
       will-change: transform, width;
+    }
+    .stage-dock.is-dragging .dock-indicator {
+      transition: width 0.16s ease, box-shadow 0.18s ease;
+      box-shadow:
+        0 0 26px -2px rgba(129, 140, 248, 0.95),
+        inset 0 2px 2px rgba(255, 255, 255, 0.58),
+        inset 0 -2px 6px rgba(56, 189, 248, 0.38);
     }
     .dock-btn {
       position: relative;
@@ -969,8 +986,99 @@
         const btn = dockBtns[idx];
         if (!btn || !dockIndicator) return;
         dockIndicator.style.width = btn.offsetWidth + 'px';
-        dockIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+        dockIndicator.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0) scale(1, 1)`;
       }
+
+      // Draggable Liquid Glass Bubble physics on #stageDock (Mouse + Touch)
+      (function initLiquidDockDrag() {
+        const dock = document.getElementById('stageDock');
+        if (!dock || !dockIndicator) return;
+        let dragging = false;
+        let moved = false;
+        let startX = 0;
+        let lastX = 0;
+        let lastT = 0;
+        let pillW = 80;
+
+        function getClosestIndex(centerX) {
+          let best = current;
+          let bestDist = Infinity;
+          dockBtns.forEach((b, i) => {
+            const c = b.offsetLeft + b.offsetWidth / 2;
+            const d = Math.abs(centerX - c);
+            if (d < bestDist) { bestDist = d; best = i; }
+          });
+          return best;
+        }
+
+        dock.addEventListener('pointerdown', e => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          dragging = true;
+          moved = false;
+          startX = e.clientX;
+          lastX = e.clientX;
+          lastT = performance.now();
+          const activeBtn = dockBtns[current];
+          pillW = activeBtn ? activeBtn.offsetWidth : 90;
+          dock.classList.add('is-dragging');
+          try { dock.setPointerCapture(e.pointerId); } catch {}
+          paused = true;
+          const rect = dock.getBoundingClientRect();
+          const localX = Math.max(3, Math.min(rect.width - pillW - 3, e.clientX - rect.left - pillW / 2));
+          dockIndicator.style.width = pillW + 'px';
+          dockIndicator.style.transform = `translate3d(${localX.toFixed(1)}px, 0, 0) scale(1.06, 1.09)`;
+        });
+
+        dock.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          if (Math.abs(e.clientX - startX) > 4) moved = true;
+          const now = performance.now();
+          const dt = Math.max(8, now - lastT);
+          const vx = (e.clientX - lastX) / dt; // px/ms
+          lastX = e.clientX;
+          lastT = now;
+
+          const rect = dock.getBoundingClientRect();
+          const relX = e.clientX - rect.left;
+          const idx = getClosestIndex(relX);
+          const targetBtn = dockBtns[idx];
+          if (targetBtn) pillW = targetBtn.offsetWidth;
+
+          const clampedLeft = Math.max(3, Math.min(rect.width - pillW - 3, relX - pillW / 2));
+          const stretch = Math.min(0.24, Math.abs(vx) * 0.14);
+          const sx = (1.05 + stretch).toFixed(3);
+          const sy = (1.08 - stretch * 0.45).toFixed(3);
+
+          dockIndicator.style.width = pillW + 'px';
+          dockIndicator.style.transform = `translate3d(${clampedLeft.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+
+          if (moved && idx !== current) {
+            renderSlide(idx);
+            resetAuto();
+          }
+        });
+
+        function endDrag(e) {
+          if (!dragging) return;
+          dragging = false;
+          dock.classList.remove('is-dragging');
+          paused = false;
+          lastTick = performance.now();
+          try { dock.releasePointerCapture(e.pointerId); } catch {}
+          const rect = dock.getBoundingClientRect();
+          const idx = getClosestIndex(e.clientX - rect.left);
+          if (idx !== current) {
+            renderSlide(idx);
+            resetAuto();
+          } else {
+            moveDockIndicator(current);
+          }
+          setTimeout(() => { moved = false; }, 50);
+        }
+
+        dock.addEventListener('pointerup', endDrag);
+        dock.addEventListener('pointercancel', endDrag);
+      })();
 
       function applyBarCopy(slide, lang) {
         const copy = slide[lang] || slide.en;
