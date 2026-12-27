@@ -854,6 +854,13 @@
             desc: 'Discord สำหรับ Windows ที่เบา เปิดไว ลื่นกว่าเดิม และอัปเดตอัตโนมัติผ่าน ASAPs Launcher',
             chips: ['เบาและลื่นกว่าเดิม', 'อัปเดตอัตโนมัติ', 'ไม่มีโฆษณา'],
             cta: 'ไปหน้าดาวน์โหลด'
+          },
+          zh: {
+            title: 'Discord Phoenix',
+            pill: () => `Windows x64 · ${latestTag}`,
+            desc: '由 ASAPs Launcher 驱动的轻量级 Windows Discord 客户端，启动更快、静默自动更新、无广告。',
+            chips: ['轻量低内存', '自动更新', '零广告'],
+            cta: '前往下载'
           }
         },
         {
@@ -873,6 +880,13 @@
             desc: 'บอทจัดการเซิร์ฟเวอร์ครบวงจร ยินดีต้อนรับ ยืนยันตัวตน กดรับยศ ตั๋วซัพพอร์ต และประกาศอัปเดตอัตโนมัติ',
             chips: ['แบนเนอร์ GIF คมชัด', 'ล็อกอินคุมผ่านเว็บ', 'ซิงก์แผงอัตโนมัติ'],
             cta: 'ไปหน้าจัดการบอท'
+          },
+          zh: {
+            title: 'ASAPs Discord Bot',
+            pill: () => '24/7 云端在线 · 网页控制',
+            desc: '一站式服务器管理机器人，通过网页轻松配置欢迎卡片、验证系统、按钮身份组、支持工单与自动更新通知。',
+            chips: ['高清 3D 横幅', 'Discord 网页登录', '面板原地自动同步'],
+            cta: '打开机器人面板'
           }
         },
         {
@@ -892,6 +906,13 @@
             desc: 'ระบบตรวจลายเซ็น SHA-256 ซ่อมไฟล์อัตโนมัติ พร้อมตัวติดตั้งแยก Discord Phoenix 2 สำหรับเปิดเล่น 2 บัญชีพร้อมกัน',
             chips: ['ตรวจลายเซ็น SHA-256', 'ซ่อมไฟล์อัตโนมัติ', 'เปิด 2 บัญชีพร้อมกัน'],
             cta: 'ดาวน์โหลด'
+          },
+          zh: {
+            title: 'ASAPs Shield & Phoenix 2',
+            pill: () => '内置防护 · SHA-256',
+            desc: '内置 SHA-256 文件完整性校验与自动修复，并附带 Discord Phoenix 2 支持双账号同时在线。',
+            chips: ['SHA-256 校验', '自动修复', '支持双账号'],
+            cta: '立即获取'
           }
         },
         {
@@ -911,6 +932,13 @@
             desc: 'ศูนย์รวมดาวน์โหลด Discord Phoenix ล็อกอินด้วย Discord ปรับธีมมืด/สว่าง และควบคุมบอทตลอด 24 ชม. ในที่เดียว',
             chips: ['ล็อกอินด้วย Discord', 'โหมดมืด / สว่าง', 'คุมบอทผ่านเว็บ'],
             cta: 'ไปหน้าดาวน์โหลด'
+          },
+          zh: {
+            title: 'ASAPsAPP 官方网站',
+            pill: () => '官方门户 · 多语言',
+            desc: '集 Discord Phoenix 下载、Discord OAuth2 登录、深浅色主题切换及 24/7 机器人控制面板于一体。',
+            chips: ['Discord 一键登录', '深色 / 浅色模式', '实时机器人控制'],
+            cta: '前往下载'
           }
         }
       ];
@@ -918,7 +946,7 @@
       function getLang() {
         try {
           const s = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null');
-          if (s && s.lang === 'th') return 'th';
+          if (s && (s.lang === 'th' || s.lang === 'zh')) return s.lang;
         } catch {}
         return 'en';
       }
@@ -949,12 +977,12 @@
         if (cinemaSubEl) {
           cinemaSubEl.textContent = lang === 'th'
             ? 'รวมแอป Windows และบอท Discord ออนไลน์ 24 ชม.'
-            : 'Lightweight Windows builds & 24/7 Discord automation';
+            : (lang === 'zh' ? '轻量级 Windows 客户端与 24/7 Discord 自动化' : 'Lightweight Windows builds & 24/7 Discord automation');
         }
         const shEl = document.getElementById('stageShareText');
-        if (shEl) shEl.textContent = lang === 'th' ? 'แชร์' : 'Share';
+        if (shEl) shEl.textContent = lang === 'th' ? 'แชร์' : (lang === 'zh' ? '分享' : 'Share');
         const spEl = document.getElementById('sponsorLinkText');
-        if (spEl) spEl.textContent = lang === 'th' ? 'สนับสนุน & ลงโฆษณากับ ASAPs' : 'Sponsor & Partner with ASAPs';
+        if (spEl) spEl.textContent = lang === 'th' ? 'สนับสนุน & ลงโฆษณากับ ASAPs' : (lang === 'zh' ? '赞助与合作 ASAPs' : 'Sponsor & Partner with ASAPs');
         titleEl.textContent = copy.title;
         pillEl.textContent = copy.pill();
         pillEl.className = 'stage-pill' + (slide.pillGreen ? ' green' : '');
@@ -1121,8 +1149,8 @@
           try {
             await navigator.clipboard.writeText(url);
             if (shareTxt) {
-              shareTxt.textContent = lang === 'th' ? 'คัดลอกลิงก์แล้ว!' : 'Copied!';
-              setTimeout(() => { shareTxt.textContent = getLang() === 'th' ? 'แชร์' : 'Share'; }, 1800);
+              shareTxt.textContent = lang === 'th' ? 'คัดลอกลิงก์แล้ว!' : (lang === 'zh' ? '已复制链接!' : 'Copied!');
+              setTimeout(() => { const l = getLang(); shareTxt.textContent = l === 'th' ? 'แชร์' : (l === 'zh' ? '分享' : 'Share'); }, 1800);
             }
           } catch {}
         });
