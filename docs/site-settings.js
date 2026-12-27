@@ -534,17 +534,40 @@
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
 
-    /* Fluid Responsive Layout: Keep navbar centered, collapse profile pill to clean circular avatar on narrow screens */
+    /* Fluid Responsive Layout: Smoothly animate navbar & profile pill collapse on resize */
+    .floating-nav, .floating-auth, .nav-user, .nav-link, .asaps-quick-btn {
+      transition:
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        gap 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        right 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+    }
+    .nav-user span, .nav-brand span, .asaps-quick-btn[data-asaps-lang] span {
+      display: inline-block !important;
+      max-width: 180px;
+      opacity: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: middle;
+      transition:
+        max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease,
+        margin 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     @media (max-width: 1160px) {
-      .nav-user span { display: none !important; }
-      .nav-user { padding: 6px !important; }
-      .nav-user.logged { padding: 3px !important; }
+      .nav-user span { max-width: 0 !important; opacity: 0 !important; margin: 0 !important; }
+      .nav-user { gap: 0 !important; padding: 6px !important; }
+      .nav-user.logged { gap: 0 !important; padding: 3px !important; }
       .nav-user img { width: 24px !important; height: 24px !important; }
-      .asaps-quick-btn[data-asaps-lang] span { display: none !important; }
+      .asaps-quick-btn[data-asaps-lang] span { max-width: 0 !important; opacity: 0 !important; margin: 0 !important; }
+      .asaps-quick-btn[data-asaps-lang] { gap: 0 !important; }
     }
     @media (max-width: 820px) {
       .floating-nav {
-        width: auto !important;
         padding: 0 6px 0 12px !important;
         gap: 6px !important;
       }
@@ -554,7 +577,8 @@
     }
     @media (max-width: 640px) {
       html, body { overflow-x: hidden; }
-      .nav-brand span { display: none !important; }
+      .nav-brand span { max-width: 0 !important; opacity: 0 !important; margin: 0 !important; }
+      .nav-brand { gap: 0 !important; }
       .floating-nav {
         top: 12px !important;
         height: 44px !important;
