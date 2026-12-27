@@ -204,7 +204,7 @@
     }
     html[data-theme="light"] .cinema-eyebrow { color: #4338ca; }
 
-    /* 1. Studio Channel Switcher Dock (Draggable Liquid Glass Bubble) */
+    /* 1. Studio Channel Switcher Dock (iOS 26 Liquid Glass Magnifying Lens Bubble) */
     .stage-dock {
       position: relative;
       display: inline-flex;
@@ -213,13 +213,14 @@
       padding: 3px;
       border-radius: 999px;
       background: rgba(16, 19, 30, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       backdrop-filter: blur(18px);
-      box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       max-width: 100%;
-      overflow: hidden;
+      overflow: visible;
       touch-action: none;
       cursor: grab;
+      z-index: 15;
     }
     .stage-dock.is-dragging { cursor: grabbing; }
     .dock-indicator {
@@ -240,15 +241,34 @@
       transition:
         transform 0.52s cubic-bezier(0.34, 1.48, 0.64, 1),
         width 0.46s cubic-bezier(0.34, 1.38, 0.64, 1),
+        background 0.22s ease,
+        border-color 0.22s ease,
         box-shadow 0.25s ease;
       will-change: transform, width;
     }
     .stage-dock.is-dragging .dock-indicator {
-      transition: width 0.16s ease, box-shadow 0.18s ease;
+      z-index: 10;
+      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.28) 0%, rgba(165, 180, 252, 0.1) 45%, rgba(56, 189, 248, 0.12) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
+      -webkit-backdrop-filter: blur(1.5px) brightness(1.18) contrast(1.06) saturate(1.35);
+      transition: width 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
       box-shadow:
-        0 0 26px -2px rgba(129, 140, 248, 0.95),
-        inset 0 2px 2px rgba(255, 255, 255, 0.58),
-        inset 0 -2px 6px rgba(56, 189, 248, 0.38);
+        0 14px 32px -6px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(125, 211, 252, 0.35),
+        inset 0 2.5px 3px rgba(255, 255, 255, 0.78),
+        inset 0 -3px 6px rgba(125, 211, 252, 0.42),
+        inset 2px 0 4px rgba(167, 139, 250, 0.35),
+        inset -2px 0 4px rgba(56, 189, 248, 0.35);
+    }
+    html[data-theme="light"] .stage-dock.is-dragging .dock-indicator {
+      background: radial-gradient(120% 140% at 30% 18%, rgba(255, 255, 255, 0.65) 0%, rgba(224, 242, 254, 0.25) 55%, rgba(199, 210, 254, 0.28) 100%);
+      border-color: rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 12px 28px -6px rgba(15, 23, 42, 0.22),
+        0 0 0 1px rgba(99, 102, 241, 0.22),
+        inset 0 2.5px 3px rgba(255, 255, 255, 0.98),
+        inset 0 -3px 6px rgba(147, 197, 253, 0.55);
     }
     .dock-btn {
       position: relative;
@@ -1024,9 +1044,9 @@
           try { dock.setPointerCapture(e.pointerId); } catch {}
           paused = true;
           const rect = dock.getBoundingClientRect();
-          const localX = Math.max(3, Math.min(rect.width - pillW - 3, e.clientX - rect.left - pillW / 2));
+          const localX = Math.max(-14, Math.min(rect.width - pillW + 14, e.clientX - rect.left - pillW / 2));
           dockIndicator.style.width = pillW + 'px';
-          dockIndicator.style.transform = `translate3d(${localX.toFixed(1)}px, 0, 0) scale(1.06, 1.09)`;
+          dockIndicator.style.transform = `translate3d(${localX.toFixed(1)}px, 0, 0) scale(1.22, 1.56)`;
         });
 
         dock.addEventListener('pointermove', e => {
@@ -1044,13 +1064,20 @@
           const targetBtn = dockBtns[idx];
           if (targetBtn) pillW = targetBtn.offsetWidth;
 
-          const clampedLeft = Math.max(3, Math.min(rect.width - pillW - 3, relX - pillW / 2));
-          const stretch = Math.min(0.24, Math.abs(vx) * 0.14);
-          const sx = (1.05 + stretch).toFixed(3);
-          const sy = (1.08 - stretch * 0.45).toFixed(3);
+          // Rubber-band overscroll at left/right edges just like iOS Liquid Glass!
+          const rawLeft = relX - pillW / 2;
+          const minL = 3;
+          const maxL = rect.width - pillW - 3;
+          let elasticLeft = rawLeft;
+          if (rawLeft < minL) elasticLeft = minL - Math.min(26, (minL - rawLeft) * 0.36);
+          else if (rawLeft > maxL) elasticLeft = maxL + Math.min(26, (rawLeft - maxL) * 0.36);
+
+          const stretch = Math.min(0.28, Math.abs(vx) * 0.16);
+          const sx = (1.22 + stretch).toFixed(3);
+          const sy = (1.56 - stretch * 0.45).toFixed(3);
 
           dockIndicator.style.width = pillW + 'px';
-          dockIndicator.style.transform = `translate3d(${clampedLeft.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
+          dockIndicator.style.transform = `translate3d(${elasticLeft.toFixed(1)}px, 0, 0) scale(${sx}, ${sy})`;
 
           if (moved && idx !== current) {
             renderSlide(idx);
