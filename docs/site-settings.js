@@ -534,54 +534,47 @@
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
 
-    /* Fluid Responsive Layout: Tablet / Half-Screen Desktop (761px - 1140px) — zero overlap! */
-    @media (max-width: 1140px) and (min-width: 761px) {
-      .floating-nav {
-        left: 16px !important;
-        transform: none !important;
-        width: auto !important;
-        max-width: calc(100vw - 320px) !important;
-      }
-      body.splash-done .floating-nav { transform: none !important; }
-      #navUserName {
-        max-width: 110px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
+    /* Fluid Responsive Layout: Keep navbar centered, collapse profile pill to clean circular avatar on narrow screens */
+    @media (max-width: 1160px) {
+      .nav-user span { display: none !important; }
+      .nav-user { padding: 6px !important; }
+      .nav-user.logged { padding: 3px !important; }
+      .nav-user img { width: 24px !important; height: 24px !important; }
+      .asaps-quick-btn[data-asaps-lang] span { display: none !important; }
     }
-
-    /* Global Mobile Phone Responsive Layout (zero navbar/auth overlap) */
-    @media (max-width: 760px) {
-      html, body { overflow-x: hidden; }
-      body { padding-top: 118px !important; padding-left: 14px !important; padding-right: 14px !important; }
+    @media (max-width: 820px) {
       .floating-nav {
-        top: 10px !important;
-        left: 10px !important;
-        right: 10px !important;
         width: auto !important;
-        max-width: none !important;
-        height: 44px !important;
         padding: 0 6px 0 12px !important;
         gap: 6px !important;
-        transform: none !important;
       }
-      body.splash-done .floating-nav { transform: none !important; }
-      .nav-brand { gap: 6px !important; font-size: 12.5px !important; }
-      .nav-links { gap: 2px !important; }
-      .nav-link { height: 29px !important; padding: 0 8.5px !important; font-size: 11.8px !important; }
+      .nav-link { padding: 0 9px !important; font-size: 12px !important; }
+      .floating-auth { right: 12px !important; padding: 4px !important; gap: 3px !important; }
+      .asaps-quick-btn { width: 28px !important; height: 28px !important; padding: 0 !important; justify-content: center !important; }
+    }
+    @media (max-width: 640px) {
+      html, body { overflow-x: hidden; }
+      .nav-brand span { display: none !important; }
+      .floating-nav {
+        top: 12px !important;
+        height: 44px !important;
+        padding: 0 6px 0 10px !important;
+      }
+      .nav-link { height: 29px !important; padding: 0 8px !important; font-size: 11.5px !important; }
+    }
+    @media (max-width: 520px) {
+      body { padding-top: 112px !important; padding-left: 14px !important; padding-right: 14px !important; }
+      .floating-nav {
+        top: 10px !important;
+        left: 50% !important;
+        width: calc(100vw - 20px) !important;
+        justify-content: space-between !important;
+      }
       .floating-auth {
         top: 60px !important;
         right: 10px !important;
-        padding: 4px !important;
-        gap: 4px !important;
       }
-      .asaps-quick-btn { width: 28px !important; height: 28px !important; font-size: 10.5px !important; }
       .user-dropdown { right: 0 !important; min-width: 210px !important; }
-    }
-    @media (max-width: 390px) {
-      .nav-brand span { display: none !important; }
-      .nav-link { padding: 0 7.5px !important; font-size: 11.3px !important; }
     }
   `;
   document.head.appendChild(style);
