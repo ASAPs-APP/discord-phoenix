@@ -533,6 +533,39 @@
       transition: background 0.15s ease;
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
+
+    /* Global Mobile Phone Responsive Layout (zero navbar/auth overlap) */
+    @media (max-width: 760px) {
+      html, body { overflow-x: hidden; }
+      body { padding-top: 118px !important; padding-left: 14px !important; padding-right: 14px !important; }
+      .floating-nav {
+        top: 10px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+        height: 44px !important;
+        padding: 0 6px 0 12px !important;
+        gap: 6px !important;
+        transform: none !important;
+      }
+      body.splash-done .floating-nav { transform: none !important; }
+      .nav-brand { gap: 6px !important; font-size: 12.5px !important; }
+      .nav-links { gap: 2px !important; }
+      .nav-link { height: 29px !important; padding: 0 8.5px !important; font-size: 11.8px !important; }
+      .floating-auth {
+        top: 60px !important;
+        right: 10px !important;
+        padding: 4px !important;
+        gap: 4px !important;
+      }
+      .asaps-quick-btn { width: 28px !important; height: 28px !important; font-size: 10.5px !important; }
+      .user-dropdown { right: 0 !important; min-width: 210px !important; }
+    }
+    @media (max-width: 390px) {
+      .nav-brand span { display: none !important; }
+      .nav-link { padding: 0 7.5px !important; font-size: 11.3px !important; }
+    }
   `;
   document.head.appendChild(style);
 
