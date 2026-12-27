@@ -174,6 +174,45 @@
       p4F3: 'ไม่มีการเก็บข้อมูลหรือส่ง Telemetry ออกนอกเครื่อง',
       p4Meta: 'รวมอยู่ในตัวติดตั้งฟรี',
       btnGetBundle: 'รับตัวติดตั้งฟรี'
+    },
+    zh: {
+      wsTitle: '网站设置',
+      wsSub: '自定义外观主题与界面语言',
+      themeLabel: '外观主题',
+      themeDesc: '选择浅色、深色或跟随系统',
+      themeDark: '深色',
+      themeLight: '浅色',
+      themeSystem: '跟随系统',
+      langLabel: '语言',
+      langDesc: '切换全站界面显示语言',
+      done: '完成',
+      signedIn: '已使用 Discord 登录',
+      navHome: '首页',
+      navDownload: '下载',
+      navApps: '应用',
+      navBot: '机器人',
+      navTerms: '条款',
+      navLogin: '登录',
+      ddSettings: '设置',
+      ddSignOut: '退出登录',
+      termsTitle: '使用条款与免责声明',
+      termsCancel: '取消',
+      termsUnderstand: '我知道了',
+      termsAccept: '同意并下载',
+      botSubtitle: 'Discord Phoenix 自动更新通知、斜杠命令、欢迎横幅、按钮身份组和私密工单系统 — 尽在一个轻量级机器人中。',
+      inviteBot: '邀请机器人',
+      controlPanel: '控制面板',
+      slashCmds: '斜杠命令',
+      card1Title: '自动更新通知',
+      card1Desc: '当 Discord Phoenix 或 ASAPs Launcher 发布新版本时，自动发送精美更新卡片。',
+      card2Title: '即时斜杠命令',
+      card2Desc: '一键分享官方链接、查询最新版本与 SHA-256 校验值，或查看机器人状态与延迟。',
+      card3Title: '欢迎卡片与按钮身份组',
+      card3Desc: '使用精美横幅自动欢迎新成员，并支持一键自助领取或移除身份组。',
+      card4Title: '私密支持工单',
+      card4Desc: '为每位成员创建专属私密支持频道，配备管理员权限和一键关闭工单按钮。',
+      btnGoDownload: '前往下载',
+      btnOpenBot: '打开机器人页面'
     }
   };
 
@@ -703,9 +742,10 @@
               <div id="wsLblLang" class="asaps-ws-row-title">Language</div>
               <div id="wsDescLang" class="asaps-ws-row-desc">Switch interface language across the site</div>
             </div>
-            <div class="asaps-ws-seg two" role="radiogroup">
+            <div class="asaps-ws-seg" role="radiogroup">
               <button type="button" class="asaps-ws-seg-btn" data-ws-lang="en">English</button>
               <button type="button" class="asaps-ws-seg-btn" data-ws-lang="th">ภาษาไทย</button>
+              <button type="button" class="asaps-ws-seg-btn" data-ws-lang="zh">中文</button>
             </div>
           </div>
         </div>
@@ -786,8 +826,9 @@
       tBtn.title = eff === 'light' ? 'Switch to Dark mode' : 'Switch to Light mode';
     }
     if (lBtn) {
-      lBtn.innerHTML = ICON_GLOBE + '<span>' + (current.lang === 'th' ? 'TH' : 'EN') + '</span>';
-      lBtn.title = current.lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย';
+      const code = current.lang === 'th' ? 'TH' : (current.lang === 'zh' ? '中文' : 'EN');
+      lBtn.innerHTML = ICON_GLOBE + '<span>' + code + '</span>';
+      lBtn.title = current.lang === 'en' ? 'เปลี่ยนเป็นภาษาไทย' : (current.lang === 'th' ? '切换为中文' : 'Switch to English');
     }
   }
 
@@ -824,7 +865,9 @@
     });
 
     langBtn.addEventListener('click', () => {
-      current.lang = current.lang === 'th' ? 'en' : 'th';
+      const order = ['en', 'th', 'zh'];
+      const nextIdx = (order.indexOf(current.lang) + 1) % order.length;
+      current.lang = order[nextIdx];
       saveSettings(current);
       applyLanguage(current.lang);
       syncQuickButtons();
