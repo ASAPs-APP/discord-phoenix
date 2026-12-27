@@ -534,6 +534,23 @@
     }
     .asaps-ws-btn-primary:hover { background: #4752c4; }
 
+    /* Fluid Responsive Layout: Tablet / Half-Screen Desktop (761px - 1140px) — zero overlap! */
+    @media (max-width: 1140px) and (min-width: 761px) {
+      .floating-nav {
+        left: 16px !important;
+        transform: none !important;
+        width: auto !important;
+        max-width: calc(100vw - 320px) !important;
+      }
+      body.splash-done .floating-nav { transform: none !important; }
+      #navUserName {
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
     /* Global Mobile Phone Responsive Layout (zero navbar/auth overlap) */
     @media (max-width: 760px) {
       html, body { overflow-x: hidden; }
