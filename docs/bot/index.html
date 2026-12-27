@@ -1289,6 +1289,17 @@
       .form-grid, .grid { grid-template-columns: 1fr; }
       .cmd-row { flex-direction: column; align-items: flex-start; gap: 4px; }
       .cmd-desc { text-align: left; }
+      .actions { width: 100%; flex-wrap: wrap; justify-content: center; }
+      .actions .btn { flex: 1 1 140px; }
+      .panel-overlay { padding: 8px; }
+      .panel-card { width: 100%; max-height: 94vh; border-radius: 18px; }
+      .panel-head { padding: 14px 16px; }
+      .panel-body { padding: 14px 16px 86px; }
+      .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab { flex-shrink: 0; }
+      .unsaved-bar { width: calc(100vw - 20px); padding: 10px 12px; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .unsaved-msg { font-size: 12px; text-align: center; width: 100%; }
     }
   </style>
 </head>
