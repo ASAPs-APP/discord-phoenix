@@ -1120,11 +1120,13 @@
 
       function openTerms(downloadUrl) {
         pendingDownloadUrl = downloadUrl || null;
+        let isTh = false;
+        try { isTh = JSON.parse(localStorage.getItem('asaps_site_settings_v2') || 'null')?.lang === 'th'; } catch {}
         if (pendingDownloadUrl) {
-          btnOkLabel.textContent = 'Accept & Download';
+          btnOkLabel.textContent = isTh ? 'ยอมรับและดาวน์โหลด' : 'Accept & Download';
           btnCancel.hidden = false;
         } else {
-          btnOkLabel.textContent = 'I Understand';
+          btnOkLabel.textContent = isTh ? 'เข้าใจแล้ว' : 'I Understand';
           btnCancel.hidden = true;
         }
         modal.classList.add('open');
@@ -1163,11 +1165,6 @@
 
       navTerms.addEventListener('click', () => openTerms(null));
       navDownload.addEventListener('click', closeTerms);
-      navHome.addEventListener('click', e => {
-        e.preventDefault();
-        closeTerms();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
       btnCancel.addEventListener('click', closeTerms);
       btnOk.addEventListener('click', acceptTerms);
       modal.addEventListener('click', e => {
