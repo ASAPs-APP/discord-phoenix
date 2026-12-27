@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("8.9.0.0")]
-[assembly: AssemblyFileVersion("8.9.0.0")]
+[assembly: AssemblyVersion("9.0.0.0")]
+[assembly: AssemblyFileVersion("9.0.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "8.9";
+    const string LAUNCHER_VERSION = "9.0";
     const string STATS_PING_URL = "https://discord-phoenix.onrender.com/api/stats/ping";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -161,8 +161,10 @@ static class Program {
     [STAThread]
     static void Main(string[] args) {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
-        ServicePointManager.DefaultConnectionLimit = 16;
+        ServicePointManager.DefaultConnectionLimit = 32;
         ServicePointManager.Expect100Continue = false;
+        ServicePointManager.UseNagleAlgorithm = false;
+        WebRequest.DefaultWebProxy = null;
         if (args.Length >= 2 && string.Equals(args[0], "--screenshot", StringComparison.OrdinalIgnoreCase)) {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -3245,94 +3247,105 @@ static class Program {
                 return;
             }
 
-            // 2. Pre-allocate destination file & split into 8 parallel range chunks (IDM-style)
-            const int THREADS = 8;
+            // 2. Pre-allocate destination file & download via 12 dynamic work-stealing 4MB chunks (zero slow-tail!)
+            const int WORKERS = 12;
+            const long SEGMENT_SIZE = 4L * 1024 * 1024;
+            int totalSegments = (int)((total + SEGMENT_SIZE - 1) / SEGMENT_SIZE);
+            int workerCount = Math.Min(WORKERS, totalSegments);
             using (var fs = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) {
                 fs.SetLength(total);
             }
 
             long downloaded = 0;
+            int nextSegment = -1;
             int fallbackSingle = 0;
             var swTotal = Stopwatch.StartNew();
             var lastUiTick = Stopwatch.StartNew();
             object uiLock = new object();
             double totalMb = total / (1024.0 * 1024.0);
 
-            long chunkSize = total / THREADS;
-            var tasks = new Task[THREADS];
+            var tasks = new Task[workerCount];
             using (var rangeCts = CancellationTokenSource.CreateLinkedTokenSource(ct)) {
                 CancellationToken rct = rangeCts.Token;
-                for (int tIdx = 0; tIdx < THREADS; tIdx++) {
-                    long start = tIdx * chunkSize;
-                    long end = (tIdx == THREADS - 1) ? (total - 1) : (start + chunkSize - 1);
-                    tasks[tIdx] = Task.Run(() => {
-                        long cursor = start;
-                        int attempts = 0;
-                        string chunkUrl = finalUrl;
-                        byte[] buf = new byte[262144];
-                        while (cursor <= end) {
-                            rct.ThrowIfCancellationRequested();
-                            try {
-                                var req = (HttpWebRequest)WebRequest.Create(chunkUrl);
-                                req.UserAgent = "DiscordPhoenixSetup/7.4";
-                                req.Timeout = 30000;
-                                req.ReadWriteTimeout = 60000;
-                                req.AllowAutoRedirect = true;
-                                req.AddRange(cursor, end);
+                for (int wIdx = 0; wIdx < workerCount; wIdx++) {
+                    tasks[wIdx] = Task.Run(() => {
+                        byte[] buf = new byte[524288];
+                        using (var fs = new FileStream(dest, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 524288)) {
+                            while (true) {
+                                rct.ThrowIfCancellationRequested();
+                                int seg = Interlocked.Increment(ref nextSegment);
+                                if (seg >= totalSegments) break;
 
-                                using (var resp = (HttpWebResponse)req.GetResponse()) {
-                                    if (resp.StatusCode != HttpStatusCode.PartialContent) {
-                                        Interlocked.Exchange(ref fallbackSingle, 1);
-                                        try { rangeCts.Cancel(); } catch { }
-                                        return;
-                                    }
-                                    using (var stream = resp.GetResponseStream())
-                                    using (var fs = new FileStream(dest, FileMode.Open, FileAccess.Write, FileShare.ReadWrite, 262144)) {
-                                        fs.Seek(cursor, SeekOrigin.Begin);
-                                        int n;
-                                        while ((n = stream.Read(buf, 0, buf.Length)) > 0) {
-                                            rct.ThrowIfCancellationRequested();
-                                            long remain = end - cursor + 1;
-                                            int toWrite = n > remain ? (int)remain : n;
-                                            fs.Write(buf, 0, toWrite);
-                                            cursor += toWrite;
-                                            long curTotal = Interlocked.Add(ref downloaded, toWrite);
+                                long start = seg * SEGMENT_SIZE;
+                                long end = Math.Min(total - 1, start + SEGMENT_SIZE - 1);
+                                long cursor = start;
+                                int attempts = 0;
+                                string chunkUrl = finalUrl;
 
-                                            bool shouldUpdate = false;
-                                            lock (uiLock) {
-                                                if (lastUiTick.ElapsedMilliseconds >= 120 || curTotal >= total) {
-                                                    lastUiTick.Restart();
-                                                    shouldUpdate = true;
+                                while (cursor <= end) {
+                                    rct.ThrowIfCancellationRequested();
+                                    try {
+                                        var req = (HttpWebRequest)WebRequest.Create(chunkUrl);
+                                        req.UserAgent = "DiscordPhoenixSetup/9.0";
+                                        req.Proxy = null;
+                                        req.Timeout = 25000;
+                                        req.ReadWriteTimeout = 45000;
+                                        req.AllowAutoRedirect = true;
+                                        req.AddRange(cursor, end);
+
+                                        using (var resp = (HttpWebResponse)req.GetResponse()) {
+                                            if (resp.StatusCode != HttpStatusCode.PartialContent) {
+                                                Interlocked.Exchange(ref fallbackSingle, 1);
+                                                try { rangeCts.Cancel(); } catch { }
+                                                return;
+                                            }
+                                            using (var stream = resp.GetResponseStream()) {
+                                                fs.Seek(cursor, SeekOrigin.Begin);
+                                                int n;
+                                                while ((n = stream.Read(buf, 0, buf.Length)) > 0) {
+                                                    rct.ThrowIfCancellationRequested();
+                                                    long remain = end - cursor + 1;
+                                                    int toWrite = n > remain ? (int)remain : n;
+                                                    fs.Write(buf, 0, toWrite);
+                                                    cursor += toWrite;
+                                                    long curTotal = Interlocked.Add(ref downloaded, toWrite);
+
+                                                    bool shouldUpdate = false;
+                                                    lock (uiLock) {
+                                                        if (lastUiTick.ElapsedMilliseconds >= 120 || curTotal >= total) {
+                                                            lastUiTick.Restart();
+                                                            shouldUpdate = true;
+                                                        }
+                                                    }
+                                                    if (shouldUpdate) {
+                                                        double mb = curTotal / (1024.0 * 1024.0);
+                                                        double secs = Math.Max(0.1, swTotal.Elapsed.TotalSeconds);
+                                                        double speed = mb / secs;
+                                                        float p = (float)curTotal / total;
+                                                        int pct = (int)(p * 100f);
+                                                        SetUI(null, string.Format("{0:F1} / {1:F1} MB · {2}% · {3:F1} MB/s", mb, totalMb, pct, speed), p, false);
+                                                    }
+                                                    if (cursor > end) break;
                                                 }
                                             }
-                                            if (shouldUpdate) {
-                                                double mb = curTotal / (1024.0 * 1024.0);
-                                                double secs = Math.Max(0.1, swTotal.Elapsed.TotalSeconds);
-                                                double speed = mb / secs;
-                                                float p = (float)curTotal / total;
-                                                int pct = (int)(p * 100f);
-                                                SetUI(null, string.Format("{0:F1} / {1:F1} MB · {2}% · {3:F1} MB/s", mb, totalMb, pct, speed), p, false);
-                                            }
-                                            if (cursor > end) break;
                                         }
+
+                                        if (cursor <= end) {
+                                            attempts++;
+                                            if (attempts >= 6) throw new IOException("Server closed connection repeatedly before completing range.");
+                                            chunkUrl = url;
+                                            if (rct.WaitHandle.WaitOne(300 * attempts)) rct.ThrowIfCancellationRequested();
+                                        }
+                                    } catch (OperationCanceledException) {
+                                        throw;
+                                    } catch {
+                                        if (rct.IsCancellationRequested) return;
+                                        attempts++;
+                                        if (attempts >= 6) throw;
+                                        chunkUrl = url;
+                                        if (rct.WaitHandle.WaitOne(400 * attempts)) rct.ThrowIfCancellationRequested();
                                     }
                                 }
-
-                                // Server closed stream prematurely before finishing the byte range
-                                if (cursor <= end) {
-                                    attempts++;
-                                    if (attempts >= 6) throw new IOException("Server closed connection repeatedly before completing range.");
-                                    chunkUrl = url;
-                                    if (rct.WaitHandle.WaitOne(400 * attempts)) rct.ThrowIfCancellationRequested();
-                                }
-                            } catch (OperationCanceledException) {
-                                throw;
-                            } catch {
-                                if (rct.IsCancellationRequested) return;
-                                attempts++;
-                                if (attempts >= 6) throw;
-                                chunkUrl = url;
-                                if (rct.WaitHandle.WaitOne(500 * attempts)) rct.ThrowIfCancellationRequested();
                             }
                         }
                     }, rct);
