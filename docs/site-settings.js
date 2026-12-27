@@ -261,9 +261,18 @@
     }
   }
 
+  // Prevent accidental link/button/image dragging & text highlight across all pages (keep inputs selectable)
+  document.addEventListener('dragstart', e => {
+    const t = e.target;
+    if (t && t.closest && !t.closest('input, textarea')) e.preventDefault();
+  });
+
   // Inject Light Theme overrides + Website Settings Modal CSS
   const style = document.createElement('style');
   style.textContent = `
+    body { user-select: none; -webkit-user-select: none; }
+    input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; }
+    a, img, button, svg { -webkit-user-drag: none; }
     /* Crisp Light Mode across Download & Bot pages */
     html[data-theme="light"] {
       color-scheme: light;
