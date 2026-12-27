@@ -444,6 +444,87 @@
     }
     html[data-theme="light"] .asaps-quick-sep { background: rgba(15, 23, 42, 0.12); }
 
+    /* Sleek Glass Language Dropdown Menu (matches Profile hover menu) */
+    .asaps-lang-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .asaps-lang-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      padding-top: 10px;
+      min-width: 162px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px) scale(0.96);
+      transform-origin: top right;
+      transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
+      pointer-events: none;
+      z-index: 70;
+    }
+    .asaps-lang-wrap:hover .asaps-lang-menu,
+    .asaps-lang-wrap.open .asaps-lang-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .asaps-lang-card {
+      background: linear-gradient(180deg, rgba(20, 24, 38, 0.97) 0%, rgba(13, 16, 26, 0.99) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    html[data-theme="light"] .asaps-lang-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(244, 247, 252, 0.99) 100%);
+      border-color: rgba(15, 23, 42, 0.11);
+      box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.22);
+    }
+    .asaps-lang-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #d6dbe6;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .asaps-lang-opt:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+    .asaps-lang-opt.active { background: rgba(88, 101, 242, 0.2); color: #ffffff; font-weight: 600; }
+    html[data-theme="light"] .asaps-lang-opt { color: #334155; }
+    html[data-theme="light"] .asaps-lang-opt:hover { background: rgba(15, 23, 42, 0.06); color: #0f172a; }
+    html[data-theme="light"] .asaps-lang-opt.active { background: rgba(88, 101, 242, 0.14); color: #4338ca; }
+    .asaps-lang-left { display: inline-flex; align-items: center; gap: 8px; }
+    .asaps-lang-code {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #a5b4fc;
+      letter-spacing: 0.03em;
+    }
+    html[data-theme="light"] .asaps-lang-code { background: rgba(99, 102, 241, 0.1); color: #4338ca; }
+    .asaps-lang-check { opacity: 0; color: #818cf8; flex-shrink: 0; }
+    .asaps-lang-opt.active .asaps-lang-check { opacity: 1; }
+
     /* Website Settings Modal */
     .asaps-ws-overlay {
       position: fixed;
@@ -828,8 +909,11 @@
     if (lBtn) {
       const code = current.lang === 'th' ? 'TH' : (current.lang === 'zh' ? '中文' : 'EN');
       lBtn.innerHTML = ICON_GLOBE + '<span>' + code + '</span>';
-      lBtn.title = current.lang === 'en' ? 'เปลี่ยนเป็นภาษาไทย' : (current.lang === 'th' ? '切换为中文' : 'Switch to English');
+      lBtn.title = 'Language';
     }
+    document.querySelectorAll('.asaps-lang-opt').forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.langOpt === current.lang);
+    });
   }
 
   function mountQuickControls() {
@@ -841,18 +925,37 @@
     themeBtn.type = 'button';
     themeBtn.className = 'asaps-quick-btn';
 
+    const langWrap = document.createElement('div');
+    langWrap.className = 'asaps-lang-wrap';
+
     const langBtn = document.createElement('button');
     langBtn.id = 'asapsQuickLangBtn';
     langBtn.type = 'button';
     langBtn.className = 'asaps-quick-btn lang';
+    langBtn.setAttribute('data-asaps-lang', '1');
+    langBtn.setAttribute('aria-haspopup', 'menu');
+
+    const langMenu = document.createElement('div');
+    langMenu.className = 'asaps-lang-menu';
+    langMenu.setAttribute('role', 'menu');
+    const checkSvg = '<svg class="asaps-lang-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    langMenu.innerHTML = `
+      <div class="asaps-lang-card">
+        <button type="button" class="asaps-lang-opt" data-lang-opt="en" role="menuitem"><span class="asaps-lang-left"><span class="asaps-lang-code">EN</span><span>English</span></span>${checkSvg}</button>
+        <button type="button" class="asaps-lang-opt" data-lang-opt="th" role="menuitem"><span class="asaps-lang-left"><span class="asaps-lang-code">TH</span><span>ภาษาไทย</span></span>${checkSvg}</button>
+        <button type="button" class="asaps-lang-opt" data-lang-opt="zh" role="menuitem"><span class="asaps-lang-left"><span class="asaps-lang-code">ZH</span><span>中文</span></span>${checkSvg}</button>
+      </div>
+    `;
+    langWrap.appendChild(langBtn);
+    langWrap.appendChild(langMenu);
 
     const sep = document.createElement('span');
     sep.className = 'asaps-quick-sep';
     sep.setAttribute('aria-hidden', 'true');
 
     authBox.insertBefore(sep, authBox.firstChild);
-    authBox.insertBefore(langBtn, sep);
-    authBox.insertBefore(themeBtn, langBtn);
+    authBox.insertBefore(langWrap, sep);
+    authBox.insertBefore(themeBtn, langWrap);
 
     themeBtn.addEventListener('click', () => {
       const eff = resolveEffectiveTheme(current.theme);
@@ -864,15 +967,23 @@
       if (ov && ov.__syncUI) ov.__syncUI();
     });
 
-    langBtn.addEventListener('click', () => {
-      const order = ['en', 'th', 'zh'];
-      const nextIdx = (order.indexOf(current.lang) + 1) % order.length;
-      current.lang = order[nextIdx];
-      saveSettings(current);
-      applyLanguage(current.lang);
-      syncQuickButtons();
-      const ov = document.getElementById('asapsSiteSettingsOverlay');
-      if (ov && ov.__syncUI) ov.__syncUI();
+    langBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      langWrap.classList.toggle('open');
+    });
+    document.addEventListener('click', e => {
+      if (!langWrap.contains(e.target)) langWrap.classList.remove('open');
+    });
+    langMenu.querySelectorAll('.asaps-lang-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        current.lang = opt.dataset.langOpt;
+        saveSettings(current);
+        applyLanguage(current.lang);
+        syncQuickButtons();
+        langWrap.classList.remove('open');
+        const ov = document.getElementById('asapsSiteSettingsOverlay');
+        if (ov && ov.__syncUI) ov.__syncUI();
+      });
     });
 
     syncQuickButtons();
