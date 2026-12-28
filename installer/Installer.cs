@@ -32,14 +32,14 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Discord Phoenix")]
 #endif
 [assembly: AssemblyCompany("ASAPs")]
-[assembly: AssemblyVersion("9.0.0.0")]
-[assembly: AssemblyFileVersion("9.0.0.0")]
+[assembly: AssemblyVersion("9.1.0.0")]
+[assembly: AssemblyFileVersion("9.1.0.0")]
 
 static class Program {
     const string BASE_URL = "https://github.com/ASAPs-APP/discord-phoenix/releases/latest/download";
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
-    const string LAUNCHER_VERSION = "9.0";
+    const string LAUNCHER_VERSION = "9.1";
     const string STATS_PING_URL = "https://discord-phoenix.onrender.com/api/stats/ping";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -99,6 +99,10 @@ static class Program {
 
     static string IntegrityFile {
         get { return Path.Combine(InstallDir, "integrity.sha256"); }
+    }
+
+    static string PackageShaFile {
+        get { return Path.Combine(InstallDir, "package.sha256"); }
     }
 
     // Known memory editors, DLL injectors, debuggers, and FiveM executors / cheats / spoofers
@@ -2028,10 +2032,13 @@ static class Program {
                     return;
                 }
 
-                // 4. Auto-update Discord Phoenix if a newer build exists
-                if (!string.IsNullOrEmpty(remoteVer) && !string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase)) {
+                // 4. Auto-update Discord Phoenix if a newer build or repatched package SHA-256 exists
+                string localZipSha = File.Exists(PackageShaFile) ? File.ReadAllText(PackageShaFile).Trim() : "";
+                bool verChanged = !string.IsNullOrEmpty(remoteVer) && !string.Equals(localVer, remoteVer, StringComparison.OrdinalIgnoreCase);
+                bool shaChanged = !string.IsNullOrEmpty(remoteSha256) && !string.Equals(localZipSha, remoteSha256, StringComparison.OrdinalIgnoreCase);
+                if (verChanged || shaChanged) {
                     this.isUpdate = true;
-                    this.targetVersion = remoteVer;
+                    this.targetVersion = !string.IsNullOrEmpty(remoteVer) ? remoteVer : localVer;
                     await RunInstall(false);
                     return;
                 }
@@ -3168,6 +3175,9 @@ static class Program {
                         File.Move(file, dest);
                     }
                     File.WriteAllText(VersionFile, ver);
+                    if (!string.IsNullOrEmpty(actualSha)) {
+                        File.WriteAllText(PackageShaFile, actualSha.ToLowerInvariant());
+                    }
                     WriteInstallIntegrityManifest(installDir);
 
                     string selfPath = Application.ExecutablePath;
