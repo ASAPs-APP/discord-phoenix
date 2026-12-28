@@ -10,6 +10,11 @@ on:
         required: false
         type: boolean
         default: false
+      repatch_zip:
+        description: 'Force re-clone DiscordPhoenixPatcher and rebuild discord-phoenix.zip even if version is unchanged'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: auto-update-discord-phoenix
@@ -44,11 +49,13 @@ jobs:
           Write-Host "Current GitHub Release tag: $currentTag"
           $tag = "v$latest"
           $forceRebuild = "${{ github.event.inputs.force_rebuild }}" -eq "true"
-          if ($currentTag -eq $tag -and -not $forceRebuild) {
+          $repatchZip = "${{ github.event.inputs.repatch_zip }}" -eq "true"
+          if ($currentTag -eq $tag -and -not $forceRebuild -and -not $repatchZip) {
             Write-Output "needs_update=false" >> $env:GITHUB_OUTPUT
           } else {
             Write-Output "needs_update=true" >> $env:GITHUB_OUTPUT
-            Write-Output "is_asset_update=$(if ($currentTag -eq $tag) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+            Write-Output "release_exists=$(if ($currentTag -eq $tag) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+            Write-Output "is_asset_update=$(if ($currentTag -eq $tag -and -not $repatchZip) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
             Write-Output "version=$latest" >> $env:GITHUB_OUTPUT
             Write-Output "tag=$tag" >> $env:GITHUB_OUTPUT
           }
@@ -112,8 +119,12 @@ jobs:
         run: |
           $tag = "${{ steps.check.outputs.tag }}"
           $ver = "${{ steps.check.outputs.version }}"
-          if ("${{ steps.check.outputs.is_asset_update }}" -eq "true") {
-            gh release upload $tag version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --clobber
+          if ("${{ steps.check.outputs.release_exists }}" -eq "true") {
+            if ("${{ steps.check.outputs.is_asset_update }}" -eq "true") {
+              gh release upload $tag version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --clobber
+            } else {
+              gh release upload $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --clobber
+            }
           } else {
             gh release create $tag discord-phoenix.zip version.json DiscordPhoenixSetup.exe DiscordPhoenix2Setup.exe ASAPsShield.exe --title "Discord Phoenix $ver" --notes "Automated patched Discord Phoenix build $ver (Windows x64)." --latest
           }
