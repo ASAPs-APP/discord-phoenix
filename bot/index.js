@@ -300,7 +300,8 @@ async function checkForReleaseUpdate(forceSend = false) {
   if (!botConfig.updateChannelId && !botConfig.downloadPanelMessageId) return { sent: false, reason: 'No update channel set' };
   try {
     const info = await fetchReleaseInfo();
-    const key = `${info.version || ''}|${info.launcher_version || ''}`;
+    const shortSha = info.sha256 ? String(info.sha256).slice(0, 12) : '';
+    const key = `${info.version || ''}|${info.launcher_version || ''}|${shortSha}`;
     let prevKey = '';
     try {
       if (fs.existsSync(STATE_FILE)) {
@@ -321,13 +322,15 @@ async function checkForReleaseUpdate(forceSend = false) {
       const channel = await client.channels.fetch(botConfig.updateChannelId).catch(() => null);
       if (!channel || !channel.isTextBased()) return { sent: false, reason: 'Channel not found' };
 
+      const notes = info.notes ? `\n\n${String(info.notes).slice(0, 1500)}` : '';
       const embed = new EmbedBuilder()
         .setColor(BRAND_COLOR)
         .setTitle('New Discord Phoenix Update Available')
-        .setDescription('A new build has been published to ASAPs Cloud. Existing installations will auto-update on next launch.')
+        .setDescription(`A new build has been published to ASAPs Cloud. Existing installations will auto-update on next launch.${notes}`)
         .addFields(
           { name: 'Discord Phoenix', value: `\`v${info.version || 'latest'}\``, inline: true },
-          { name: 'ASAPs Launcher', value: `\`v${info.launcher_version || 'latest'}\``, inline: true }
+          { name: 'ASAPs Launcher', value: `\`v${info.launcher_version || 'latest'}\``, inline: true },
+          ...(shortSha ? [{ name: 'Package SHA-256', value: `\`${shortSha}...\``, inline: false }] : [])
         )
         .setImage(BANNERS.download)
         .setFooter({ text: 'ASAPs · Auto-Update Notifier' })
