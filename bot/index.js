@@ -419,6 +419,14 @@ function attachClientListeners(c) {
     console.warn('[ASAPs Bot] Client error:', err && err.message ? err.message : err);
   });
 
+  c.on('debug', info => {
+    const clean = sanitizeErr(info);
+    if (clean.length > 0) {
+      lastDebug.push(clean);
+      if (lastDebug.length > 10) lastDebug.shift();
+    }
+  });
+
   c.once('ready', async () => {
     loginState = 'connected';
     lastLoginError = null;
@@ -1054,7 +1062,14 @@ const server = http.createServer(async (req, res) => {
       return sendJson(req, res, 401, { error: 'Please sign in with Discord or enter Admin Password' });
     }
     if (!client.isReady()) {
-      return sendJson(req, res, 503, { error: 'Bot is still connecting to Discord', loginState, loginAttempts, lastLoginError });
+      return sendJson(req, res, 503, {
+        error: 'Bot is still connecting to Discord',
+        loginState,
+        loginAttempts,
+        lastLoginError,
+        gatewayProbe,
+        lastDebug
+      });
     }
 
     try {
@@ -1524,9 +1539,31 @@ server.listen(PORT, () => {
 let loginState = 'starting';
 let loginAttempts = 0;
 let lastLoginError = null;
+let gatewayProbe = null;
+let lastDebug = [];
+
+async function probeDiscordGateway() {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch('https://discord.com/api/v10/gateway/bot', {
+      headers: { Authorization: `Bot ${TOKEN}` },
+      signal: ctrl.signal
+    });
+    clearTimeout(t);
+    const retryAfter = res.headers.get('retry-after') || null;
+    const cfRay = res.headers.get('cf-ray') || null;
+    const remaining = res.headers.get('x-ratelimit-remaining') || null;
+    gatewayProbe = { status: res.status, retryAfter, remaining, cfRay, at: new Date().toISOString() };
+  } catch (e) {
+    gatewayProbe = { status: 'ERR', message: sanitizeErr(e), at: new Date().toISOString() };
+  }
+}
 
 function sanitizeErr(err) {
-  const raw = String((err && (err.message || err.code)) || err || 'Unknown error');
+  let raw = String((err && (err.message || err.code)) || err || 'Unknown error');
+  if (TOKEN) raw = raw.split(TOKEN).join('[redacted]');
+  raw = raw.replace(/(token|authorization)\s*[:=]\s*\S+/gi, '$1: [redacted]');
   return raw.replace(/[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{20,}/g, '[redacted]').slice(0, 140);
 }
 
@@ -1543,6 +1580,21 @@ function loginWithTimeout(c, ms) {
 async function startBot(withMembersIntent = true, retryDelayMs = 30000) {
   loginAttempts++;
   loginState = 'connecting';
+  lastDebug = [];
+  await probeDiscordGateway();
+  if (gatewayProbe && gatewayProbe.status === 429) {
+    loginState = 'rate_limited';
+    lastLoginError = `Discord API HTTP 429 (retry-after: ${gatewayProbe.retryAfter || 'unknown'}s)`;
+    const waitMs = Math.max(60000, Math.min(3600000, (Number(gatewayProbe.retryAfter) || 120) * 1000));
+    console.error(`[ASAPs Bot] Rate limited by Discord (429). Waiting ${Math.round(waitMs / 1000)}s...`);
+    setTimeout(() => startBot(withMembersIntent, 60000), waitMs);
+    return;
+  }
+  if (gatewayProbe && gatewayProbe.status === 401) {
+    loginState = 'unauthorized';
+    lastLoginError = 'Discord API HTTP 401 (Invalid/Revoked DISCORD_TOKEN)';
+    return;
+  }
   try {
     try { client.destroy(); } catch {}
     client = createDiscordClient(withMembersIntent);
