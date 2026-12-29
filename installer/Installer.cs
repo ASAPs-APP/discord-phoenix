@@ -40,7 +40,7 @@ static class Program {
     const string VERSION_URL = BASE_URL + "/version.json";
     const string DOWNLOAD_URL = BASE_URL + "/discord-phoenix.zip";
     const string LAUNCHER_VERSION = "9.1";
-    const string STATS_PING_URL = "https://discord-phoenix.onrender.com/api/stats/ping";
+    const string STATS_PING_URL = "https://discord-phoenix-sg.onrender.com/api/stats/ping";
     const string SHIELD_URL = BASE_URL + "/ASAPsShield.exe";
     const string RUN_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
