@@ -415,7 +415,13 @@ function buildGoodbyePayload(user, guild) {
 }
 
 function attachClientListeners(c) {
+  c.on('error', err => {
+    console.warn('[ASAPs Bot] Client error:', err && err.message ? err.message : err);
+  });
+
   c.once('ready', async () => {
+    loginState = 'connected';
+    lastLoginError = null;
     console.log(`[ASAPs Bot] Logged in as ${c.user.tag} (welcomeIntent=${welcomeIntentActive})`);
     applyPresence();
     try {
@@ -927,6 +933,8 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url === '/api/public/status') {
     return sendJson(req, res, 200, {
       online: client.isReady(),
+      loginState,
+      loginAttempts,
       tag: client.user ? client.user.tag : null,
       avatar: client.user ? client.user.displayAvatarURL({ size: 128 }) : null,
       ping: client.isReady() ? client.ws.ping : null,
@@ -1046,7 +1054,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(req, res, 401, { error: 'Please sign in with Discord or enter Admin Password' });
     }
     if (!client.isReady()) {
-      return sendJson(req, res, 503, { error: 'Bot is still connecting to Discord' });
+      return sendJson(req, res, 503, { error: 'Bot is still connecting to Discord', loginState, loginAttempts, lastLoginError });
     }
 
     try {
@@ -1513,23 +1521,49 @@ server.listen(PORT, () => {
   console.log('[ASAPs Bot] HTTP & Web Dashboard API listening on port ' + PORT);
 });
 
-async function startBot() {
-  attachClientListeners(client);
+let loginState = 'starting';
+let loginAttempts = 0;
+let lastLoginError = null;
+
+function sanitizeErr(err) {
+  const raw = String((err && (err.message || err.code)) || err || 'Unknown error');
+  return raw.replace(/[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{20,}/g, '[redacted]').slice(0, 140);
+}
+
+function loginWithTimeout(c, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Discord login timed out after ' + (ms / 1000) + 's')), ms);
+    c.login(TOKEN).then(
+      v => { clearTimeout(timer); resolve(v); },
+      e => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
+async function startBot(withMembersIntent = true, retryDelayMs = 30000) {
+  loginAttempts++;
+  loginState = 'connecting';
   try {
-    await client.login(TOKEN);
-  } catch (err) {
-    if (String(err && err.message || '').includes('disallowed intents')) {
-      console.warn('[ASAPs Bot] Server Members Intent is disabled in Discord Developer Portal. Falling back to Guilds-only mode.');
-      welcomeIntentActive = false;
-      try { client.destroy(); } catch {}
-      client = createDiscordClient(false);
-      attachClientListeners(client);
-      await client.login(TOKEN);
-    } else {
-      console.error('[ASAPs Bot] Login failed:', err);
-      process.exit(1);
+    try { client.destroy(); } catch {}
+    client = createDiscordClient(withMembersIntent);
+    welcomeIntentActive = withMembersIntent;
+    attachClientListeners(client);
+    await loginWithTimeout(client, 45000);
+    if (!client.isReady()) {
+      loginState = 'waiting_ready';
     }
+  } catch (err) {
+    const msg = sanitizeErr(err);
+    lastLoginError = msg;
+    if (msg.includes('disallowed intents') && withMembersIntent) {
+      console.warn('[ASAPs Bot] Server Members Intent is disabled in Discord Developer Portal. Falling back to Guilds-only mode.');
+      return startBot(false, retryDelayMs);
+    }
+    loginState = msg.toLowerCase().includes('429') || msg.toLowerCase().includes('rate') ? 'rate_limited' : 'retrying';
+    console.error(`[ASAPs Bot] Login failed (attempt ${loginAttempts}): ${msg}. Retrying in ${retryDelayMs / 1000}s...`);
+    setTimeout(() => startBot(withMembersIntent, Math.min(180000, retryDelayMs * 2)), retryDelayMs);
   }
 }
 
-startBot();
+fetchReleaseInfo().catch(() => {});
+startBot(true, 30000);
