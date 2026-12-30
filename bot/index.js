@@ -618,7 +618,7 @@ function attachClientListeners(c) {
         const roleId = parts[2];
         const removeRoleId = parts[3] || '';
         const member = interaction.member;
-        if (!member || !member.roles || !roleId || !interaction.guild || !interaction.guild.features.includes('MEMBER_VERIFICATION_GATE_ENABLED') || member.pending) return;
+        if (!member || !member.roles || !roleId) return; if (!interaction.guild || !interaction.guild.features.includes('MEMBER_VERIFICATION_GATE_ENABLED')) return interaction.reply({ content: 'Discord Membership Screening is not enabled for this server.', ephemeral: true }); if (member.pending) return interaction.reply({ content: 'Please complete Discord Membership Screening before verifying.', ephemeral: true });
 
         if (member.roles.cache.has(roleId)) {
           return interaction.reply({ content: 'You are already verified!', ephemeral: true });
@@ -703,7 +703,7 @@ function attachClientListeners(c) {
     }
 
     // Modal Submissions (Verify Code Check)
-    if (false) {
+    if (interaction.isModalSubmit() && interaction.customId.startsWith('verify_submit:')) return interaction.reply({ content: 'Code verification is no longer supported. Complete Discord Membership Screening before using the verification panel.', ephemeral: true }); if (false) {
       const parts = interaction.customId.split(':');
       const expectedCode = parts[1];
       const roleId = parts[2];
