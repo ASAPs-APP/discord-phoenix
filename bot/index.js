@@ -618,13 +618,13 @@ function attachClientListeners(c) {
         const roleId = parts[2];
         const removeRoleId = parts[3] || '';
         const member = interaction.member;
-        if (!member || !member.roles || !roleId) return;
+        if (!member || !member.roles || !roleId || !interaction.guild || !interaction.guild.features.includes('MEMBER_VERIFICATION_GATE_ENABLED') || member.pending) return;
 
         if (member.roles.cache.has(roleId)) {
           return interaction.reply({ content: 'You are already verified!', ephemeral: true });
         }
 
-        if (mode === 'code') {
+        if (mode !== 'direct') return interaction.reply({ content: 'Code verification is no longer supported.', ephemeral: true }); if (false) {
           const code = String(Math.floor(1000 + Math.random() * 9000));
           const modal = new ModalBuilder()
             .setCustomId(`verify_submit:${code}:${roleId}:${removeRoleId}`)
@@ -703,7 +703,7 @@ function attachClientListeners(c) {
     }
 
     // Modal Submissions (Verify Code Check)
-    if (interaction.isModalSubmit() && interaction.customId.startsWith('verify_submit:')) {
+    if (false) {
       const parts = interaction.customId.split(':');
       const expectedCode = parts[1];
       const roleId = parts[2];
@@ -1225,7 +1225,7 @@ const server = http.createServer(async (req, res) => {
             const acc = assertChannelAccess(auth, ch);
             if (!acc.ok) return sendJson(req, res, acc.status, { error: acc.error });
             const removeRoleId = isSnowflake(sync.verify.removeRoleId) ? String(sync.verify.removeRoleId).trim() : '';
-            const mode = sync.verify.requireCode ? 'code' : 'direct';
+            const mode = 'direct';
             const customId = removeRoleId ? `verify:${mode}:${sync.verify.roleId}:${removeRoleId}` : `verify:${mode}:${sync.verify.roleId}`;
             let vColor = 0x22c55e;
             if (typeof sync.verify.color === 'string' && /^#?[0-9a-fA-F]{6}$/.test(sync.verify.color.trim())) {
@@ -1431,7 +1431,7 @@ const server = http.createServer(async (req, res) => {
         const roleId = String(body.roleId || '').trim();
         if (!isSnowflake(roleId)) return sendJson(req, res, 400, { error: 'Please select a Verified Role first' });
         const removeRoleId = isSnowflake(body.removeRoleId) ? String(body.removeRoleId).trim() : '';
-        const mode = body.requireCode ? 'code' : 'direct';
+        const mode = 'direct';
         const btnLabel = String(body.buttonLabel || 'Verify & Enter Server').trim().slice(0, 80);
 
         let color = 0x22c55e;
