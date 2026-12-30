@@ -1400,7 +1400,7 @@
       </p>
       <div class="pill">
         <span id="statusDot" class="dot"></span>
-        <span id="statusText">Connecting to ASAPs Bot...</span>
+        <span id="statusText">Checking ASAPs Bot status...</span>
       </div>
       <div class="hero-actions">
         <a id="inviteBtn" class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1585831192035590246&permissions=268520464&scope=bot%20applications.commands" target="_blank" rel="noopener">
@@ -2126,11 +2126,11 @@ Click the button below to open a private ticket with our staff team.</textarea>
           if (s.avatar) botAvatarImg.src = s.avatar;
         } else {
           statusDot.className = 'dot offline';
-          statusText.textContent = 'Bot is starting up...';
+          statusText.textContent = 'Bot offline';
         }
       } catch {
         statusDot.className = 'dot offline';
-        statusText.textContent = 'Bot offline or waking up (click Refresh)';
+        statusText.textContent = 'Bot offline — service unavailable';
       }
     }
 
