@@ -2343,7 +2343,8 @@ Click the button below to open a private ticket with our staff team.</textarea>
       // Populate Welcome Tab
       document.getElementById('welEnabled').checked = Boolean(currentConfig.welcomeEnabled);
       applySelectIfOptionExists('welChannel', currentConfig.welcomeChannelId || prefs.welChannel);
-      applySelectIfOptionExists('welAutoRole', currentConfig.welcomeAutoRoleId || prefs.welAutoRole);
+      const guildWelcomeRoleId = currentConfig.welcomeAutoRoleIds?.[guild.id] || currentConfig.welcomeAutoRoleId || prefs.welAutoRole;
+      applySelectIfOptionExists('welAutoRole', guildWelcomeRoleId);
       document.getElementById('welTitle').value = currentConfig.welcomeTitle || 'Welcome to {server}!';
       document.getElementById('welMessage').value = currentConfig.welcomeMessage || 'Hey {user}, welcome to **{server}**!\nYou are member **#{memberCount}** — glad to have you with us.';
       setWelColor(currentConfig.welcomeColor || '#5865F2');
@@ -2525,6 +2526,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
         const res = await apiFetch('/api/config', {
           method: 'POST',
           body: JSON.stringify({
+            guildId: guildSelect.value,
             downloadPanelEnabled: document.getElementById('dlEnabled').checked,
             welcomeEnabled: document.getElementById('welEnabled').checked,
             welcomeChannelId: document.getElementById('welChannel').value,
@@ -2594,7 +2596,12 @@ Click the button below to open a private ticket with our staff team.</textarea>
         const localHasData = savedBotCfg && (savedBotCfg.welcomeChannelId || savedBotCfg.goodbyeChannelId || savedBotCfg.updateChannelId || savedBotCfg.downloadPanelMessageId || savedBotCfg.welcomeEnabled || savedBotCfg.goodbyeEnabled);
         if (serverEmpty && localHasData) {
           try {
-            const restored = await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(savedBotCfg) });
+            const restoreGuildId = guildSelect.value || guildsData[0]?.id || '';
+            const restoredPayload = Object.assign({}, savedBotCfg, {
+              guildId: restoreGuildId,
+              welcomeAutoRoleId: savedBotCfg.welcomeAutoRoleIds?.[restoreGuildId] || savedBotCfg.welcomeAutoRoleId || ''
+            });
+            const restored = await apiFetch('/api/config', { method: 'POST', body: JSON.stringify(restoredPayload) });
             if (restored && restored.config) currentConfig = restored.config;
             showToast('Restored your saved bot settings automatically!', 'ok');
           } catch {}
@@ -3089,6 +3096,7 @@ Click the button below to open a private ticket with our staff team.</textarea>
       const res = await apiFetch('/api/config', {
         method: 'POST',
         body: JSON.stringify({
+          guildId: guildSelect.value,
           welcomeEnabled: document.getElementById('welEnabled').checked,
           welcomeChannelId: document.getElementById('welChannel').value,
           welcomeAutoRoleId: document.getElementById('welAutoRole').value,

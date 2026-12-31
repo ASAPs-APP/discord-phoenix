@@ -83,6 +83,7 @@ let botConfig = {
   welcomeImageData: '',
   welcomeImageName: '',
   welcomeAutoRoleId: '',
+  welcomeAutoRoleIds: {},
   goodbyeEnabled: true,
   goodbyeChannelId: (process.env.GOODBYE_CHANNEL_ID || '1583811422209712178').trim(),
   goodbyeTitle: 'Goodbye from {server}',
@@ -448,8 +449,13 @@ function attachClientListeners(c) {
   // Welcome New Members + Optional Auto-Role
   c.on('guildMemberAdd', async member => {
     try {
-      if (botConfig.welcomeAutoRoleId) {
-        await member.roles.add(botConfig.welcomeAutoRoleId).catch(() => {});
+      const roleId = botConfig.welcomeAutoRoleIds?.[member.guild.id]
+        || botConfig.welcomeAutoRoleId;
+      if (roleId && member.guild.roles.cache.has(roleId)) {
+        const role = member.guild.roles.cache.get(roleId);
+        if (role && !role.managed && role.id !== member.guild.id && !roleIsElevated(role)) {
+          await member.roles.add(role).catch(() => {});
+        }
       }
       if (!botConfig.welcomeEnabled || !botConfig.welcomeChannelId) return;
       const channel = await member.guild.channels.fetch(botConfig.welcomeChannelId).catch(() => null);
@@ -598,6 +604,10 @@ function attachClientListeners(c) {
         const roleId = id.slice(5);
         const member = interaction.member;
         if (!member || !member.roles) return;
+        const role = interaction.guild?.roles.cache.get(roleId);
+        if (!role || role.managed || role.id === interaction.guild.id || roleIsElevated(role)) {
+          return interaction.reply({ content: 'That role cannot be assigned automatically.', ephemeral: true });
+        }
         const hasRole = member.roles.cache.has(roleId);
         try {
           if (hasRole) {
@@ -618,6 +628,10 @@ function attachClientListeners(c) {
         const roleId = parts[2];
         const removeRoleId = parts[3] || '';
         const member = interaction.member;
+        const role = interaction.guild?.roles.cache.get(roleId);
+        if (!role || role.managed || role.id === interaction.guild.id || roleIsElevated(role)) {
+          return interaction.reply({ content: 'That verified role is not allowed.', ephemeral: true });
+        }
         if (!member || !member.roles || !roleId) return;
 
         if (member.roles.cache.has(roleId)) {
@@ -714,6 +728,10 @@ function attachClientListeners(c) {
       }
       const member = interaction.member;
       if (!member || !member.roles || !roleId) return;
+      const role = interaction.guild?.roles.cache.get(roleId);
+      if (!role || role.managed || role.id === interaction.guild.id || roleIsElevated(role)) {
+        return interaction.reply({ content: 'That verified role is not allowed.', ephemeral: true });
+      }
       try {
         await member.roles.add(roleId);
         if (removeRoleId && member.roles.cache.has(removeRoleId)) {
@@ -876,6 +894,55 @@ function assertHasManagedGuild(auth) {
     if (auth.managedGuildIds.includes(g.id)) return true;
   }
   return false;
+}
+
+function roleIsElevated(role) {
+  if (!role) return true;
+  const elevatedPermissions = [
+    PermissionFlagsBits.Administrator,
+    PermissionFlagsBits.ManageGuild,
+    PermissionFlagsBits.ManageRoles,
+    PermissionFlagsBits.ManageChannels,
+    PermissionFlagsBits.ManageWebhooks,
+    PermissionFlagsBits.ManageMessages,
+    PermissionFlagsBits.ManageThreads,
+    PermissionFlagsBits.ManageEvents,
+    PermissionFlagsBits.ManageGuildExpressions,
+    PermissionFlagsBits.ModerateMembers,
+    PermissionFlagsBits.BanMembers,
+    PermissionFlagsBits.KickMembers,
+    PermissionFlagsBits.MuteMembers,
+    PermissionFlagsBits.DeafenMembers,
+    PermissionFlagsBits.MoveMembers,
+    PermissionFlagsBits.MentionEveryone
+  ];
+  return elevatedPermissions.some(permission => role.permissions.has(permission));
+}
+
+function assertGuildAccess(auth, guildId) {
+  if (!guildId) return { ok: false, status: 400, error: 'Guild is required' };
+  if (auth.mode === 'discord' && !auth.managedGuildIds.includes(guildId)) {
+    return { ok: false, status: 403, error: 'Forbidden: you do not have Manage Server permission on this server' };
+  }
+  if (!client.guilds.cache.has(guildId)) {
+    return { ok: false, status: 400, error: 'Invalid guild' };
+  }
+  return { ok: true };
+}
+
+function assertRoleAccess(auth, guildId, roleId) {
+  if (!roleId) return { ok: false, status: 400, error: 'Role is required' };
+  const guildAccess = assertGuildAccess(auth, guildId);
+  if (!guildAccess.ok) return guildAccess;
+  const guild = client.guilds.cache.get(guildId);
+  const role = guild.roles.cache.get(roleId);
+  if (!role || role.managed || role.id === guild.id) {
+    return { ok: false, status: 400, error: 'Invalid role for this server' };
+  }
+  if (roleIsElevated(role)) {
+    return { ok: false, status: 400, error: 'Elevated or privileged roles cannot be assigned automatically' };
+  }
+  return { ok: true, guild, role };
 }
 
 function signSession(payload) {
@@ -1134,7 +1201,28 @@ const server = http.createServer(async (req, res) => {
           botConfig.welcomeImageData = (!d || decodeSafeImageData(d)) ? d : '';
         }
         if (typeof body.welcomeImageName === 'string') botConfig.welcomeImageName = body.welcomeImageName.trim();
-        if (typeof body.welcomeAutoRoleId === 'string') botConfig.welcomeAutoRoleId = body.welcomeAutoRoleId.trim();
+        if (typeof body.welcomeAutoRoleId === 'string') {
+          const roleId = body.welcomeAutoRoleId.trim();
+          const guildId = typeof body.guildId === 'string' ? body.guildId.trim() : '';
+          if (roleId) {
+            const roleAccess = assertRoleAccess(auth, guildId, roleId);
+            if (!roleAccess.ok) return sendJson(req, res, roleAccess.status, { error: roleAccess.error });
+            if (!botConfig.welcomeAutoRoleIds || typeof botConfig.welcomeAutoRoleIds !== 'object') {
+              botConfig.welcomeAutoRoleIds = {};
+            }
+            botConfig.welcomeAutoRoleIds[guildId] = roleId;
+            botConfig.welcomeAutoRoleId = '';
+          } else {
+            if (guildId) {
+              const guildAccess = assertGuildAccess(auth, guildId);
+              if (!guildAccess.ok) return sendJson(req, res, guildAccess.status, { error: guildAccess.error });
+              if (!botConfig.welcomeAutoRoleIds || typeof botConfig.welcomeAutoRoleIds !== 'object') {
+                botConfig.welcomeAutoRoleIds = {};
+              }
+              delete botConfig.welcomeAutoRoleIds[guildId];
+            }
+          }
+        }
         if (typeof body.goodbyeEnabled === 'boolean') botConfig.goodbyeEnabled = body.goodbyeEnabled;
         if (typeof body.goodbyeChannelId === 'string') botConfig.goodbyeChannelId = body.goodbyeChannelId.trim();
         if (typeof body.goodbyeTitle === 'string') botConfig.goodbyeTitle = body.goodbyeTitle.trim().slice(0, 250);

@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check latest Discord Phoenix version
         id: check
@@ -70,8 +72,17 @@ jobs:
         if: steps.check.outputs.needs_update == 'true' && steps.check.outputs.is_asset_update != 'true'
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/Vendicated/DiscordPhoenixPatcher.git patcher
+          $patcherCommit = "3422a81ddeac63ddc6bef7f18d963556732fdd9e"
+          git clone https://github.com/Vendicated/DiscordPhoenixPatcher.git patcher
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           Set-Location patcher
+          git checkout --detach $patcherCommit
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $actualCommit = (git rev-parse HEAD).Trim()
+          if ($actualCommit -ne $patcherCommit) {
+            Write-Error "DiscordPhoenixPatcher commit mismatch: $actualCommit"
+            exit 1
+          }
           node scripts/patchDesktop.ts --platform win --architecture x64 --output ../discord-phoenix.zip --force
 
       - name: Download existing Discord Phoenix ZIP for installer rebuild
